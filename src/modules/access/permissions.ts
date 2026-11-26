@@ -150,6 +150,16 @@ export const PERMISSION_GROUPS = [
     ],
   },
   {
+    key: "epicrises",
+    label: "Epicrisis",
+    permissions: [
+      { key: "epicrises.records.view", label: "Ver epicrisis" },
+      { key: "epicrises.records.create", label: "Emitir epicrisis" },
+      { key: "epicrises.records.update", label: "Modificar epicrisis" },
+      { key: "epicrises.records.annul", label: "Anular epicrisis" },
+    ],
+  },
+  {
     key: "system_settings",
     label: "Configuración",
     permissions: [
