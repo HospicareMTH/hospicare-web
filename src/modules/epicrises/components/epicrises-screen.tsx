@@ -1,0 +1,47 @@
+import { Suspense } from "react";
+
+import { DataTableSkeleton } from "@/components/shared/data-table/data-table-skeleton";
+import {
+  getHiddenColumns,
+  requirePermission,
+  saveHiddenColumnsAction,
+} from "@/modules/access";
+import type { SearchParams } from "@/platform/list-query";
+
+import { EPICRISES_TABLE_KEY, parseEpicrisisListQuery } from "../schemas";
+import { searchEpicrises } from "../service";
+import { EpicrisesTable } from "./epicrises-table";
+
+async function EpicrisesContent({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const { access } = await requirePermission("epicrises.records.view");
+  const query = parseEpicrisisListQuery(await searchParams);
+  const [page, hiddenColumns] = await Promise.all([
+    searchEpicrises(query),
+    getHiddenColumns(access.userId, EPICRISES_TABLE_KEY),
+  ]);
+
+  return (
+    <EpicrisesTable
+      page={page}
+      query={query}
+      hiddenColumns={hiddenColumns}
+      saveHiddenColumnsAction={saveHiddenColumnsAction}
+    />
+  );
+}
+
+export function EpicrisesScreen({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  return (
+    <Suspense fallback={<DataTableSkeleton label="Cargando epicrisis…" />}>
+      <EpicrisesContent searchParams={searchParams} />
+    </Suspense>
+  );
+}

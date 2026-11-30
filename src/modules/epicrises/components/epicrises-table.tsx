@@ -1,0 +1,161 @@
+"use client";
+
+import {
+  DataTable,
+  type DataTableColumn,
+} from "@/components/shared/data-table/data-table";
+import { FilterSelect } from "@/components/shared/data-table/filter-select";
+import {
+  type SaveHiddenColumnsAction,
+  saveHiddenColumnsWith,
+} from "@/components/shared/data-table/save-hidden-columns";
+import { Badge } from "@/components/ui/badge";
+import { formatDateTime, formatIsoDate } from "@/platform/dates";
+import { formatDni } from "@/platform/dni";
+import type { ListPage } from "@/platform/list-query";
+
+import {
+  DEFAULT_EPICRISIS_SORT,
+  EPICRISES_TABLE_KEY,
+  EPICRISIS_REASON_LABELS,
+  EPICRISIS_STATUS_LABELS,
+  type EpicrisisListQuery,
+  type EpicrisisSortKey,
+  type EpicrisisStatus,
+  STATUS_FILTER_OPTIONS,
+  STATUS_FILTER_PARAMETER,
+  toStatusFilterValue,
+} from "../schemas";
+import type { EpicrisisListItem } from "../service";
+
+const SEARCH_LABEL = "Buscar epicrisis";
+
+const STATUS_BADGE_VARIANTS: Record<
+  EpicrisisStatus,
+  "secondary" | "outline" | "destructive"
+> = {
+  editable: "secondary",
+  firm: "outline",
+  annulled: "destructive",
+};
+
+function describeEpicrisisCount(count: number): string {
+  return `${count} epicrisis`;
+}
+
+function describeEmptyList(query: EpicrisisListQuery): string {
+  if (query.search) {
+    return `Ninguna epicrisis coincide con “${query.search}”.`;
+  }
+  if (query.status) {
+    return "Ninguna epicrisis coincide con el estado elegido.";
+  }
+  return "Todavía no hay epicrisis emitidas.";
+}
+
+const COLUMNS: DataTableColumn<EpicrisisListItem, EpicrisisSortKey>[] = [
+  {
+    id: "guest",
+    label: "Huésped",
+    sortKey: "guestName",
+    canHide: false,
+    cellClassName: "whitespace-normal font-medium",
+    cell: (epicrisis) => epicrisis.guestFullName,
+  },
+  {
+    id: "dni",
+    label: "DNI",
+    className: "hidden @lg:table-cell",
+    cellClassName: "tabular-nums",
+    cell: (epicrisis) => formatDni(epicrisis.guestDni),
+  },
+  {
+    id: "reason",
+    label: "Motivo",
+    cell: (epicrisis) => EPICRISIS_REASON_LABELS[epicrisis.reason],
+  },
+  {
+    id: "careEndDate",
+    label: "Fin de atención",
+    sortKey: "careEndDate",
+    className: "hidden @lg:table-cell",
+    cellClassName: "tabular-nums",
+    cell: (epicrisis) => formatIsoDate(epicrisis.careEndDate),
+  },
+  {
+    id: "healthInsurance",
+    label: "Obra social",
+    className: "hidden @3xl:table-cell",
+    cellClassName: "whitespace-normal",
+    cell: (epicrisis) => epicrisis.healthInsuranceLabel,
+  },
+  {
+    id: "issuedAt",
+    label: "Emitida",
+    sortKey: "issuedAt",
+    className: "hidden @3xl:table-cell",
+    cellClassName: "tabular-nums text-muted-foreground",
+    cell: (epicrisis) => formatDateTime(epicrisis.issuedAt),
+  },
+  {
+    id: "issuer",
+    label: "Emitida por",
+    className: "hidden @5xl:table-cell",
+    cellClassName: "whitespace-normal",
+    cell: (epicrisis) => epicrisis.issuerName,
+  },
+  {
+    id: "status",
+    label: "Estado",
+    sortKey: "status",
+    cell: (epicrisis) => (
+      <Badge variant={STATUS_BADGE_VARIANTS[epicrisis.status]}>
+        {EPICRISIS_STATUS_LABELS[epicrisis.status]}
+      </Badge>
+    ),
+  },
+];
+
+export function EpicrisesTable({
+  page,
+  query,
+  hiddenColumns,
+  saveHiddenColumnsAction,
+}: {
+  page: ListPage<EpicrisisListItem>;
+  query: EpicrisisListQuery;
+  hiddenColumns: string[];
+  saveHiddenColumnsAction: SaveHiddenColumnsAction;
+}) {
+  return (
+    <DataTable
+      columns={COLUMNS}
+      page={page}
+      query={query}
+      defaultSort={DEFAULT_EPICRISIS_SORT}
+      searchLabel={SEARCH_LABEL}
+      filters={
+        <FilterSelect
+          label="Filtrar por estado"
+          allLabel="Todos los estados"
+          parameter={STATUS_FILTER_PARAMETER}
+          value={toStatusFilterValue(query.status)}
+          options={STATUS_FILTER_OPTIONS}
+        />
+      }
+      emptyMessage={describeEmptyList(query)}
+      totalLabel={describeEpicrisisCount(page.totalCount)}
+      paginationLabel="Páginas de epicrisis"
+      getRowActions={() => []}
+      getActionsLabel={(epicrisis) => `Acciones de ${epicrisis.guestFullName}`}
+      hiddenColumns={hiddenColumns}
+      onHiddenColumnsChange={(columns) =>
+        saveHiddenColumnsWith(
+          saveHiddenColumnsAction,
+          EPICRISES_TABLE_KEY,
+          columns,
+        )
+      }
+    />
+  );
+}
