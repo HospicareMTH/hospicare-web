@@ -1,0 +1,170 @@
+// @vitest-environment node
+
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { getDatabase, runInTransactionAs } from "@/platform/database/client";
+import { resetTestDatabase } from "@/platform/database/test-database";
+
+import { findActiveEpicrisisSummary, findEpicrisis } from "./service";
+import {
+  epicrises,
+  epicrisisSedationMedications,
+  epicrisisSedationReasons,
+} from "./tables";
+import {
+  buildFictitiousEpicrisis,
+  createActorUserId,
+  findSeededOptionId,
+  insertEpicrisis,
+  insertFictitiousGuestId,
+} from "./test-fixtures";
+
+const ANNULMENT_REASON = "Se emitió para el huésped equivocado.";
+
+async function emitAs(actorUserId: string, guestId: string): Promise<string> {
+  const [emitted] = await runInTransactionAs(actorUserId, (transaction) =>
+    transaction
+      .insert(epicrises)
+      .values(
+        buildFictitiousEpicrisis(guestId, {
+          createdByUserId: actorUserId,
+          updatedByUserId: actorUserId,
+          issuerLicenseNumber: "MN 12345",
+        }),
+      )
+      .returning({ id: epicrises.id }),
+  );
+  if (!emitted) {
+    throw new Error("No se emitió la epicrisis de prueba.");
+  }
+  return emitted.id;
+}
+
+describe("epicrisis: detalle", () => {
+  beforeEach(async () => {
+    await resetTestDatabase();
+  });
+
+  it("RN-09, RF-EPI-04: devuelve la identidad y la firma guardadas, y su estado", async () => {
+    const actorUserId = await createActorUserId();
+    const guestId = await insertFictitiousGuestId();
+    const epicrisisId = await emitAs(actorUserId, guestId);
+
+    const epicrisis = await findEpicrisis(epicrisisId);
+
+    expect(epicrisis).toMatchObject({
+      id: epicrisisId,
+      guestId,
+      guestFirstName: "Persona",
+      guestLastName: "Ficticia",
+      guestDni: "11222333",
+      guestAge: 76,
+      followUpDays: 8,
+      issuerLicenseNumber: "MN 12345",
+      status: "editable",
+      issuerName: "Ana Prueba",
+      lastUpdate: null,
+      annulment: null,
+    });
+  });
+
+  it("14.3: muestra la sedación con las etiquetas guardadas, en orden alfabético", async () => {
+    const guestId = await insertFictitiousGuestId();
+    const epicrisisId = await insertEpicrisis(guestId, { hasSedation: true });
+    await getDatabase()
+      .insert(epicrisisSedationMedications)
+      .values([
+        {
+          epicrisisId,
+          optionId: await findSeededOptionId(
+            "epicrisis_sedation_medication",
+            "Morfina",
+          ),
+          optionLabel: "Morfina",
+        },
+        {
+          epicrisisId,
+          optionId: await findSeededOptionId(
+            "epicrisis_sedation_medication",
+            "Midazolam",
+          ),
+          optionLabel: "Midazolam",
+        },
+      ]);
+    await getDatabase()
+      .insert(epicrisisSedationReasons)
+      .values({
+        epicrisisId,
+        optionId: await findSeededOptionId(
+          "epicrisis_sedation_reason",
+          "Delirio",
+        ),
+        optionLabel: "Delirio",
+      });
+
+    const epicrisis = await findEpicrisis(epicrisisId);
+
+    expect(epicrisis?.sedation).toEqual({
+      medicationLabels: ["Midazolam", "Morfina"],
+      reasonLabels: ["Delirio"],
+    });
+  });
+
+  it("RF-EPI-09: una anulada muestra quién, cuándo y el motivo, y deja de cerrar el registro", async () => {
+    const actorUserId = await createActorUserId();
+    const guestId = await insertFictitiousGuestId();
+    const epicrisisId = await emitAs(actorUserId, guestId);
+    await expect(findActiveEpicrisisSummary(guestId)).resolves.toMatchObject({
+      id: epicrisisId,
+      reason: "discharge",
+    });
+
+    await runInTransactionAs(actorUserId, (transaction) =>
+      transaction
+        .update(epicrises)
+        .set({
+          annulledAt: new Date(),
+          annulledByUserId: actorUserId,
+          annulmentReason: ANNULMENT_REASON,
+        })
+        .where(eq(epicrises.id, epicrisisId)),
+    );
+
+    await expect(findEpicrisis(epicrisisId)).resolves.toMatchObject({
+      status: "annulled",
+      annulment: { actorName: "Ana Prueba", reason: ANNULMENT_REASON },
+    });
+    await expect(findActiveEpicrisisSummary(guestId)).resolves.toBeNull();
+  });
+
+  it("8.2: pasado el límite figura como firme, y una modificación muestra quién la hizo", async () => {
+    const actorUserId = await createActorUserId();
+    const guestId = await insertFictitiousGuestId();
+    const epicrisisId = await emitAs(actorUserId, guestId);
+
+    await runInTransactionAs(actorUserId, (transaction) =>
+      transaction
+        .update(epicrises)
+        .set({
+          createdAt: new Date("2026-11-20T12:00:00.000Z"),
+          editableUntil: new Date("2026-11-21T12:00:00.000Z"),
+          updatedAt: new Date("2026-11-20T13:00:00.000Z"),
+          comment: "Se fue con su familia.",
+        })
+        .where(eq(epicrises.id, epicrisisId)),
+    );
+
+    await expect(findEpicrisis(epicrisisId)).resolves.toMatchObject({
+      status: "firm",
+      lastUpdate: { actorName: "Ana Prueba" },
+    });
+  });
+
+  it.each(["no-es-un-id", "00000000-0000-4000-8000-000000000000"])(
+    "RF-ROL-09: con el identificador %j no devuelve nada",
+    async (candidateId) => {
+      await expect(findEpicrisis(candidateId)).resolves.toBeNull();
+    },
+  );
+});

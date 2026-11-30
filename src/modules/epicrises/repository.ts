@@ -1,4 +1,14 @@
-import { and, asc, count, desc, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  isNull,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 
 import { getDatabase } from "@/platform/database/client";
 import {
@@ -11,7 +21,12 @@ import type {
   EpicrisisSortKey,
   EpicrisisStatus,
 } from "./schemas";
-import { type EpicrisisReason, epicrises } from "./tables";
+import {
+  type EpicrisisReason,
+  epicrises,
+  epicrisisSedationMedications,
+  epicrisisSedationReasons,
+} from "./tables";
 
 export type EpicrisisSearch = Omit<EpicrisisListQuery, "search"> & {
   searchTerm: string;
@@ -113,4 +128,62 @@ export function listEpicrisisRecords(
     )
     .offset(offset)
     .limit(limit);
+}
+
+export type EpicrisisRecord = typeof epicrises.$inferSelect & {
+  status: EpicrisisStatus;
+};
+
+export async function findEpicrisisRecord(
+  epicrisisId: string,
+): Promise<EpicrisisRecord | null> {
+  const [record] = await getDatabase()
+    .select({ ...getTableColumns(epicrises), status: STATUS_SQL })
+    .from(epicrises)
+    .where(eq(epicrises.id, epicrisisId));
+  return record ?? null;
+}
+
+export type SedationSelections = {
+  medicationLabels: string[];
+  reasonLabels: string[];
+};
+
+export async function findSedationSelections(
+  epicrisisId: string,
+): Promise<SedationSelections> {
+  const medications = await getDatabase()
+    .select({ label: epicrisisSedationMedications.optionLabel })
+    .from(epicrisisSedationMedications)
+    .where(eq(epicrisisSedationMedications.epicrisisId, epicrisisId))
+    .orderBy(asc(epicrisisSedationMedications.optionLabel));
+  const reasons = await getDatabase()
+    .select({ label: epicrisisSedationReasons.optionLabel })
+    .from(epicrisisSedationReasons)
+    .where(eq(epicrisisSedationReasons.epicrisisId, epicrisisId))
+    .orderBy(asc(epicrisisSedationReasons.optionLabel));
+  return {
+    medicationLabels: medications.map(({ label }) => label),
+    reasonLabels: reasons.map(({ label }) => label),
+  };
+}
+
+export type ActiveEpicrisisRecord = {
+  id: string;
+  reason: EpicrisisReason;
+  createdAt: Date;
+};
+
+export async function findActiveEpicrisisOfGuest(
+  guestId: string,
+): Promise<ActiveEpicrisisRecord | null> {
+  const [record] = await getDatabase()
+    .select({
+      id: epicrises.id,
+      reason: epicrises.reason,
+      createdAt: epicrises.createdAt,
+    })
+    .from(epicrises)
+    .where(and(eq(epicrises.guestId, guestId), isNull(epicrises.annulledAt)));
+  return record ?? null;
 }

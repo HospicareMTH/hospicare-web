@@ -1,5 +1,9 @@
 "use client";
 
+import { ViewIcon } from "@hugeicons/core-free-icons";
+import { useRouter } from "next/navigation";
+
+import type { RowAction } from "@/components/shared/data-table/action-table-row";
 import {
   DataTable,
   type DataTableColumn,
@@ -15,6 +19,7 @@ import { formatDni } from "@/platform/dni";
 import type { ListPage } from "@/platform/list-query";
 
 import {
+  buildEpicrisisPath,
   DEFAULT_EPICRISIS_SORT,
   EPICRISES_TABLE_KEY,
   EPICRISIS_REASON_LABELS,
@@ -127,6 +132,23 @@ export function EpicrisesTable({
   hiddenColumns: string[];
   saveHiddenColumnsAction: SaveHiddenColumnsAction;
 }) {
+  const router = useRouter();
+
+  function openEpicrisis(epicrisis: EpicrisisListItem) {
+    router.push(buildEpicrisisPath(epicrisis.id));
+  }
+
+  function getEpicrisisActions(epicrisis: EpicrisisListItem): RowAction[] {
+    return [
+      {
+        label: "Ver epicrisis",
+        icon: ViewIcon,
+        isDestructive: false,
+        open: () => openEpicrisis(epicrisis),
+      },
+    ];
+  }
+
   return (
     <DataTable
       columns={COLUMNS}
@@ -146,7 +168,8 @@ export function EpicrisesTable({
       emptyMessage={describeEmptyList(query)}
       totalLabel={describeEpicrisisCount(page.totalCount)}
       paginationLabel="Páginas de epicrisis"
-      getRowActions={() => []}
+      getRowActions={getEpicrisisActions}
+      onOpenRow={openEpicrisis}
       getActionsLabel={(epicrisis) => `Acciones de ${epicrisis.guestFullName}`}
       hiddenColumns={hiddenColumns}
       onHiddenColumnsChange={(columns) =>

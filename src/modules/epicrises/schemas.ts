@@ -1,3 +1,6 @@
+import { z } from "zod";
+
+import { EPICRISES_DESTINATION } from "@/components/shared/navigation";
 import {
   type ListQuery,
   type ListSort,
@@ -6,7 +9,20 @@ import {
   type SearchParams,
 } from "@/platform/list-query";
 
-import type { EpicrisisReason } from "./tables";
+import type {
+  AdministrationRoute,
+  DeathPlace,
+  DiagnosisAwareness,
+  EpicrisisReason,
+} from "./tables";
+
+export const EPICRISES_PATH = EPICRISES_DESTINATION.href;
+
+export const epicrisisIdSchema = z.uuid();
+
+export function buildEpicrisisPath(epicrisisId: string): string {
+  return `${EPICRISES_PATH}/${epicrisisId}`;
+}
 
 export const EPICRISES_TABLE_KEY = "epicrises";
 
@@ -14,6 +30,29 @@ export const EPICRISIS_REASON_LABELS: Record<EpicrisisReason, string> = {
   discharge: "Alta",
   death: "Fallecimiento",
 };
+
+export const DEATH_PLACE_LABELS: Record<DeathPlace, string> = {
+  home: "Casa",
+  hospital: "Hospital",
+  hospice: "Hospice",
+  other: "Otro",
+};
+
+// Campos de epicrisis (6.7): las 5 opciones del sistema anterior, sin catálogo.
+export const DIAGNOSIS_AWARENESS_LABELS: Record<DiagnosisAwareness, string> = {
+  family_did_not_tell: "No le dijeron, no quiere la familia",
+  does_not_ask: "No pregunta",
+  patient_does_not_want: "No quiere el paciente",
+  not_able_to_receive: "No está en condiciones de recibirla",
+  aware: "Sí",
+};
+
+export const ADMINISTRATION_ROUTE_LABELS: Record<AdministrationRoute, string> =
+  {
+    iv: "IV",
+    oral: "Oral",
+    sc: "SC",
+  };
 
 // Sección 8.2: activa editable, activa firme o anulada; el orden también ordena el listado.
 export const EPICRISIS_STATUSES = ["editable", "firm", "annulled"] as const;
