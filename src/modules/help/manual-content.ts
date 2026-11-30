@@ -852,7 +852,7 @@ export const SETTINGS_SECTION: ManualSection = {
   id: "configuracion",
   title: "Configuración",
   summary:
-    "Cómo cambiar el último número de historia clínica asignado y la ventana de edición de las evoluciones diarias.",
+    "Cómo cambiar el último número de historia clínica asignado y las ventanas de edición de las epicrisis y de las evoluciones diarias.",
   audience:
     "Quienes tengan permiso para ver la configuración. Cambiarla pide el permiso de modificar.",
   topics: [
@@ -866,6 +866,18 @@ export const SETTINGS_SECTION: ManualSection = {
         "Escribí el nuevo último número asignado, solo con números.",
         "Tocá «Guardar número».",
         "Confirmá. Después no vas a poder volver a un número menor.",
+      ],
+    },
+    {
+      title: "Ventana de edición de epicrisis",
+      paragraphs: [
+        "Define cuánto tiempo después de emitirla se puede corregir o anular una epicrisis. Con «Bloqueo inmediato» queda firme apenas se emite. Con «Durante un tiempo» elegís la cantidad y la unidad (minutos, horas o días), de 1 minuto a 30 días.",
+        "Pasado ese tiempo, la epicrisis queda firme y el registro del huésped sigue bloqueado: no hay forma de corregirla ni de anularla.",
+        "Vale para las epicrisis que se emitan desde ahora: las anteriores conservan su límite.",
+      ],
+      steps: [
+        "Elegí el modo y, si corresponde, la cantidad y la unidad.",
+        "Tocá «Guardar ventana».",
       ],
     },
     {
@@ -888,5 +900,6 @@ export const SETTINGS_SECTION: ManualSection = {
   ],
   decisions: [
     "El número no puede bajar para que dos huéspedes nunca compartan historia clínica.",
+    "Cada epicrisis y cada evolución guarda su límite al crearse, para que un cambio de configuración no reabra ni cierre documentos que ya existen.",
   ],
 };

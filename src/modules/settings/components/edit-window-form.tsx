@@ -25,8 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { ActionResult } from "@/platform/operation-result";
 
-import { updateDailyEvolutionEditWindowAction } from "../actions";
 import {
   describeEditWindow,
   DURATION_MODE,
@@ -38,8 +38,6 @@ import {
 import { EDIT_WINDOW_UNITS, type EditWindowUnit } from "../tables";
 
 type FieldErrors = Partial<Record<string, string[]>>;
-
-const FORM_ID_PREFIX = "daily-evolution-edit-window";
 const DEFAULT_DURATION = { amount: "24", unit: "hours" } as const;
 
 const MODE_OPTIONS: readonly ChoiceOption[] = [
@@ -81,10 +79,16 @@ function ReadOnlyEditWindow({ editWindow }: { editWindow: EditWindow }) {
   );
 }
 
-export function DailyEvolutionEditWindowForm({
+export function EditWindowForm({
+  idPrefix,
+  formLabel,
+  saveAction,
   editWindow,
   canUpdate,
 }: {
+  idPrefix: string;
+  formLabel: string;
+  saveAction: (input: EditWindowInput) => Promise<ActionResult>;
   editWindow: EditWindow;
   canUpdate: boolean;
 }) {
@@ -108,7 +112,7 @@ export function DailyEvolutionEditWindowForm({
     event.preventDefault();
     startSaving(async () => {
       const result = await runAction(
-        () => updateDailyEvolutionEditWindowAction(input),
+        () => saveAction(input),
         "Guardaste la ventana de edición.",
       );
       if (result?.status === "invalid") {
@@ -117,19 +121,19 @@ export function DailyEvolutionEditWindowForm({
     });
   }
 
-  const amountId = `${FORM_ID_PREFIX}-amount`;
-  const unitId = `${FORM_ID_PREFIX}-unit`;
+  const amountId = `${idPrefix}-amount`;
+  const unitId = `${idPrefix}-unit`;
 
   return (
     <form
       onSubmit={submit}
       noValidate
       className="flex max-w-xl flex-col gap-6"
-      aria-label="Cambiar la ventana de edición de evoluciones diarias"
+      aria-label={formLabel}
     >
       <FieldGroup>
         <ChoiceField
-          id={`${FORM_ID_PREFIX}-mode`}
+          id={`${idPrefix}-mode`}
           label="Ventana de edición"
           options={MODE_OPTIONS}
           value={input.mode}

@@ -651,7 +651,7 @@ Estas reglas aplican a todos los módulos y deben resolverse en un único lugar 
 | Huéspedes | Creado desde admisión, creado manualmente, actualizado, anulado, carpeta impresa |
 | Evaluaciones | CAM creada, actualizada; evaluación física de ingreso creada, actualizada; adjunto subido, eliminado |
 | Evoluciones | Creada, actualizada, anulada; nota aclaratoria creada |
-| Epicrisis | Creada, actualizada, anulada, impresa |
+| Epicrisis | Emitida, actualizada, anulada, impresa |
 | Configuración | Parámetros actualizados |
 | Preferencias | Columnas de un listado guardadas, cambiadas o restablecidas |
 

@@ -20,6 +20,9 @@ export const SYSTEM_SETTING_KEYS = [
 
 export type SystemSettingKey = (typeof SYSTEM_SETTING_KEYS)[number];
 
+export type EditWindowSettingKey =
+  typeof DAILY_EVOLUTION_EDIT_WINDOW_KEY | typeof EPICRISIS_EDIT_WINDOW_KEY;
+
 export const EDIT_WINDOW_UNITS = ["minutes", "hours", "days"] as const;
 
 export type EditWindowUnit = (typeof EDIT_WINDOW_UNITS)[number];

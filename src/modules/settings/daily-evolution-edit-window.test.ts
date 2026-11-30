@@ -18,10 +18,8 @@ import {
   type EditWindowInput,
   editWindowInputSchema,
 } from "./schemas";
-import {
-  getDailyEvolutionEditWindow,
-  getDailyEvolutionEditWindowSetting,
-} from "./service";
+import { getDailyEvolutionEditWindow, getEditWindowSetting } from "./service";
+import { DAILY_EVOLUTION_EDIT_WINDOW_KEY } from "./tables";
 
 vi.mock("next/headers", async () => {
   const session = await import("@/testing/action-session");
@@ -109,7 +107,7 @@ describe("configuración: ventana de edición de evoluciones", () => {
     });
 
     expect(result).toEqual({ status: "success" });
-    const setting = await getDailyEvolutionEditWindowSetting();
+    const setting = await getEditWindowSetting(DAILY_EVOLUTION_EDIT_WINDOW_KEY);
     expect(setting.window).toEqual({ mode: "immediate" });
     expect(setting.lastModification?.modifiedByName).toBe("Ana Prueba");
     await expect(countWindowAuditEntries()).resolves.toBe(1);

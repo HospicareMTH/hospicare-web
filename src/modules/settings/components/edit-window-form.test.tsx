@@ -8,12 +8,11 @@ import {
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { updateDailyEvolutionEditWindowAction } from "../actions";
-import { DailyEvolutionEditWindowForm } from "./daily-evolution-edit-window-form";
+import type { ActionResult } from "@/platform/operation-result";
 
-vi.mock("../actions", () => ({
-  updateDailyEvolutionEditWindowAction: vi.fn(),
-}));
+import type { EditWindow, EditWindowInput } from "../schemas";
+import { EditWindowForm } from "./edit-window-form";
+
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
@@ -32,15 +31,27 @@ function chooseMode(label: string) {
   );
 }
 
-describe("DailyEvolutionEditWindowForm", () => {
+const saveAction = vi.fn<(input: EditWindowInput) => Promise<ActionResult>>();
+
+function renderForm(editWindow: EditWindow, canUpdate = true) {
+  render(
+    <EditWindowForm
+      idPrefix="epicrisis-edit-window"
+      formLabel="Cambiar la ventana de edición de epicrisis"
+      saveAction={saveAction}
+      editWindow={editWindow}
+      canUpdate={canUpdate}
+    />,
+  );
+}
+
+describe("EditWindowForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("RF-CFG-02: muestra la ventana vigente y oculta la cantidad con bloqueo inmediato", () => {
-    render(
-      <DailyEvolutionEditWindowForm editWindow={TWENTY_FOUR_HOURS} canUpdate />,
-    );
+  it("RF-CFG-01, RF-CFG-02: muestra la ventana vigente y oculta la cantidad con bloqueo inmediato", () => {
+    renderForm(TWENTY_FOUR_HOURS);
 
     expect(screen.getByRole("textbox", { name: "Cantidad" })).toHaveValue("24");
 
@@ -49,13 +60,11 @@ describe("DailyEvolutionEditWindowForm", () => {
     expect(screen.queryByRole("textbox", { name: "Cantidad" })).toBeNull();
   });
 
-  it("RF-CFG-02: guarda la ventana y avisa", async () => {
-    vi.mocked(updateDailyEvolutionEditWindowAction).mockResolvedValue({
+  it("RF-CFG-01, RF-CFG-02: guarda la ventana y avisa", async () => {
+    saveAction.mockResolvedValue({
       status: "success",
     });
-    render(
-      <DailyEvolutionEditWindowForm editWindow={TWENTY_FOUR_HOURS} canUpdate />,
-    );
+    renderForm(TWENTY_FOUR_HOURS);
 
     chooseMode("Bloqueo inmediato");
     fireEvent.click(screen.getByRole("button", { name: "Guardar ventana" }));
@@ -65,21 +74,19 @@ describe("DailyEvolutionEditWindowForm", () => {
         "Guardaste la ventana de edición.",
       );
     });
-    expect(updateDailyEvolutionEditWindowAction).toHaveBeenCalledWith({
+    expect(saveAction).toHaveBeenCalledWith({
       mode: "immediate",
       amount: "24",
       unit: "hours",
     });
   });
 
-  it("RF-CFG-02: muestra el error de la cantidad junto al campo", async () => {
-    vi.mocked(updateDailyEvolutionEditWindowAction).mockResolvedValue({
+  it("RF-CFG-01, RF-CFG-02: muestra el error de la cantidad junto al campo", async () => {
+    saveAction.mockResolvedValue({
       status: "invalid",
       fieldErrors: { amount: ["La ventana no puede superar los 30 días."] },
     });
-    render(
-      <DailyEvolutionEditWindowForm editWindow={TWENTY_FOUR_HOURS} canUpdate />,
-    );
+    renderForm(TWENTY_FOUR_HOURS);
 
     fireEvent.change(screen.getByRole("textbox", { name: "Cantidad" }), {
       target: { value: "800" },
@@ -96,12 +103,7 @@ describe("DailyEvolutionEditWindowForm", () => {
   });
 
   it("RF-ROL-09: sin permiso de modificar muestra la ventana sin formulario", () => {
-    render(
-      <DailyEvolutionEditWindowForm
-        editWindow={{ mode: "immediate" }}
-        canUpdate={false}
-      />,
-    );
+    renderForm({ mode: "immediate" }, false);
 
     expect(screen.getByText("Bloqueo inmediato")).toBeInTheDocument();
     expect(
