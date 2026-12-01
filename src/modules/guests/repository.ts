@@ -476,3 +476,41 @@ export async function listActiveGuestRecordIds(): Promise<string[]> {
     .where(isNull(guests.annulledAt));
   return rows.map(({ id }) => id);
 }
+
+export type OpenGuestRecord = {
+  id: string;
+  clinicalRecordNumber: number;
+  firstName: string;
+  lastName: string;
+  dni: string;
+};
+
+export function listOpenGuestRecords(): Promise<OpenGuestRecord[]> {
+  return getDatabase()
+    .select({
+      id: guests.id,
+      clinicalRecordNumber: guests.clinicalRecordNumber,
+      firstName: guests.firstName,
+      lastName: guests.lastName,
+      dni: guests.dni,
+    })
+    .from(guests)
+    .where(and(isNull(guests.annulledAt), isNull(guests.activeEpicrisisId)))
+    .orderBy(
+      asc(normalizeTextSql(sql`${guests.firstName}`)),
+      asc(normalizeTextSql(sql`${guests.lastName}`)),
+      asc(guests.id),
+    );
+}
+
+// RN-05: solo cambia el cierre; no cuenta como modificación del huésped.
+export async function saveGuestActiveEpicrisis(
+  transaction: DatabaseTransaction,
+  guestId: string,
+  epicrisisId: string | null,
+): Promise<void> {
+  await transaction
+    .update(guests)
+    .set({ activeEpicrisisId: epicrisisId })
+    .where(eq(guests.id, guestId));
+}

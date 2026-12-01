@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  computeAgeOn,
+  countDaysBetween,
   formatDate,
   formatDateTime,
   formatIsoDate,
@@ -73,5 +75,26 @@ describe("formatDateTime", () => {
     expect(formatDateTime(new Date("2026-11-11T03:00:00Z"))).toBe(
       "11/11/2026 00:00",
     );
+  });
+});
+
+describe("computeAgeOn", () => {
+  it("RF-EPI-04: cuenta los años cumplidos a la fecha de fin", () => {
+    expect(computeAgeOn("1950-01-01", "2026-11-20")).toBe(76);
+    expect(computeAgeOn("1950-11-21", "2026-11-20")).toBe(75);
+    expect(computeAgeOn("1950-11-20", "2026-11-20")).toBe(76);
+  });
+
+  it("RF-EPI-04: quien nació un 29 de febrero cumple al llegar marzo en años no bisiestos", () => {
+    expect(computeAgeOn("2000-02-29", "2027-02-28")).toBe(26);
+    expect(computeAgeOn("2000-02-29", "2027-03-01")).toBe(27);
+  });
+});
+
+describe("countDaysBetween", () => {
+  it("RF-EPI-05: el mismo día cuenta 0 y el cambio de hora no corre la cuenta", () => {
+    expect(countDaysBetween("2026-11-20", "2026-11-20")).toBe(0);
+    expect(countDaysBetween("2026-11-12", "2026-11-20")).toBe(8);
+    expect(countDaysBetween("2026-02-27", "2026-03-02")).toBe(3);
   });
 });

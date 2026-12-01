@@ -331,6 +331,31 @@ export async function lockInterviewToAccept(
   };
 }
 
+export type InterviewClinicalCondition = {
+  isAnnulled: boolean;
+  tumor: string | null;
+  metastasisLocationOptionId: string | null;
+  nonOncologicalDisease: string | null;
+  opioid: string | null;
+};
+
+// RF-EPI-03: lo que la epicrisis precarga de la condición crónica de la entrevista.
+export async function findInterviewClinicalCondition(
+  interviewId: string,
+): Promise<InterviewClinicalCondition | null> {
+  const record = await findAdmissionInterviewRecord(interviewId);
+  if (!record) {
+    return null;
+  }
+  return {
+    isAnnulled: record.annulledAt !== null,
+    tumor: record.tumor,
+    metastasisLocationOptionId: record.metastasisLocationOptionId,
+    nonOncologicalDisease: record.nonOncologicalDisease,
+    opioid: record.opioid,
+  };
+}
+
 export type AdmissionInterviewView = {
   id: string;
   details: AdmissionInterviewDetailsInput;

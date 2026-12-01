@@ -13,6 +13,8 @@ export {
 export {
   type AdmissionsReport,
   findActiveInterviewIdsWithDni,
+  findInterviewClinicalCondition,
+  type InterviewClinicalCondition,
   getAdmissionsReport,
   type InterviewToAccept,
   lockInterviewToAccept,

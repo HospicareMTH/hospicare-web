@@ -1,6 +1,8 @@
 "use client";
 
-import { ViewIcon } from "@hugeicons/core-free-icons";
+import { FileValidationIcon, ViewIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import type { RowAction } from "@/components/shared/data-table/action-table-row";
@@ -13,7 +15,9 @@ import {
   type SaveHiddenColumnsAction,
   saveHiddenColumnsWith,
 } from "@/components/shared/data-table/save-hidden-columns";
+import { DIALOG_BUTTON_CLASS_NAME } from "@/components/shared/form-styles";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { formatDateTime, formatIsoDate } from "@/platform/dates";
 import { formatDni } from "@/platform/dni";
 import type { ListPage } from "@/platform/list-query";
@@ -24,6 +28,7 @@ import {
   EPICRISES_TABLE_KEY,
   EPICRISIS_REASON_LABELS,
   EPICRISIS_STATUS_LABELS,
+  NEW_EPICRISIS_PATH,
   type EpicrisisListQuery,
   type EpicrisisSortKey,
   type EpicrisisStatus,
@@ -126,11 +131,13 @@ export function EpicrisesTable({
   query,
   hiddenColumns,
   saveHiddenColumnsAction,
+  canIssue,
 }: {
   page: ListPage<EpicrisisListItem>;
   query: EpicrisisListQuery;
   hiddenColumns: string[];
   saveHiddenColumnsAction: SaveHiddenColumnsAction;
+  canIssue: boolean;
 }) {
   const router = useRouter();
 
@@ -164,6 +171,20 @@ export function EpicrisesTable({
           value={toStatusFilterValue(query.status)}
           options={STATUS_FILTER_OPTIONS}
         />
+      }
+      action={
+        canIssue && (
+          <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
+            <Link href={NEW_EPICRISIS_PATH}>
+              <HugeiconsIcon
+                icon={FileValidationIcon}
+                data-icon="inline-start"
+                aria-hidden="true"
+              />
+              Emitir epicrisis
+            </Link>
+          </Button>
+        )
       }
       emptyMessage={describeEmptyList(query)}
       totalLabel={describeEpicrisisCount(page.totalCount)}

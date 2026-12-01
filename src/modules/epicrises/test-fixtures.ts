@@ -116,5 +116,11 @@ export async function insertEpicrisis(
   if (!epicrisis) {
     throw new Error("No se creó la epicrisis de prueba.");
   }
+  // Como al emitir: una epicrisis activa cierra el registro del huésped.
+  if (!overrides.annulledAt) {
+    await getDatabase().execute(
+      sql`update guests set active_epicrisis_id = ${epicrisis.id} where id = ${guestId}`,
+    );
+  }
   return epicrisis.id;
 }

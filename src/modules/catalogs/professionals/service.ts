@@ -25,6 +25,7 @@ import {
 } from "../selection";
 import {
   countActiveProfessionals,
+  findActiveProfessionalLicenseNumberByEmail,
   findActiveProfessionalSpecialtyByEmail,
   findProfessionalsByIds,
   type HealthcareProfessionalRecord,
@@ -251,4 +252,11 @@ export function findActiveProfessionalSpecialty(
   email: string,
 ): Promise<string | null> {
   return findActiveProfessionalSpecialtyByEmail(email);
+}
+
+// RF-DOC-01: la matrícula que acompaña la firma de la epicrisis, del profesional activo con ese correo.
+export function findActiveProfessionalLicenseNumber(
+  email: string,
+): Promise<string | null> {
+  return findActiveProfessionalLicenseNumberByEmail(email);
 }

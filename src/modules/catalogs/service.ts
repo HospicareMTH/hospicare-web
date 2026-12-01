@@ -182,6 +182,16 @@ export function findNeurologicalLesionCauseOptionId(): Promise<string | null> {
   );
 }
 
+// La siembra de drizzle/0030 marca así el motivo de sedación "Otro", que exige detalle aunque cambie su etiqueta.
+const SEDATION_REASON_OTHER_SYSTEM_KEY = "epicrisis_sedation_reason_other";
+
+export function findSedationReasonOtherOptionId(): Promise<string | null> {
+  return findOptionIdBySystemKey(
+    "epicrisis_sedation_reason",
+    SEDATION_REASON_OTHER_SYSTEM_KEY,
+  );
+}
+
 export async function validateCatalogSelection(
   transaction: DatabaseTransaction,
   catalog: CatalogKey,

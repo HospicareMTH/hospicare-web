@@ -40,7 +40,7 @@ type GuestScreenProps = {
   searchParams: Promise<SearchParams>;
   renderDailyEvolutions: (guest: GuestTabSlot) => ReactNode;
   renderEvaluations: (guest: GuestTabSlot) => ReactNode;
-  renderEpicrisisNotice: (guest: GuestTabSlot) => ReactNode;
+  renderEpicrisis: (guest: GuestTabSlot) => ReactNode;
 };
 function RecordHistory({ guest }: { guest: GuestView }) {
   const wasUpdated = guest.updatedAt.getTime() !== guest.createdAt.getTime();
@@ -62,7 +62,7 @@ async function GuestContent({
   searchParams,
   renderDailyEvolutions,
   renderEvaluations,
-  renderEpicrisisNotice,
+  renderEpicrisis,
 }: GuestScreenProps) {
   const { access } = await requirePermission("guests.records.view");
   const { id } = await params;
@@ -165,7 +165,7 @@ async function GuestContent({
           </AlertDescription>
         </Alert>
       )}
-      {renderEpicrisisNotice(tabSlot)}
+      {renderEpicrisis(tabSlot)}
       <GuestTabs initialTab={initialTab} panels={panels} />
     </SectionSheet>
   );

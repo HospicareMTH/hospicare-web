@@ -4,12 +4,14 @@ export {
   countActiveCatalogEntries,
   findNeurologicalLesionCauseOptionId,
   findReligionOtherOptionId,
+  findSedationReasonOtherOptionId,
   listSelectableCatalogOptions,
   listVisibleCatalogs,
   loadCatalogField,
   validateCatalogSelection,
 } from "./service";
 export {
+  findActiveProfessionalLicenseNumber,
   findActiveProfessionalSpecialty,
   listSelectableHealthcareProfessionals,
   validateHealthcareProfessionalSelection,

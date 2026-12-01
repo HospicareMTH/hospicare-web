@@ -10,7 +10,10 @@ import {
   sql,
 } from "drizzle-orm";
 
-import { getDatabase } from "@/platform/database/client";
+import {
+  type DatabaseTransaction,
+  getDatabase,
+} from "@/platform/database/client";
 import {
   containsNormalizedTextSql,
   normalizeTextSql,
@@ -186,4 +189,42 @@ export async function findActiveEpicrisisOfGuest(
     .from(epicrises)
     .where(and(eq(epicrises.guestId, guestId), isNull(epicrises.annulledAt)));
   return record ?? null;
+}
+
+export type NewEpicrisisRecord = typeof epicrises.$inferInsert;
+
+export async function insertEpicrisisRecord(
+  transaction: DatabaseTransaction,
+  record: NewEpicrisisRecord,
+): Promise<string> {
+  const [epicrisis] = await transaction
+    .insert(epicrises)
+    .values(record)
+    .returning({ id: epicrises.id });
+  if (!epicrisis) {
+    throw new Error("La base no devolvió la epicrisis emitida.");
+  }
+  return epicrisis.id;
+}
+
+export type SelectedOption = { optionId: string; optionLabel: string };
+
+export async function insertSedationSelections(
+  transaction: DatabaseTransaction,
+  epicrisisId: string,
+  {
+    medications,
+    reasons,
+  }: { medications: SelectedOption[]; reasons: SelectedOption[] },
+): Promise<void> {
+  if (medications.length > 0) {
+    await transaction
+      .insert(epicrisisSedationMedications)
+      .values(medications.map((option) => ({ epicrisisId, ...option })));
+  }
+  if (reasons.length > 0) {
+    await transaction
+      .insert(epicrisisSedationReasons)
+      .values(reasons.map((option) => ({ epicrisisId, ...option })));
+  }
 }

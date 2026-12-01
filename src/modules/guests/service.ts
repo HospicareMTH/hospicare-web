@@ -48,8 +48,10 @@ import {
   listAllInterviewIdsWithActiveGuest,
   listGuestRecords,
   listInterviewIdsWithActiveGuest,
+  listOpenGuestRecords,
   listUsedHealthInsuranceOptionIds,
   lockGuestRecord,
+  saveGuestActiveEpicrisis,
   updateGuestRecord,
 } from "./repository";
 import {
@@ -324,6 +326,91 @@ export async function findGuestSummary(
     clinicalRecordNumber: record.clinicalRecordNumber,
     isAnnulled: record.annulledAt !== null,
   };
+}
+
+export type GuestOption = {
+  id: string;
+  fullName: string;
+  dni: string;
+  clinicalRecordNumber: number;
+};
+
+// RF-EPI-02: los huéspedes a los que se les puede emitir una epicrisis.
+export async function listGuestsWithoutActiveEpicrisis(): Promise<
+  GuestOption[]
+> {
+  const records = await listOpenGuestRecords();
+  return records.map((record) => ({
+    id: record.id,
+    fullName: `${record.firstName} ${record.lastName}`,
+    dni: record.dni,
+    clinicalRecordNumber: record.clinicalRecordNumber,
+  }));
+}
+
+export type GuestToClose = {
+  id: string;
+  clinicalRecordNumber: number;
+  firstName: string;
+  lastName: string;
+  dni: string;
+  birthDate: string;
+  hospitalizationDate: string;
+  healthInsuranceOptionId: string | null;
+  admissionInterviewId: string | null;
+  activeEpicrisisId: string | null;
+  isAnnulled: boolean;
+};
+
+function toGuestToClose(record: GuestRecord): GuestToClose {
+  return {
+    id: record.id,
+    clinicalRecordNumber: record.clinicalRecordNumber,
+    firstName: record.firstName,
+    lastName: record.lastName,
+    dni: record.dni,
+    birthDate: record.birthDate,
+    hospitalizationDate: record.hospitalizationDate,
+    healthInsuranceOptionId: record.healthInsuranceOptionId,
+    admissionInterviewId: record.admissionInterviewId,
+    activeEpicrisisId: record.activeEpicrisisId,
+    isAnnulled: record.annulledAt !== null,
+  };
+}
+
+export async function findGuestToClose(
+  candidateId: string,
+): Promise<GuestToClose | null> {
+  const parsedId = guestIdSchema.safeParse(candidateId);
+  if (!parsedId.success) {
+    return null;
+  }
+  const record = await findGuestRecord(parsedId.data);
+  return record ? toGuestToClose(record) : null;
+}
+
+// RF-EPI-02: bloquea al huésped para emitir su epicrisis; lo rechaza si no existe o está anulado.
+export async function lockGuestToClose(
+  transaction: DatabaseTransaction,
+  guestId: string,
+): Promise<GuestToClose | RejectedOperation> {
+  const record = await lockGuestRecord(transaction, guestId);
+  if (!record) {
+    return reject(GUEST_REJECTION_MESSAGES.notFound);
+  }
+  if (record.annulledAt) {
+    return reject(GUEST_REJECTION_MESSAGES.annulled);
+  }
+  return toGuestToClose(record);
+}
+
+// RN-05 y RN-06: la epicrisis activa cierra el registro; sin ella, se reabre.
+export function saveGuestClosure(
+  transaction: DatabaseTransaction,
+  guestId: string,
+  activeEpicrisisId: string | null,
+): Promise<void> {
+  return saveGuestActiveEpicrisis(transaction, guestId, activeEpicrisisId);
 }
 
 // Bloquea al huésped mientras se guarda un registro clínico suyo; lo rechaza si no existe o está anulado.

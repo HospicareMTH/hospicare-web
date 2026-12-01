@@ -76,3 +76,33 @@ const MILLISECONDS_PER_DAY = 86_400_000;
 export function getReportWindowStart(now: Date): Date {
   return new Date(now.getTime() - REPORT_WINDOW_DAYS * MILLISECONDS_PER_DAY);
 }
+
+function parseIsoDateParts(isoDate: string): [number, number, number] {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  if (year === undefined || month === undefined || day === undefined) {
+    throw new Error(`La fecha ${isoDate} no tiene el formato AAAA-MM-DD.`);
+  }
+  return [year, month, day];
+}
+
+// Años cumplidos a una fecha, con la misma regla que age() de PostgreSQL.
+export function computeAgeOn(birthIsoDate: string, onIsoDate: string): number {
+  const [birthYear, birthMonth, birthDay] = parseIsoDateParts(birthIsoDate);
+  const [year, month, day] = parseIsoDateParts(onIsoDate);
+  const hasHadBirthday =
+    month > birthMonth || (month === birthMonth && day >= birthDay);
+  return year - birthYear - (hasHadBirthday ? 0 : 1);
+}
+
+export function countDaysBetween(
+  startIsoDate: string,
+  endIsoDate: string,
+): number {
+  const [startYear, startMonth, startDay] = parseIsoDateParts(startIsoDate);
+  const [endYear, endMonth, endDay] = parseIsoDateParts(endIsoDate);
+  return Math.round(
+    (Date.UTC(endYear, endMonth - 1, endDay) -
+      Date.UTC(startYear, startMonth - 1, startDay)) /
+      MILLISECONDS_PER_DAY,
+  );
+}

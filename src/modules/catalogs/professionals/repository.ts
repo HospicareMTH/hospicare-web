@@ -214,3 +214,18 @@ export async function findActiveProfessionalSpecialtyByEmail(
     );
   return professional?.specialty ?? null;
 }
+
+export async function findActiveProfessionalLicenseNumberByEmail(
+  email: string,
+): Promise<string | null> {
+  const [professional] = await getDatabase()
+    .select({ licenseNumber: healthcareProfessionals.licenseNumber })
+    .from(healthcareProfessionals)
+    .where(
+      and(
+        eq(healthcareProfessionals.email, email),
+        eq(healthcareProfessionals.isActive, true),
+      ),
+    );
+  return professional?.licenseNumber ?? null;
+}

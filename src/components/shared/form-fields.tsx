@@ -24,6 +24,8 @@ const LABEL_CLASS_NAME = "text-base";
 
 export const INVALID_FORM_MESSAGE =
   "Hay datos para corregir. Revisá los campos marcados.";
+export const INVALID_SECTIONED_FORM_MESSAGE =
+  "Hay datos para corregir. Revisá las secciones marcadas.";
 const CHOICE_ITEM_CLASS_NAME =
   "h-10 text-base data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:font-semibold data-[state=on]:text-primary";
 const YES_VALUE = "yes";

@@ -14,28 +14,16 @@ import {
   EPICRISIS_REASON_LABELS,
 } from "../schemas";
 import type { EpicrisisView } from "../service";
+import {
+  EPICRISIS_SECTION_IDS,
+  EPICRISIS_SECTION_LABELS,
+  EPICRISIS_SECTIONS_LABEL,
+  type EpicrisisSectionId,
+} from "./epicrisis-sections";
 
 const DETAIL_ID_PREFIX = "epicrisis-detail";
-const SECTIONS_LABEL = "Secciones de la epicrisis";
 const YES_LABEL = "Sí";
 const NO_LABEL = "No";
-
-type EpicrisisSectionId = "diagnosis" | "family" | "homeCare" | "sedation";
-
-// RF-DOC-01: las mismas 4 secciones que el documento impreso.
-const SECTION_LABELS: Record<EpicrisisSectionId, string> = {
-  diagnosis: "Diagnóstico y seguimiento",
-  family: "Familia y acompañamiento",
-  homeCare: "Tratamiento y soporte domiciliario",
-  sedation: "Sedación y comentario",
-};
-
-const SECTION_IDS: EpicrisisSectionId[] = [
-  "diagnosis",
-  "family",
-  "homeCare",
-  "sedation",
-];
 
 function yesNoValue(value: boolean): string {
   return value ? YES_LABEL : NO_LABEL;
@@ -260,16 +248,16 @@ export function EpicrisisDetail({ epicrisis }: { epicrisis: EpicrisisView }) {
       <div className="flex flex-col gap-6">
         <SectionTabs
           idPrefix={DETAIL_ID_PREFIX}
-          label={SECTIONS_LABEL}
-          tabs={SECTION_IDS.map((sectionId) => ({
+          label={EPICRISIS_SECTIONS_LABEL}
+          tabs={EPICRISIS_SECTION_IDS.map((sectionId) => ({
             id: sectionId,
-            label: SECTION_LABELS[sectionId],
+            label: EPICRISIS_SECTION_LABELS[sectionId],
             hasErrors: false,
           }))}
           activeTabId={activeSectionId}
           onActiveTabChange={setActiveSectionId}
         />
-        {SECTION_IDS.map((sectionId) => (
+        {EPICRISIS_SECTION_IDS.map((sectionId) => (
           <SectionTabPanel
             key={sectionId}
             idPrefix={DETAIL_ID_PREFIX}
