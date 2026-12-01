@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdmissionInterviewScreen } from "@/modules/admissions";
+import { loadInterviewAttachmentsTab } from "@/modules/attachments";
 import {
   InterviewAcceptance,
   listInterviewIdsWithClosedGuest,
@@ -20,6 +21,7 @@ export default function AdmissionInterviewPage({
       params={params}
       renderAcceptance={(interview) => <InterviewAcceptance {...interview} />}
       findInterviewIdsWithClosedGuest={listInterviewIdsWithClosedGuest}
+      loadAttachmentsTab={loadInterviewAttachmentsTab}
     />
   );
 }

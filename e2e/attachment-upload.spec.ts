@@ -1,0 +1,119 @@
+import { expect, type Page, test } from "@playwright/test";
+
+import { insertInterview } from "../src/modules/admissions/test-fixtures";
+import { insertEpicrisis } from "../src/modules/epicrises/test-fixtures";
+import { insertGuest } from "../src/modules/guests/test-fixtures";
+import { signIn } from "./fixtures";
+
+// Otra IP de documentación: estos ingresos no comparten el límite con los demás archivos.
+test.use({ extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.22" } });
+
+const FICTITIOUS_PDF = {
+  name: "estudio-ficticio.pdf",
+  mimeType: "application/pdf",
+  buffer: Buffer.from("%PDF-1.7 estudio ficticio de una prueba"),
+};
+
+async function insertInterviewNamed(firstName: string): Promise<string> {
+  const [interview] = await insertInterview({
+    guestFirstName: firstName,
+    guestLastName: "Adjuntos",
+  });
+  if (!interview) {
+    throw new Error("No se creó la entrevista de prueba.");
+  }
+  return interview.id;
+}
+
+async function openAttachmentsTab(page: Page, label: string) {
+  await page.getByRole("tab", { name: label }).click();
+  return page.getByRole("tabpanel", { name: label });
+}
+
+test("RF-ADJ-01, RF-ADJ-02, RF-ENT-03: sube un PDF a una entrevista y lo muestra en la pestaña Adjuntos", async ({
+  page,
+}) => {
+  const interviewId = await insertInterviewNamed("Elsa");
+
+  await page.goto(`/admisiones/${interviewId}`);
+  await signIn(page);
+  const attachments = await openAttachmentsTab(page, "Adjuntos (0)");
+  await expect(
+    attachments.getByText("Esta entrevista no tiene adjuntos."),
+  ).toBeVisible();
+
+  await attachments.getByRole("button", { name: "Subir adjuntos" }).click();
+  const dialog = page.getByRole("dialog", { name: "Subir adjuntos" });
+  await dialog.getByLabel("Archivos").setInputFiles(FICTITIOUS_PDF);
+  await expect(
+    dialog
+      .getByRole("list", { name: "Archivos elegidos" })
+      .getByText("PDF · 1 KB"),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Subir", exact: true }).click();
+
+  await expect(page.getByText("Se subió 1 adjunto.")).toBeVisible();
+  const updatedAttachments = await openAttachmentsTab(page, "Adjuntos (1)");
+  await expect(
+    updatedAttachments.getByText("estudio-ficticio.pdf"),
+  ).toBeVisible();
+});
+
+test("RF-ADJ-01: avisa qué archivo no se puede subir y no deja confirmar", async ({
+  page,
+}) => {
+  const interviewId = await insertInterviewNamed("Nora");
+
+  await page.goto(`/admisiones/${interviewId}`);
+  await signIn(page);
+  const attachments = await openAttachmentsTab(page, "Adjuntos (0)");
+  await attachments.getByRole("button", { name: "Subir adjuntos" }).click();
+  const dialog = page.getByRole("dialog", { name: "Subir adjuntos" });
+  await dialog.getByLabel("Archivos").setInputFiles({
+    name: "pagina.html",
+    mimeType: "text/html",
+    buffer: Buffer.from("<p>no permitido</p>"),
+  });
+
+  await expect(
+    dialog.getByText(
+      "No se puede subir este tipo de archivo. Elegí un PDF, una imagen JPG o PNG, o un archivo de Word o Excel.",
+    ),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Subir", exact: true }),
+  ).toBeDisabled();
+});
+
+test("CA-14, RN-05: con epicrisis activa los adjuntos de la entrevista quedan de solo lectura", async ({
+  page,
+}) => {
+  const interviewId = await insertInterviewNamed("Olga");
+  const [guest] = await insertGuest({
+    clinicalRecordNumber: 900_771,
+    firstName: "Olga",
+    lastName: "Adjuntos",
+    dni: "30444171",
+    origin: "admission",
+    admissionInterviewId: interviewId,
+  });
+  if (!guest) {
+    throw new Error("No se creó el huésped de prueba.");
+  }
+  await insertEpicrisis(guest.id, {
+    guestFirstName: "Olga",
+    guestLastName: "Adjuntos",
+    guestDni: "30444171",
+  });
+
+  await page.goto(`/admisiones/${interviewId}`);
+  await signIn(page);
+  const attachments = await openAttachmentsTab(page, "Adjuntos (0)");
+
+  await expect(
+    attachments.getByText("Esta entrevista no tiene adjuntos."),
+  ).toBeVisible();
+  await expect(
+    attachments.getByRole("button", { name: "Subir adjuntos" }),
+  ).toHaveCount(0);
+});

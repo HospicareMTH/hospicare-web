@@ -39,6 +39,7 @@ import {
   listActiveInterviewIdsWithDni,
   listAdmissionInterviewRecords,
   listUsedFilterIds,
+  lockAdmissionInterviewAnnulment,
   lockAdmissionInterviewRecord,
   updateAdmissionInterviewRecord,
 } from "./repository";
@@ -362,6 +363,23 @@ export async function lockInterviewToAccept(
     healthInsuranceOptionId: record.healthInsuranceOptionId,
     healthInsuranceMemberNumber: record.healthInsuranceMemberNumber,
   };
+}
+
+export type InterviewForAttachment = { isAnnulled: boolean };
+
+// RF-ADJ-04: la entrevista sigue igual mientras se registra o se elimina un adjunto suyo.
+export async function lockInterviewForAttachment(
+  transaction: DatabaseTransaction,
+  interviewId: string,
+): Promise<InterviewForAttachment | null> {
+  const interview = await lockAdmissionInterviewAnnulment(
+    transaction,
+    interviewId,
+  );
+  if (!interview) {
+    return null;
+  }
+  return { isAnnulled: interview.annulledAt !== null };
 }
 
 export type InterviewClinicalCondition = {

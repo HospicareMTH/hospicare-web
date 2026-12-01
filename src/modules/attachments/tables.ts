@@ -12,13 +12,13 @@ import {
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
-const IMAGE_MAX_SIZE_BYTES = 8 * BYTES_PER_MEGABYTE;
-const DOCUMENT_MAX_SIZE_BYTES = 16 * BYTES_PER_MEGABYTE;
-const ATTACHMENT_FILE_NAME_MAX_LENGTH = 255;
+export const IMAGE_MAX_SIZE_BYTES = 8 * BYTES_PER_MEGABYTE;
+export const DOCUMENT_MAX_SIZE_BYTES = 16 * BYTES_PER_MEGABYTE;
+export const ATTACHMENT_FILE_NAME_MAX_LENGTH = 255;
 
 const IMAGE_CONTENT_TYPES = ["image/jpeg", "image/png"] as const;
 
-const ATTACHMENT_CONTENT_TYPES = [
+export const ATTACHMENT_CONTENT_TYPES = [
   "application/pdf",
   ...IMAGE_CONTENT_TYPES,
   "application/msword",
@@ -26,6 +26,8 @@ const ATTACHMENT_CONTENT_TYPES = [
   "application/vnd.ms-excel",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ] as const;
+
+export type AttachmentContentType = (typeof ATTACHMENT_CONTENT_TYPES)[number];
 
 function quoteValues(values: readonly string[]): string {
   return values.map((value) => `'${value}'`).join(", ");

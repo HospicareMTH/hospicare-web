@@ -1,0 +1,88 @@
+import { and, desc, eq, isNull } from "drizzle-orm";
+
+import {
+  type DatabaseTransaction,
+  getDatabase,
+} from "@/platform/database/client";
+
+import type { AttachmentFile } from "./schemas";
+import { attachments, attachmentUploads } from "./tables";
+
+export type AttachmentUploadRecord = typeof attachmentUploads.$inferSelect;
+
+export type AttachmentRecord = typeof attachments.$inferSelect;
+
+export type NewAttachmentUpload = AttachmentFile & {
+  objectKey: string;
+  admissionInterviewId: string;
+  requestedByUserId: string;
+  expiresAt: Date;
+};
+
+export async function insertAttachmentUploads(
+  transaction: DatabaseTransaction,
+  uploads: readonly NewAttachmentUpload[],
+): Promise<AttachmentUploadRecord[]> {
+  return transaction
+    .insert(attachmentUploads)
+    .values([...uploads])
+    .returning();
+}
+
+export async function lockAttachmentUploadRecord(
+  transaction: DatabaseTransaction,
+  uploadId: string,
+): Promise<AttachmentUploadRecord | null> {
+  const [upload] = await transaction
+    .select()
+    .from(attachmentUploads)
+    .where(eq(attachmentUploads.id, uploadId))
+    .for("update");
+  return upload ?? null;
+}
+
+export async function findAttachmentUploadRecord(
+  uploadId: string,
+): Promise<AttachmentUploadRecord | null> {
+  const [upload] = await getDatabase()
+    .select()
+    .from(attachmentUploads)
+    .where(eq(attachmentUploads.id, uploadId));
+  return upload ?? null;
+}
+
+export async function registerUploadedAttachment(
+  transaction: DatabaseTransaction,
+  upload: AttachmentUploadRecord,
+  completedAt: Date,
+): Promise<void> {
+  await transaction.insert(attachments).values({
+    objectKey: upload.objectKey,
+    fileName: upload.fileName,
+    contentType: upload.contentType,
+    sizeBytes: upload.sizeBytes,
+    admissionInterviewId: upload.admissionInterviewId,
+    physicalEvaluationId: upload.physicalEvaluationId,
+    uploadedByUserId: upload.requestedByUserId,
+    uploadedAt: completedAt,
+  });
+  await transaction
+    .update(attachmentUploads)
+    .set({ completedAt })
+    .where(eq(attachmentUploads.id, upload.id));
+}
+
+export function listInterviewAttachmentRecords(
+  admissionInterviewId: string,
+): Promise<AttachmentRecord[]> {
+  return getDatabase()
+    .select()
+    .from(attachments)
+    .where(
+      and(
+        eq(attachments.admissionInterviewId, admissionInterviewId),
+        isNull(attachments.removedAt),
+      ),
+    )
+    .orderBy(desc(attachments.uploadedAt), desc(attachments.id));
+}

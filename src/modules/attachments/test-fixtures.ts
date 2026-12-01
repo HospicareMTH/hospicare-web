@@ -66,6 +66,32 @@ export async function insertFictitiousInterviewId(): Promise<string> {
   );
 }
 
+export function insertFictitiousGuestOfInterview(
+  interviewId: string,
+): Promise<string> {
+  return executeForId(
+    sql`insert into guests (
+          clinical_record_number, hospitalization_date, first_name, last_name,
+          birth_date, dni, address, origin, admission_interview_id
+        ) values (
+          1, '2026-11-12', 'Persona', 'Ficticia', '1950-01-01', '11222333',
+          'Calle Ficticia 123', 'admission', ${interviewId}
+        )
+        returning id`,
+    "el huésped",
+  );
+}
+
+export async function annulFictitiousInterview(
+  interviewId: string,
+): Promise<void> {
+  await getDatabase().execute(
+    sql`update admission_interviews
+        set annulled_at = now(), annulment_reason = 'Cargada por error en una prueba'
+        where id = ${interviewId}`,
+  );
+}
+
 export async function insertFictitiousPhysicalEvaluationId(): Promise<string> {
   const guestId = await executeForId(
     sql`insert into guests (

@@ -52,6 +52,7 @@ import {
   listOpenGuestRecords,
   listUsedHealthInsuranceOptionIds,
   lockGuestRecord,
+  lockOpenGuestsOfInterview,
   saveGuestActiveEpicrisis,
   updateGuestRecord,
 } from "./repository";
@@ -799,4 +800,13 @@ export function listInterviewIdsWithClosedGuest(
   interviewIds: readonly string[],
 ): Promise<string[]> {
   return listInterviewIdsWithClosedGuestRecord(interviewIds);
+}
+
+// RN-05: como la regla de la entrevista, espera a una emisión en curso y lee el cierre ya guardado.
+export async function lockInterviewGuestClosure(
+  transaction: DatabaseTransaction,
+  interviewId: string,
+): Promise<boolean> {
+  const openGuests = await lockOpenGuestsOfInterview(transaction, interviewId);
+  return openGuests.some((guest) => guest.activeEpicrisisId !== null);
 }

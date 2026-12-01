@@ -141,6 +141,18 @@ export async function lockAdmissionInterviewRecord(
   };
 }
 
+export async function lockAdmissionInterviewAnnulment(
+  transaction: DatabaseTransaction,
+  interviewId: string,
+): Promise<{ annulledAt: Date | null } | null> {
+  const [interview] = await transaction
+    .select({ annulledAt: admissionInterviews.annulledAt })
+    .from(admissionInterviews)
+    .where(eq(admissionInterviews.id, interviewId))
+    .for("share");
+  return interview ?? null;
+}
+
 export async function annulAdmissionInterviewRecord(
   transaction: DatabaseTransaction,
   interviewId: string,
