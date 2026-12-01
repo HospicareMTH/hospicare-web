@@ -4,6 +4,7 @@ import {
   Cancel01Icon,
   FileValidationIcon,
   PencilEdit02Icon,
+  PrinterIcon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -30,6 +31,7 @@ import type { ListPage } from "@/platform/list-query";
 
 import {
   buildEditEpicrisisPath,
+  buildEpicrisisPdfPath,
   buildEpicrisisPath,
   DEFAULT_EPICRISIS_SORT,
   EPICRISES_TABLE_KEY,
@@ -166,6 +168,17 @@ export function EpicrisesTable({
         icon: ViewIcon,
         isDestructive: false,
         open: () => openEpicrisis(epicrisis),
+      },
+      {
+        label: "Imprimir",
+        icon: PrinterIcon,
+        isDestructive: false,
+        open: () =>
+          window.open(
+            buildEpicrisisPdfPath(epicrisis.id),
+            "_blank",
+            "noopener",
+          ),
       },
     ];
     if (editableEpicrisisIds.includes(epicrisis.id)) {

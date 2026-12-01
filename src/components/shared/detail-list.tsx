@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-const EMPTY_VALUE_LABEL = "Sin cargar";
+export const EMPTY_VALUE_LABEL = "Sin cargar";
 
 export type DetailItem = {
   label: string;

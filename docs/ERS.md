@@ -869,7 +869,7 @@ La reconstrucción se mantiene como un monolito modular sobre PostgreSQL, desple
 | Autenticación | Better Auth | Segundo factor obligatorio por rol | R-09 |
 | Permisos | Catálogo propio en código | Bloqueo de autoasignación de Super user | R-01 |
 | Archivos | Cloudflare R2 privado, con Bucket Locks | Reemplaza UploadThing | R-04, R-05 |
-| Documentos | pdfkit y pdf-lib, con folio persistente y SHA-256; @fontsource/ibm-plex-sans y svg-to-pdfkit para la tipografía y el logo | Agrega folio, hash y copia bloqueada de cada emisión | B-04 |
+| Documentos | pdfkit, que dibuja también los trazos del logo; @fontsource/ibm-plex-sans para la tipografía | El folio persistente, el hash y pdf-lib quedan pendientes | B-04 |
 | Excel | ExcelJS en el servidor | Reemplaza `xlsx` | R-10, R-19, B-06 |
 | Correo | Resend | Se mantiene | Solo avisos de acceso, sin datos clínicos |
 | Interfaz | shadcn/ui (estilo radix-nova) como base obligatoria, con Tailwind; @dnd-kit para arrastrar y reordenar filas | Única base de UI y una sola librería de primitivas | RNF-25 a RNF-27; hoy conviven Radix y Base UI |

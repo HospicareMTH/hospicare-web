@@ -1,4 +1,8 @@
-import { AlertCircleIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import {
+  AlertCircleIcon,
+  PencilEdit02Icon,
+  PrinterIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,6 +22,7 @@ import { formatDateTime } from "@/platform/dates";
 
 import {
   buildEditEpicrisisPath,
+  buildEpicrisisPdfPath,
   EPICRISES_PATH,
   EPICRISIS_STATUS_LABELS,
 } from "../schemas";
@@ -100,9 +105,9 @@ async function EpicrisisContent({
 
   return (
     <SectionSheet destination={EPICRISES_DESTINATION} title={guestFullName}>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <RecordHistory epicrisis={epicrisis} />
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap lg:shrink-0 lg:flex-nowrap">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap xl:shrink-0 xl:flex-nowrap">
           <Button
             asChild
             variant="outline"
@@ -119,6 +124,24 @@ async function EpicrisisContent({
               <Link href={buildGuestPath(epicrisis.guestId)}>Ver huésped</Link>
             </Button>
           )}
+          <Button
+            asChild
+            variant="outline"
+            className={DIALOG_BUTTON_CLASS_NAME}
+          >
+            <a
+              href={buildEpicrisisPdfPath(epicrisis.id)}
+              target="_blank"
+              rel="noopener"
+            >
+              <HugeiconsIcon
+                icon={PrinterIcon}
+                data-icon="inline-start"
+                aria-hidden="true"
+              />
+              Imprimir
+            </a>
+          </Button>
           {canAnnul && (
             <AnnulEpicrisisButton
               epicrisis={{ id: epicrisis.id, guestFullName }}
@@ -145,7 +168,7 @@ async function EpicrisisContent({
             <span>
               Anulada el {formatDateTime(epicrisis.annulment.occurredAt)} por{" "}
               {describeRecordAuthor(epicrisis.annulment.actorName)}. Se puede
-              consultar, pero ya no se puede modificar.
+              consultar e imprimir, pero ya no se puede modificar.
             </span>
             <span className="whitespace-pre-line">
               Motivo: {epicrisis.annulment.reason}

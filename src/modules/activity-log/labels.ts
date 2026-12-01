@@ -144,6 +144,7 @@ const ACTION_LABELS = {
   "epicrisis.created": "Epicrisis emitida",
   "epicrisis.updated": "Epicrisis actualizada",
   "epicrisis.annulled": "Epicrisis anulada",
+  "epicrisis.printed": "Epicrisis impresa",
   "epicrisis_sedation_medication.created": "Medicación de sedación agregada",
   "epicrisis_sedation_medication.updated": "Medicación de sedación actualizada",
   "epicrisis_sedation_medication.deleted": "Medicación de sedación quitada",

@@ -36,6 +36,10 @@ export function buildEpicrisisPath(epicrisisId: string): string {
   return `${EPICRISES_PATH}/${epicrisisId}`;
 }
 
+export function buildEpicrisisPdfPath(epicrisisId: string): string {
+  return `${buildEpicrisisPath(epicrisisId)}/pdf`;
+}
+
 export function buildEditEpicrisisPath(epicrisisId: string): string {
   return `${buildEpicrisisPath(epicrisisId)}/editar`;
 }

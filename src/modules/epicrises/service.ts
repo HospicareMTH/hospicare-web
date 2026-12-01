@@ -17,6 +17,7 @@ import {
   loadCatalogField,
   validateCatalogSelection,
 } from "@/modules/catalogs";
+import { recordDocumentPrint } from "@/modules/audit";
 import {
   findGuestToClose,
   type GuestToClose,
@@ -973,5 +974,22 @@ export async function annulEpicrisis(
       await saveGuestClosure(transaction, guest.id, null);
     }
     return SUCCESS;
+  });
+}
+
+export const EPICRISIS_PRINTED_ACTION = "epicrisis.printed";
+
+// RF-EPI-10 y R-10: cada impresión queda en el registro de actividad.
+export function recordEpicrisisPrint(
+  actorUserId: string,
+  epicrisisId: string,
+  client: { ipAddress: string | null; userAgent: string | null },
+): Promise<void> {
+  return recordDocumentPrint({
+    action: EPICRISIS_PRINTED_ACTION,
+    resource: "epicrisis",
+    resourceId: epicrisisId,
+    actorUserId,
+    ...client,
   });
 }
