@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { GuestDailyEvolutions } from "@/modules/daily-evolutions";
+import { GuestEpicrisis } from "@/modules/epicrises";
 import { GuestEvaluations } from "@/modules/evaluations";
 import { GuestScreen } from "@/modules/guests";
 
@@ -21,6 +22,9 @@ export default function GuestPage({
       searchParams={searchParams}
       renderDailyEvolutions={(guest) => <GuestDailyEvolutions guest={guest} />}
       renderEvaluations={(guest) => <GuestEvaluations guest={guest} />}
+      renderEpicrisis={(guest) => (
+        <GuestEpicrisis guestId={guest.id} isGuestAnnulled={guest.isAnnulled} />
+      )}
     />
   );
 }

@@ -63,6 +63,59 @@ test("RF-CFG-04, RN-20: Administración sube el último número, ve el próximo 
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });
 
+test("RF-CFG-01, RN-20: Administración cambia la ventana de edición de epicrisis sin tocar la de evoluciones", async ({
+  page,
+}) => {
+  await page.goto(SYSTEM_SETTINGS_PATH);
+  await signIn(page);
+  const epicrisisSection = page.getByRole("region", {
+    name: "Ventana de edición de epicrisis",
+  });
+  const evolutionSection = page.getByRole("region", {
+    name: "Ventana de edición de evoluciones diarias",
+  });
+  await expect(
+    epicrisisSection.getByText(
+      "Pasado ese tiempo queda firme y el registro del huésped sigue bloqueado.",
+      { exact: false },
+    ),
+  ).toBeVisible();
+  const evolutionAmount = await evolutionSection
+    .getByRole("textbox", { name: "Cantidad" })
+    .inputValue();
+
+  await epicrisisSection.getByRole("textbox", { name: "Cantidad" }).fill("3");
+  await epicrisisSection.getByRole("combobox", { name: "Unidad" }).click();
+  await page.getByRole("option", { name: "Días" }).click();
+  await epicrisisSection
+    .getByRole("button", { name: "Guardar ventana" })
+    .click();
+  await expect(
+    page.getByText("Guardaste la ventana de edición."),
+  ).toBeVisible();
+  await expect(epicrisisSection).toContainText(
+    `Última modificación: ${FICTITIOUS_SUPER_USER.name}`,
+  );
+
+  await page.reload();
+  await expect(
+    epicrisisSection.getByRole("textbox", { name: "Cantidad" }),
+  ).toHaveValue("3");
+  await expect(
+    evolutionSection.getByRole("textbox", { name: "Cantidad" }),
+  ).toHaveValue(evolutionAmount);
+
+  await epicrisisSection.getByRole("textbox", { name: "Cantidad" }).fill("24");
+  await epicrisisSection.getByRole("combobox", { name: "Unidad" }).click();
+  await page.getByRole("option", { name: "Horas" }).click();
+  await epicrisisSection
+    .getByRole("button", { name: "Guardar ventana" })
+    .click();
+  await expect(
+    page.getByText("Guardaste la ventana de edición."),
+  ).toBeVisible();
+});
+
 test("RF-ROL-09: con permiso de ver solamente, el número se muestra sin formulario", async ({
   page,
 }) => {

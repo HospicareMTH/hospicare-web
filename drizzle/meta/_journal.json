@@ -204,6 +204,27 @@
       "when": 1795550516067,
       "tag": "0028_daily_evolution_annulment_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795649260174,
+      "tag": "0029_epicrises",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795649261924,
+      "tag": "0030_epicrises_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796087759132,
+      "tag": "0031_epicrises_interview_lock",
+      "breakpoints": true
     }
   ]
 }

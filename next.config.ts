@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   },
   partialPrefetching: true,
   reactCompiler: true,
+  serverExternalPackages: ["pdfkit"],
   turbopack: {
     rules: {
       "*.css": {

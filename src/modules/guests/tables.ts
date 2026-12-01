@@ -32,6 +32,8 @@ export const guests = pgTable(
     otherHospitalizationReason: text(),
     origin: text({ enum: GUEST_ORIGINS }).notNull(),
     admissionInterviewId: uuid(),
+    // RN-05: la epicrisis activa que cierra el registro; la activa y la libera epicrises.
+    activeEpicrisisId: uuid(),
     createdByUserId: text(),
     updatedByUserId: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

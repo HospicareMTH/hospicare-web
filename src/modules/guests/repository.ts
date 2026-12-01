@@ -186,6 +186,7 @@ export type GuestListRecord = {
   healthInsuranceMemberNumber: string | null;
   origin: GuestOrigin;
   createdAt: Date;
+  activeEpicrisisId: string | null;
 };
 
 const LIST_COLUMNS = {
@@ -199,6 +200,7 @@ const LIST_COLUMNS = {
   healthInsuranceMemberNumber: guests.healthInsuranceMemberNumber,
   origin: guests.origin,
   createdAt: guests.createdAt,
+  activeEpicrisisId: guests.activeEpicrisisId,
 };
 
 const SEARCHABLE_TEXT = normalizeTextSql(
@@ -406,6 +408,25 @@ export async function listInterviewIdsWithActiveGuest(
   return rows.flatMap(({ id }) => (id ? [id] : []));
 }
 
+export async function listInterviewIdsWithClosedGuestRecord(
+  admissionInterviewIds: readonly string[],
+): Promise<string[]> {
+  if (admissionInterviewIds.length === 0) {
+    return [];
+  }
+  const rows = await getDatabase()
+    .select({ id: guests.admissionInterviewId })
+    .from(guests)
+    .where(
+      and(
+        inArray(guests.admissionInterviewId, [...admissionInterviewIds]),
+        isNull(guests.annulledAt),
+        isNotNull(guests.activeEpicrisisId),
+      ),
+    );
+  return rows.flatMap(({ id }) => (id ? [id] : []));
+}
+
 export async function hasActiveGuestWithDni(
   dni: string,
   excludedGuestId: string | null,
@@ -475,4 +496,42 @@ export async function listActiveGuestRecordIds(): Promise<string[]> {
     .from(guests)
     .where(isNull(guests.annulledAt));
   return rows.map(({ id }) => id);
+}
+
+export type OpenGuestRecord = {
+  id: string;
+  clinicalRecordNumber: number;
+  firstName: string;
+  lastName: string;
+  dni: string;
+};
+
+export function listOpenGuestRecords(): Promise<OpenGuestRecord[]> {
+  return getDatabase()
+    .select({
+      id: guests.id,
+      clinicalRecordNumber: guests.clinicalRecordNumber,
+      firstName: guests.firstName,
+      lastName: guests.lastName,
+      dni: guests.dni,
+    })
+    .from(guests)
+    .where(and(isNull(guests.annulledAt), isNull(guests.activeEpicrisisId)))
+    .orderBy(
+      asc(normalizeTextSql(sql`${guests.firstName}`)),
+      asc(normalizeTextSql(sql`${guests.lastName}`)),
+      asc(guests.id),
+    );
+}
+
+// RN-05: solo cambia el cierre; no cuenta como modificación del huésped.
+export async function saveGuestActiveEpicrisis(
+  transaction: DatabaseTransaction,
+  guestId: string,
+  epicrisisId: string | null,
+): Promise<void> {
+  await transaction
+    .update(guests)
+    .set({ activeEpicrisisId: epicrisisId })
+    .where(eq(guests.id, guestId));
 }

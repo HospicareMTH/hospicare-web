@@ -13,10 +13,12 @@ import {
   type LastClinicalRecordNumberInput,
   lastClinicalRecordNumberInputSchema,
 } from "./schemas";
+import { updateEditWindow, updateLastClinicalRecordNumber } from "./service";
 import {
-  updateDailyEvolutionEditWindow,
-  updateLastClinicalRecordNumber,
-} from "./service";
+  DAILY_EVOLUTION_EDIT_WINDOW_KEY,
+  type EditWindowSettingKey,
+  EPICRISIS_EDIT_WINDOW_KEY,
+} from "./tables";
 
 export async function updateLastClinicalRecordNumberAction(
   input: LastClinicalRecordNumberInput,
@@ -33,7 +35,8 @@ export async function updateLastClinicalRecordNumberAction(
   return result.status === "invalid" ? result : refreshOnSuccess(result);
 }
 
-export async function updateDailyEvolutionEditWindowAction(
+async function saveEditWindow(
+  key: EditWindowSettingKey,
   input: EditWindowInput,
 ): Promise<ActionResult> {
   const { access } = await requirePermission("admin.system_settings.update");
@@ -42,6 +45,18 @@ export async function updateDailyEvolutionEditWindowAction(
     return toInvalidResult(parsedInput.error);
   }
   return refreshOnSuccess(
-    await updateDailyEvolutionEditWindow(access.userId, parsedInput.data),
+    await updateEditWindow(access.userId, key, parsedInput.data),
   );
+}
+
+export async function updateDailyEvolutionEditWindowAction(
+  input: EditWindowInput,
+): Promise<ActionResult> {
+  return saveEditWindow(DAILY_EVOLUTION_EDIT_WINDOW_KEY, input);
+}
+
+export async function updateEpicrisisEditWindowAction(
+  input: EditWindowInput,
+): Promise<ActionResult> {
+  return saveEditWindow(EPICRISIS_EDIT_WINDOW_KEY, input);
 }

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import {
   DateInputField,
+  INVALID_SECTIONED_FORM_MESSAGE,
   TextField,
   YesNoField,
 } from "@/components/shared/form-fields";
@@ -59,9 +60,6 @@ type FormMode =
   { kind: "create" } | { kind: "edit"; interviewId: string; version: string };
 
 const FORM_ID_PREFIX = "admission-interview";
-
-const INVALID_FORM_MESSAGE =
-  "Hay datos para corregir. Revisá las secciones marcadas.";
 
 function fieldId(field: AdmissionInterviewField): string {
   return `${FORM_ID_PREFIX}-${field}`;
@@ -179,7 +177,7 @@ function AdmissionInterviewFormContent({
     if (firstTabWithErrors) {
       setActiveTabId(firstTabWithErrors);
     }
-    toast.error(INVALID_FORM_MESSAGE);
+    toast.error(INVALID_SECTIONED_FORM_MESSAGE);
   }
 
   function save(event: FormEvent<HTMLFormElement>) {

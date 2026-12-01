@@ -15,8 +15,8 @@ import { getBusinessDate } from "@/platform/dates";
 
 import { buildGuestPath } from "../schemas";
 import {
+  findGuestLockMessage,
   findGuestToEdit,
-  GUEST_REJECTION_MESSAGES,
   loadGuestCatalogFields,
 } from "../service";
 import { GuestForm } from "./guest-form";
@@ -34,13 +34,14 @@ async function EditGuestContent({
   if (!guest) {
     notFound();
   }
-  if (guest.isAnnulled) {
+  const lockMessage = findGuestLockMessage(guest);
+  if (lockMessage) {
     return (
       <SectionSheet destination={GUESTS_DESTINATION} title={EDIT_TITLE}>
         <Alert>
           <HugeiconsIcon icon={AlertCircleIcon} aria-hidden="true" />
           <AlertDescription className="text-base">
-            {GUEST_REJECTION_MESSAGES.annulled}
+            {lockMessage}
           </AlertDescription>
         </Alert>
         <div>

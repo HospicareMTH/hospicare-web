@@ -11,12 +11,20 @@ export {
   guestIdSchema,
 } from "./schemas";
 export {
+  findGuestLockMessage,
   findGuestSummary,
+  findGuestToClose,
   getGuestsReport,
   GUEST_REJECTION_MESSAGES,
+  type GuestOption,
   type GuestsReport,
   type GuestSummary,
+  type GuestToClose,
   listAcceptedInterviewIds,
   listActiveGuestIds,
+  listGuestsWithoutActiveEpicrisis,
+  listInterviewIdsWithClosedGuest,
   lockGuestForClinicalChange,
+  lockGuestToClose,
+  saveGuestClosure,
 } from "./service";

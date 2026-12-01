@@ -358,45 +358,47 @@ La evaluación tiene dos partes: la Escala de síntomas (ESAS) y la Evaluación 
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
-| RF-EPI-01 | El personal debe poder listar epicrisis. | Busca por huésped, obra social, enfermedad o emisor. Filtra por estado. Ordena por emisión, huésped, fecha de fin o estado. Exporta. |
-| RF-EPI-02 | El personal debe poder emitir una epicrisis para un huésped. | Se inicia desde la ficha o eligiendo huésped. Un huésped solo puede tener una activa; si ya existe, se abre esa. |
-| RF-EPI-03 | La emisión debe precargar datos. | Enfermedad oncológica, metástasis, enfermedad no oncológica, opioide, cobertura, inicio de atención (fecha de internación) y fin (hoy). Editables antes de emitir. |
-| RF-EPI-04 | La epicrisis debe fijar la identidad del paciente al emitirse. | Nombre, DNI y nacimiento quedan guardados en el documento. Edad calculada a la fecha de fin. |
-| RF-EPI-05 | El sistema debe calcular los días de seguimiento. | Diferencia entre inicio y fin de atención. |
+| RF-EPI-01 | El personal debe poder listar epicrisis. | Busca por huésped, obra social, enfermedad o emisor. Filtra por estado: activa editable, activa firme o anulada; por defecto muestra todas, incluidas las anuladas. Ordena por emisión, huésped, fecha de fin o estado; por defecto, de la emisión más reciente a la más antigua. Exporta. |
+| RF-EPI-02 | El personal debe poder emitir una epicrisis para un huésped. | Se inicia desde la ficha o eligiendo entre los huéspedes vigentes. Un huésped solo puede tener una activa; si ya existe, se abre esa. Antes de emitir se pide confirmación, avisando que el registro del huésped queda bloqueado. La ficha no suma una pestaña: muestra un aviso con enlace a la epicrisis activa. |
+| RF-EPI-03 | La emisión debe precargar datos. | De la entrevista: enfermedad oncológica, la etiqueta del lugar de metástasis, enfermedad no oncológica y opioide (con opioide, el tratamiento queda en Sí y el tipo toma su texto). Del huésped: obra social e inicio de atención (fecha de internación). El fin es hoy. Un huésped sin entrevista deja vacíos los datos de la entrevista. La epicrisis guarda copia del texto. Editables antes de emitir. |
+| RF-EPI-04 | La epicrisis debe fijar la identidad del paciente al emitirse. | Nombre, DNI y nacimiento quedan guardados en el documento y no se vuelven a copiar al editar. Edad calculada a la fecha de fin; se recalcula si cambia esa fecha. |
+| RF-EPI-05 | El sistema debe calcular los días de seguimiento. | Fin menos inicio de atención: el mismo día cuenta 0. Se recalcula si cambia alguna de las dos fechas. |
 | RF-EPI-06 | El sistema debe fijar el límite de edición al emitir. | Fecha de emisión más la ventana vigente. |
-| RF-EPI-07 | La epicrisis activa debe bloquear el registro del huésped. | Datos, admisión, adjuntos, evaluaciones y evoluciones, desde la emisión y sin depender de la ventana. |
-| RF-EPI-08 | El personal debe poder editar dentro de la ventana. | Solo activas y antes del límite. |
-| RF-EPI-09 | El personal debe poder anular dentro de la ventana. | Motivo de al menos 4 caracteres. Desbloquea el registro. |
-| RF-EPI-10 | El personal debe poder imprimir la epicrisis. | Ver 6.8. |
+| RF-EPI-07 | La epicrisis activa debe bloquear el registro del huésped. | Datos, admisión, adjuntos, evaluaciones y evoluciones, desde la emisión y sin depender de la ventana. Las acciones se ocultan y el servidor las rechaza. |
+| RF-EPI-08 | El personal debe poder editar dentro de la ventana. | Solo activas, antes del límite y solo quien la emitió, porque el documento se imprime con su firma. |
+| RF-EPI-09 | El personal debe poder anular dentro de la ventana. | Cualquiera con el permiso. Motivo de 10 a 500 caracteres. Desbloquea el registro. |
+| RF-EPI-10 | El personal debe poder imprimir la epicrisis. | Ver 6.8. Cada impresión queda en el registro de actividad. |
 | RF-EPI-11 | Si hay error al guardar, deben conservarse las respuestas. | Solo se corrige el campo observado. |
+
+Las preguntas de Sí o No empiezan en "No". Motivo, conocimiento del diagnóstico y vía de hidratación empiezan sin valor elegido.
 
 | Campo de epicrisis | Obligatorio | Regla |
 | --- | --- | --- |
 | Huésped | Sí | Vigente y sin otra epicrisis activa |
 | Motivo | Sí | Lista cerrada: Alta o Fallecimiento. No es catálogo. |
-| Lugar de fallecimiento | Si motivo es Fallecimiento | Casa, Hospital, Hospice u Otro (con detalle). Con Alta no se guarda ni se muestra. |
+| Lugar de fallecimiento | Si motivo es Fallecimiento | Casa, Hospital, Hospice u Otro (con detalle de hasta 200 caracteres). Con Alta no se guarda ni se muestra. |
 | Inicio y fin de atención | Sí | No futuras; el fin no puede ser anterior al inicio. |
-| Conocimiento del diagnóstico | Sí | Lista cerrada de 5 opciones. |
-| Obra social | No | Catálogo; ver RF-CAT-05 |
-| Enfermedad oncológica, metástasis, enfermedad no oncológica | No | Precargados |
+| Conocimiento del diagnóstico | Sí | Lista cerrada: "No le dijeron, no quiere la familia", "No pregunta", "No quiere el paciente", "No está en condiciones de recibirla" y "Sí". No es catálogo. |
+| Obra social | No | Catálogo; ver RF-CAT-05. Precargada con la del huésped. |
+| Enfermedad oncológica, metástasis, enfermedad no oncológica | No | Precargados. Hasta 2000 caracteres cada uno. |
 | Pérdida de seguimiento | No | Sí o no |
-| Interconsulta y especialista | No | Con interconsulta, especialista obligatorio. |
-| Reuniones multifamiliares, reunión familiar, coordinador | No | Sí o no; coordinador en texto. |
-| Asistencia espiritual y quién | No | Con asistencia, quién es obligatorio. |
-| Asistencia psicológica y quién | No | Con asistencia, quién es obligatorio. |
-| Opioides: tratamiento, tipo, DEMO, vía | No | Vía IV, oral o SC. |
+| Interconsulta y especialista | No | Con interconsulta, especialista obligatorio, hasta 200 caracteres. |
+| Reuniones multifamiliares, reunión familiar, coordinador | No | Sí o no; coordinador en texto de hasta 200 caracteres, opcional y sin depender de otra respuesta. |
+| Asistencia espiritual y quién | No | Con asistencia, quién es obligatorio, hasta 200 caracteres. |
+| Asistencia psicológica y quién | No | Con asistencia, quién es obligatorio, hasta 200 caracteres. |
+| Opioides: tratamiento, tipo, DEMO, vía | No | Con tratamiento, son obligatorios el tipo y la DEMO (hasta 200 caracteres cada uno) y la vía: IV, oral o SC. |
 | Emergencia médica, enfermería domiciliaria, cuidado familiar | No | Sí o no |
-| Enfermería permanente y tiempo | No | Con enfermería permanente, tiempo obligatorio. |
+| Enfermería permanente y tiempo | No | Con enfermería permanente, tiempo obligatorio, hasta 200 caracteres. |
 | Oxígeno, aspiración de secreciones, cama ortopédica, colchón de aire | No | Sí o no |
 | Vía de hidratación | Sí | IV, oral o SC. |
-| Sedación, medicación, motivo | No | Con sedación, al menos una medicación y un motivo por catálogo. Con motivo Otro, exige detalle. |
-| Comentario | No | Texto |
+| Sedación, medicación, motivo | No | Con sedación, al menos una medicación y un motivo por catálogo. Con el motivo de sistema "Otro", exige un detalle de hasta 200 caracteres, aunque se cambie su etiqueta. |
+| Comentario | No | Texto de hasta 2000 caracteres |
 
 ### 6.8 Documentos impresos
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
-| RF-DOC-01 | La epicrisis debe generar un PDF institucional. | Logo, estado, datos del paciente, 4 secciones en dos columnas, firma con aclaración y matrícula, datos de registro, marca de agua. Objetivo: una hoja A4; continúa si el texto lo requiere. |
+| RF-DOC-01 | La epicrisis debe generar un PDF institucional. | Logo, estado, datos del paciente, 4 secciones en dos columnas, firma con aclaración y matrícula, datos de registro, marca de agua. La firma es una línea para firmar a mano, con el nombre de quien la emitió y la matrícula del profesional activo con su mismo correo (RF-EVO-03); sin matrícula cargada, queda una línea en blanco. Una epicrisis anulada se imprime con el estado "Anulada" bien visible. Objetivo: una hoja A4; continúa si el texto lo requiere. |
 | RF-DOC-02 | Debe poder generarse la carpeta completa del huésped en un PDF. | En cualquier momento, desde la ficha o el listado. Permiso propio. |
 | RF-DOC-03 | La carpeta debe seguir un orden fijo. | Portada e índice, Admisión, Internación, Evolución diaria, CAM, Evaluación física de ingreso, Anexos y Epicrisis. Cada parte en hoja nueva. Registros de más antiguo a más reciente. La portada muestra el número de historia clínica. |
 | RF-DOC-04 | Todas las hojas deben estar identificadas. | Marca de agua, nombre y DNI, y "Página X de Y", incluidos los adjuntos. |
@@ -445,7 +447,7 @@ Todas las ventanas temporales son de 7 días y se calculan en hora de Buenos Air
 | Operación general | Huéspedes activos, admisiones pendientes, carga de 7 días |
 | Admisiones | Entrevistas registradas en 7 días; conversión a huésped: porcentaje de entrevistas vigentes con huésped vigente; pendientes de decisión: entrevistas vigentes sin huésped vigente |
 | Huéspedes | Huéspedes vigentes; vigentes que ingresaron desde una entrevista; vigentes con obra social cargada, en cantidad y porcentaje; carpetas impresas |
-| Epicrisis | Activas, emitidas en 7 días, anuladas |
+| Epicrisis | Activas: no anuladas, incluidas las firmes, de huéspedes vigentes; emitidas en 7 días, por fecha de emisión; anuladas, en total acumulado |
 | Seguimiento clínico | Evaluaciones CAM con delirium probable y evaluaciones físicas de ingreso con úlceras, sobre huéspedes vigentes evaluados; promedio de cada síntoma de la ESAS, sobre huéspedes vigentes; evoluciones registradas en 7 días, sin anuladas ni de huéspedes anulados |
 | Calidad de datos | Completitud de cobertura, adjuntos clínicos, opciones activas por catálogo |
 | Accesos | Usuarios activos, multifactor activo, roles, invitaciones pendientes, actividad de 7 días |
@@ -593,12 +595,12 @@ Un huésped puede existir sin entrevista cuando nace de un alta manual.
 | Registro de actividad | Trazabilidad de datos y de acceso | Acción, operación, recurso, id, responsable, destino, estado, valor anterior y nuevo, IP y navegador en eventos de acceso, fecha | No aplica |
 | Entrevista | Datos previos al ingreso | Identidad, cobertura, entrevistado, clínica inicial, red de cuidado | Anulación con motivo |
 | Condición crónica | Enfermedad y tratamientos de la entrevista | Tumor, metástasis, tratamiento, cirugías, opioides, estudios | Con la entrevista |
-| Huésped | Registro de internación | Número de historia clínica, identidad, cobertura, fecha de internación, origen, entrevista vinculada, motivos y síntomas | Anulación con motivo |
+| Huésped | Registro de internación | Número de historia clínica, identidad, cobertura, fecha de internación, origen, entrevista vinculada, motivos y síntomas, cierre por epicrisis activa | Anulación con motivo |
 | Evolución diaria | Seguimiento | Huésped, autor, firma, texto, límite de edición, motivo de anulación | Anulación con motivo |
 | Nota aclaratoria | Agregado a una evolución | Evolución, autor, firma, texto | No se puede anular |
 | Evaluación CAM | Delirium, una por huésped | Fecha, 4 criterios, resultado, criterio de corte, observaciones de hasta 100 caracteres | Se modifica; no se anula |
 | Evaluación física de ingreso | Estado físico, una por huésped | Fecha, 10 puntajes, signos, opciones clínicas, piel, plan de cuidados | Se modifica; no se anula |
-| Epicrisis | Cierre médico-legal | Copia de identidad, cierre, asistencia, sedación, estado, límite de edición | Estado anulada, con motivo |
+| Epicrisis | Cierre médico-legal | Copia de identidad y de los datos precargados, emisor, cierre, asistencia, sedación, estado, límite de edición | Estado anulada, con motivo |
 | Archivo | Documento almacenado | Clave del proveedor, nombre, tipo, tamaño, enlace, quién lo subió | Lógica, con borrado en el proveedor |
 | Vínculo de archivo | Asocia archivos a registros | Archivo, tipo de entidad, id, etiqueta | Lógica |
 | Opción de catálogo | Listas de formularios | Etiqueta, descripción, activa, de sistema, orden, autor | Desactivación |
@@ -649,7 +651,7 @@ Estas reglas aplican a todos los módulos y deben resolverse en un único lugar 
 | Huéspedes | Creado desde admisión, creado manualmente, actualizado, anulado, carpeta impresa |
 | Evaluaciones | CAM creada, actualizada; evaluación física de ingreso creada, actualizada; adjunto subido, eliminado |
 | Evoluciones | Creada, actualizada, anulada; nota aclaratoria creada |
-| Epicrisis | Creada, actualizada, anulada |
+| Epicrisis | Emitida, actualizada, anulada, impresa |
 | Configuración | Parámetros actualizados |
 | Preferencias | Columnas de un listado guardadas, cambiadas o restablecidas |
 
@@ -779,17 +781,17 @@ Hay 8 riesgos de prioridad alta en el sistema actual que conviene resolver o ace
 | R-07 | Alta | La publicación se dispara tanto desde `main` como desde `development`, con entorno `production` por defecto. | Verificar variables: un cambio en desarrollo podría publicarse en producción. | `.github/workflows/railway-deploy.yml` |
 | R-08 | Alta | No hay respaldos ni plazo de conservación definidos en el proyecto. | Riesgo de pérdida o incumplimiento sobre historias clínicas. | Sin definición |
 | R-09 | Media | El segundo factor es opcional, incluso para Super user, y un correo sin verificar no impide entrar. | Menor protección sobre datos de salud. | `src/lib/auth.ts:276` |
-| R-10 | Media | Las lecturas no se auditan: ver una ficha, imprimir una epicrisis o exportar a Excel no deja rastro. Solo la carpeta se registra. | No se puede saber quién consultó datos de un huésped. | `src/app/epicrisis/[id]/pdf/route.ts` |
+| R-10 | Media | Las lecturas no se auditan: ver una ficha, imprimir una epicrisis o exportar a Excel no deja rastro. Solo la carpeta se registra. | No se puede saber quién consultó datos de un huésped. Se resuelve para la epicrisis: cada impresión queda registrada (RF-EPI-10). | `src/app/epicrisis/[id]/pdf/route.ts` |
 | R-11 | Media | El registro de actividad se escribe después del cambio y fuera de su transacción; el estado "fallido" nunca se usa. | Puede haber cambios sin registro y los intentos fallidos no constan. | `src/lib/audit/database-action-logs.ts:52` |
 | R-12 | Media | La carpeta "completa" omite las evoluciones anuladas. | El documento impreso no refleja todo lo ocurrido. | `src/lib/guests/folder/service.ts:64` |
 | R-13 | Media | El DNI no es único ni se advierte su repetición. | Huéspedes duplicados, contra la identificación inequívoca pedida. Se resuelve con un aviso, sin impedir el guardado, en entrevistas y huéspedes. | `src/db/schema.ts:704` |
 | R-14 | Media | Tras anular un huésped creado desde admisión, aceptar de nuevo la entrevista falla por una restricción de unicidad. | La entrevista queda sin salida y el usuario ve un error técnico. Se resuelve: aceptar de nuevo crea un huésped nuevo (RF-HUE-02). | `src/db/schema.ts:700` |
-| R-15 | Media | Pasada la ventana, una epicrisis no se puede corregir ni anular por ningún medio. | Un error queda firme y el huésped, bloqueado para siempre. | `src/lib/epicrises/service.ts:564` |
-| R-16 | Media | Una epicrisis por alta bloquea al huésped sin circuito de reingreso. | Un reingreso exige crear otro registro de la misma persona. | `src/lib/epicrises/lock.ts:29` |
+| R-15 | Media | Pasada la ventana, una epicrisis no se puede corregir ni anular por ningún medio. | Un error queda firme y el huésped, bloqueado para siempre. Se acepta por ahora, hasta responder la pregunta de 14.4: el margen de corrección es la ventana configurable (RF-CFG-01). | `src/lib/epicrises/service.ts:564` |
+| R-16 | Media | Una epicrisis por alta bloquea al huésped sin circuito de reingreso. | Un reingreso exige crear otro registro de la misma persona. Se acepta por ahora, hasta responder la pregunta de 14.4: un reingreso es una entrevista nueva que, al aceptarse, crea otro huésped con número nuevo. | `src/lib/epicrises/lock.ts:29` |
 | R-17 | Media | La aplicación no define cabeceras de seguridad como CSP, HSTS o protección de marcos. | Verificar si las agrega la plataforma. | `next.config.ts` |
 | R-18 | Baja | Existen 5 permisos sin función: editar y anular CAM, editar y anular evaluación física, modificar adjuntos físicos. | Administración asigna permisos que no hacen nada. Hoy esos registros no se pueden corregir. Para CAM y evaluación física de ingreso se resuelve en la 5.1: ver, crear y modificar. | `src/lib/auth/permission-catalog.ts:98` |
 | R-19 | Baja | La exportación a Excel incluye solo la página visible, y los listados clínicos cargan toda la tabla en memoria. | Reportes incompletos; degradación al crecer el volumen. | `src/components/admin/base-data-table.tsx:192` |
-| R-20 | Baja | Anular exige criterios distintos: 4 caracteres en entrevista y epicrisis, 10 en evolución, ninguno en huésped. | Trazabilidad despareja. Entrevista, huésped y evolución usan de 10 a 500 caracteres; la epicrisis sigue pendiente. | `src/lib/guests/service.ts:795` |
+| R-20 | Baja | Anular exige criterios distintos: 4 caracteres en entrevista y epicrisis, 10 en evolución, ninguno en huésped. | Trazabilidad despareja. Se resuelve: entrevista, huésped, evolución y epicrisis usan de 10 a 500 caracteres. | `src/lib/guests/service.ts:795` |
 | R-21 | Baja | Si se anula una entrevista con huésped, la carpeta informa que se registró sin entrevista. | Dato impreso incorrecto. | `src/lib/guests/folder/service.ts:62` |
 | R-22 | Baja | Editar la entrevista luego de aceptarla no actualiza al huésped. | Dos versiones de la identidad de una misma persona. Se acepta: la entrevista aceptada avisa que sus cambios no se pasan al huésped (RF-ENT-04). | `src/lib/admissions/service.ts:727` |
 | R-23 | Baja | Solo obras sociales evita duplicados; los demás catálogos los admiten. | Reportes fragmentados. | `src/lib/guests/service.ts:1379` |
@@ -867,7 +869,7 @@ La reconstrucción se mantiene como un monolito modular sobre PostgreSQL, desple
 | Autenticación | Better Auth | Segundo factor obligatorio por rol | R-09 |
 | Permisos | Catálogo propio en código | Bloqueo de autoasignación de Super user | R-01 |
 | Archivos | Cloudflare R2 privado, con Bucket Locks | Reemplaza UploadThing | R-04, R-05 |
-| Documentos | pdfkit y pdf-lib, con folio persistente y SHA-256 | Agrega folio, hash y copia bloqueada de cada emisión | B-04 |
+| Documentos | pdfkit, que dibuja también los trazos del logo; @fontsource/ibm-plex-sans para la tipografía | El folio persistente, el hash y pdf-lib quedan pendientes | B-04 |
 | Excel | ExcelJS en el servidor | Reemplaza `xlsx` | R-10, R-19, B-06 |
 | Correo | Resend | Se mantiene | Solo avisos de acceso, sin datos clínicos |
 | Interfaz | shadcn/ui (estilo radix-nova) como base obligatoria, con Tailwind; @dnd-kit para arrastrar y reordenar filas | Única base de UI y una sola librería de primitivas | RNF-25 a RNF-27; hoy conviven Radix y Base UI |
@@ -959,6 +961,7 @@ Un dominio grande se divide en subdominios dentro de su carpeta. Cada subdominio
 | Propiedad de datos | Cada tabla pertenece a un módulo, y solo su `repository` la consulta. |
 | Transacciones | Una operación entre módulos la coordina un servicio, que comparte la misma transacción. |
 | Ciclos | Si dos módulos se necesitan mutuamente, la regla compartida se extrae a un módulo propio. Vale también entre subdominios. |
+| Bloqueo por epicrisis | El huésped guarda su cierre. `epicrises` lo activa y lo libera por la API de `guests`, en la misma transacción que emite o anula. `guests`, `evaluations` y `daily-evolutions` lo verifican en un único punto de `guests`; la entrevista, con una regla de PostgreSQL, porque `admissions` no puede usar `guests`. |
 | Control automático | `no-restricted-imports` de ESLint hace cumplir estos límites en integración continua. |
 
 ## 16. Estándares de seguridad del despliegue

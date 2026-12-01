@@ -7,7 +7,7 @@ import {
 
 import type { EditWindow } from "./schemas";
 import {
-  DAILY_EVOLUTION_EDIT_WINDOW_KEY,
+  type EditWindowSettingKey,
   LAST_CLINICAL_RECORD_NUMBER_KEY,
   systemSettings,
 } from "./tables";
@@ -71,12 +71,9 @@ export async function saveLastClinicalRecordNumberValue(
     .where(byLastClinicalRecordNumber);
 }
 
-const byDailyEvolutionEditWindow = eq(
-  systemSettings.key,
-  DAILY_EVOLUTION_EDIT_WINDOW_KEY,
-);
-
-export async function findDailyEvolutionEditWindowRecord(): Promise<SystemSettingRecord | null> {
+export async function findEditWindowRecord(
+  key: EditWindowSettingKey,
+): Promise<SystemSettingRecord | null> {
   const [record] = await getDatabase()
     .select({
       value: systemSettings.value,
@@ -84,28 +81,30 @@ export async function findDailyEvolutionEditWindowRecord(): Promise<SystemSettin
       updatedAt: systemSettings.updatedAt,
     })
     .from(systemSettings)
-    .where(byDailyEvolutionEditWindow);
+    .where(eq(systemSettings.key, key));
   return record ?? null;
 }
 
-export async function lockDailyEvolutionEditWindowValue(
+export async function lockEditWindowValue(
   transaction: DatabaseTransaction,
+  key: EditWindowSettingKey,
 ): Promise<unknown> {
   const [record] = await transaction
     .select({ value: systemSettings.value })
     .from(systemSettings)
-    .where(byDailyEvolutionEditWindow)
+    .where(eq(systemSettings.key, key))
     .for("update");
   return record?.value;
 }
 
-export async function saveDailyEvolutionEditWindowValue(
+export async function saveEditWindowValue(
   transaction: DatabaseTransaction,
+  key: EditWindowSettingKey,
   value: EditWindow,
   actorUserId: string,
 ): Promise<void> {
   await transaction
     .update(systemSettings)
     .set({ value, updatedByUserId: actorUserId, updatedAt: new Date() })
-    .where(byDailyEvolutionEditWindow);
+    .where(eq(systemSettings.key, key));
 }

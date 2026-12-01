@@ -222,6 +222,14 @@ export const HOME_SECTION: ManualSection = {
       steps: [],
     },
     {
+      title: "Epicrisis",
+      paragraphs: [
+        "Muestra cuántas epicrisis están activas, incluidas las firmes, cuántas se emitieron en los últimos 7 días y cuántas se anularon en total. Las emitidas en los últimos 7 días incluyen las que después se anularon.",
+        "Si tu rol puede ver epicrisis, «Ver epicrisis» abre el listado.",
+      ],
+      steps: [],
+    },
+    {
       title: "Seguimiento clínico",
       paragraphs: [
         "Entre los huéspedes vigentes que tienen evaluación CAM, muestra cuántos tienen delirium probable. Entre los que tienen evaluación física de ingreso, cuántos tienen úlceras por presión.",
@@ -594,7 +602,7 @@ export const ADMISSIONS_SECTION: ManualSection = {
     {
       name: "Aceptada",
       description:
-        "Tiene un huésped vigente. Se puede editar y anular, pero los cambios no se pasan al huésped.",
+        "Tiene un huésped vigente. Se puede editar y anular, pero los cambios no se pasan al huésped. Si el huésped tiene una epicrisis activa, la entrevista ya no se puede editar ni anular.",
     },
     {
       name: "Anulada",
@@ -659,6 +667,7 @@ export const GUESTS_SECTION: ManualSection = {
         "La pestaña Internación muestra los datos en dos grupos, Datos personales e Internación. Donde no se cargó nada, dice «Sin cargar». También figuran quién cargó al huésped y quién lo modificó por última vez.",
         "El origen dice «Admisión» o «Sin entrevista». Si vino de una entrevista y tu rol puede ver entrevistas, «Ver la entrevista» la abre.",
         "Según tus permisos, también ves las pestañas Evolución diaria y Evaluaciones.",
+        "Si el huésped tiene una epicrisis activa, la ficha avisa que el registro está cerrado y, si tu rol puede ver epicrisis, «Ver la epicrisis» la abre. Si no la tiene y tu rol puede emitirla, aparece «Emitir epicrisis».",
       ],
       steps: [],
     },
@@ -685,6 +694,11 @@ export const GUESTS_SECTION: ManualSection = {
       name: "Vigente",
       description:
         "Aparece en el listado. Se puede editar y anular, y se le cargan evaluaciones y evoluciones.",
+    },
+    {
+      name: "Bloqueado",
+      description:
+        "Tiene una epicrisis activa. Sigue en el listado y se puede consultar, pero no se puede editar ni anular, ni cargarle evaluaciones o evoluciones. La ficha avisa que el registro está cerrado.",
     },
     {
       name: "Anulado",
@@ -756,7 +770,7 @@ export const EVALUATIONS_SECTION: ManualSection = {
   rules: [
     "Cada huésped tiene una sola evaluación CAM y una sola evaluación física de ingreso.",
     "Ver, cargar y modificar piden permisos distintos para cada evaluación. Si tu rol no los tiene, no ves esos botones y el sistema rechaza la acción.",
-    "A un huésped anulado no se le pueden cargar ni modificar evaluaciones. Las que ya tenía se siguen viendo.",
+    "A un huésped anulado o con una epicrisis activa no se le pueden cargar ni modificar evaluaciones. Las que ya tenía se siguen viendo.",
     "Cada carga y cada cambio quedan en el registro de actividad, con el dato anterior y el nuevo.",
   ],
   decisions: [
@@ -829,7 +843,7 @@ export const DAILY_EVOLUTIONS_SECTION: ManualSection = {
     {
       name: "Bloqueada",
       description:
-        "Pasó la ventana de edición. Solo se le pueden agregar notas aclaratorias.",
+        "Pasó la ventana de edición. Solo se le pueden agregar notas aclaratorias. Si el huésped tiene una epicrisis activa, todas sus evoluciones quedan bloqueadas y tampoco se pueden agregar notas.",
     },
     {
       name: "Anulada",
@@ -839,7 +853,7 @@ export const DAILY_EVOLUTIONS_SECTION: ManualSection = {
   rules: [
     "Las evoluciones no se borran: se anulan con un motivo.",
     "La ventana de edición se fija en Configuración y cada evolución toma la vigente al registrarse. Si la ventana cambia después, las evoluciones ya registradas conservan su límite.",
-    "A un huésped anulado no se le pueden registrar evoluciones.",
+    "A un huésped anulado o con una epicrisis activa no se le pueden registrar evoluciones.",
     "Cada registro, corrección, anulación y nota queda en el registro de actividad.",
   ],
   decisions: [
@@ -848,11 +862,108 @@ export const DAILY_EVOLUTIONS_SECTION: ManualSection = {
   ],
 };
 
+export const EPICRISES_SECTION: ManualSection = {
+  id: "epicrisis",
+  title: "Epicrisis",
+  summary:
+    "Cómo emitir, consultar, corregir, anular e imprimir la epicrisis, el documento de cierre de un huésped por alta o fallecimiento.",
+  audience:
+    "Quienes tengan permiso para ver epicrisis. Emitir, modificar y anular piden permisos propios.",
+  topics: [
+    {
+      title: "Buscar una epicrisis",
+      paragraphs: [
+        "El listado muestra todas las epicrisis, también las anuladas, de la emisión más reciente a la más antigua. Podés buscar por huésped, DNI, obra social, enfermedad o por quien la emitió.",
+        "Con el filtro de estado ves solo las editables, las firmes o las anuladas. Para abrir una epicrisis, hacé doble clic en la fila o elegí «Ver epicrisis» en el menú de la fila.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Emitir una epicrisis",
+      paragraphs: [
+        "Se emite desde la ficha del huésped o desde «Emitir epicrisis» en el listado, eligiendo entre los huéspedes vigentes. Si el huésped ya tiene una epicrisis activa, se abre esa en lugar de emitir otra.",
+        "El formulario llega con datos cargados: de la entrevista de admisión, la enfermedad oncológica, la metástasis, la enfermedad no oncológica y el opioide; del huésped, la obra social y el inicio de atención, que es la fecha de internación. El fin de atención es hoy. Si la entrevista está anulada o el huésped no tiene entrevista, esos datos quedan vacíos. Todo se puede cambiar antes de emitir.",
+        "Son obligatorios el motivo, el conocimiento del diagnóstico y la vía de hidratación. Algunas respuestas habilitan otros datos, que también pasan a ser obligatorios: por ejemplo, con motivo Fallecimiento se pide el lugar.",
+        "Antes de emitir se pide una confirmación. Desde la emisión, el registro del huésped queda cerrado: no se pueden cambiar sus datos, su admisión, sus evaluaciones ni sus evoluciones.",
+      ],
+      steps: [
+        "Tocá «Emitir epicrisis».",
+        "Revisá los datos de cada pestaña y completá los obligatorios, marcados con asterisco.",
+        "Tocá «Emitir epicrisis» y confirmá. Se abre la epicrisis emitida.",
+      ],
+    },
+    {
+      title: "Ver una epicrisis",
+      paragraphs: [
+        "Arriba figuran quién la emitió y cuándo, la última modificación si la hubo, y el estado, con el plazo para corregirla o anularla. Debajo están los datos del cierre y las cuatro secciones del documento, en pestañas. Donde no se cargó nada, dice «Sin cargar».",
+        "Si tu rol puede ver huéspedes, «Ver huésped» abre su ficha.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Corregir una epicrisis",
+      paragraphs: [
+        "«Editar», en la epicrisis o en el menú de la fila, abre el formulario con los datos guardados. Solo aparece para quien la emitió, mientras está activa y antes de su límite. Si tu rol puede modificar epicrisis pero no la emitiste vos, la epicrisis lo avisa.",
+        "El nombre, el DNI, la fecha de nacimiento y la firma no cambian al corregir. Si cambiás las fechas de atención, la edad y los días de seguimiento se vuelven a calcular.",
+        "Si la epicrisis cambió mientras la editabas, tus cambios no se guardan y aparece un aviso. Actualizá la pantalla para ver la versión actual.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Anular una epicrisis",
+      paragraphs: [
+        "«Anular», en la epicrisis o en el menú de la fila, pide un motivo de 10 a 500 caracteres. Puede anularla cualquiera con permiso para anular epicrisis, mientras está activa y antes de su límite.",
+        "Al anularla, el registro del huésped se vuelve a abrir: se pueden cambiar sus datos, su admisión, sus evaluaciones y sus evoluciones, y emitir otra epicrisis. La epicrisis anulada no se borra: sigue en el listado y muestra quién la anuló, cuándo y por qué. La anulación no se puede deshacer.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Imprimir una epicrisis",
+      paragraphs: [
+        "«Imprimir», en la epicrisis o en el menú de la fila, abre el documento en PDF en otra pestaña, listo para imprimir o guardar. Se puede imprimir en cualquier estado.",
+        "El documento lleva el logo, el estado, los datos del paciente, las cuatro secciones, una línea para la firma con el nombre de quien la emitió y su matrícula, y los datos de registro. Si no tiene matrícula cargada, queda una línea en blanco para completarla a mano. Una epicrisis anulada se imprime con una banda «ANULADA» en cada hoja.",
+        "Cada vez que se abre el PDF queda registrado quién lo imprimió y cuándo.",
+      ],
+      steps: [],
+    },
+  ],
+  states: [
+    {
+      name: "Editable",
+      description:
+        "Activa y dentro de su plazo. Quien la emitió la puede corregir, y cualquiera con permiso la puede anular. El registro del huésped está cerrado.",
+    },
+    {
+      name: "Firme",
+      description:
+        "Activa y fuera de su plazo. Se puede consultar e imprimir, pero ya no se puede corregir ni anular. El registro del huésped sigue cerrado.",
+    },
+    {
+      name: "Anulada",
+      description:
+        "Se anuló con un motivo. Se puede consultar e imprimir, pero ya no se puede modificar. El registro del huésped se reabrió.",
+    },
+  ],
+  rules: [
+    "Un huésped tiene a lo sumo una epicrisis activa.",
+    "El plazo para corregir o anular se fija al emitir, según la ventana de edición de Configuración. Con «Bloqueo inmediato», la epicrisis queda firme apenas se emite.",
+    "Pasado el plazo, no hay forma de corregir ni de anular la epicrisis, y el registro del huésped queda cerrado.",
+    "Ver, emitir, modificar y anular piden permisos distintos. Si tu rol no los tiene, no ves esos botones y el sistema rechaza la acción.",
+    "En una epicrisis no se pueden elegir opciones desactivadas. Si una opción ya elegida se desactiva después, se conserva.",
+    "La emisión, cada cambio, la anulación y cada impresión quedan en el registro de actividad.",
+  ],
+  decisions: [
+    "Solo corrige quien la emitió, porque el documento se imprime con su firma.",
+    "El nombre, el DNI y la fecha de nacimiento se copian al emitir, para que el documento no cambie si después se corrigen los datos del huésped.",
+    "Las epicrisis se anulan en lugar de borrarse para no perder lo que se registró.",
+  ],
+};
+
 export const SETTINGS_SECTION: ManualSection = {
   id: "configuracion",
   title: "Configuración",
   summary:
-    "Cómo cambiar el último número de historia clínica asignado y la ventana de edición de las evoluciones diarias.",
+    "Cómo cambiar el último número de historia clínica asignado y las ventanas de edición de las epicrisis y de las evoluciones diarias.",
   audience:
     "Quienes tengan permiso para ver la configuración. Cambiarla pide el permiso de modificar.",
   topics: [
@@ -866,6 +977,18 @@ export const SETTINGS_SECTION: ManualSection = {
         "Escribí el nuevo último número asignado, solo con números.",
         "Tocá «Guardar número».",
         "Confirmá. Después no vas a poder volver a un número menor.",
+      ],
+    },
+    {
+      title: "Ventana de edición de epicrisis",
+      paragraphs: [
+        "Define cuánto tiempo después de emitirla se puede corregir o anular una epicrisis. Con «Bloqueo inmediato» queda firme apenas se emite. Con «Durante un tiempo» elegís la cantidad y la unidad (minutos, horas o días), de 1 minuto a 30 días.",
+        "Pasado ese tiempo, la epicrisis queda firme y el registro del huésped sigue bloqueado: no hay forma de corregirla ni de anularla.",
+        "Vale para las epicrisis que se emitan desde ahora: las anteriores conservan su límite.",
+      ],
+      steps: [
+        "Elegí el modo y, si corresponde, la cantidad y la unidad.",
+        "Tocá «Guardar ventana».",
       ],
     },
     {
@@ -888,5 +1011,6 @@ export const SETTINGS_SECTION: ManualSection = {
   ],
   decisions: [
     "El número no puede bajar para que dos huéspedes nunca compartan historia clínica.",
+    "Cada epicrisis y cada evolución guarda su límite al crearse, para que un cambio de configuración no reabra ni cierre documentos que ya existen.",
   ],
 };

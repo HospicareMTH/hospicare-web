@@ -33,6 +33,7 @@ export type GuestTabSlot = {
   id: string;
   fullName: string;
   isAnnulled: boolean;
+  isClosed: boolean;
 };
 
 type GuestScreenProps = {
@@ -40,6 +41,7 @@ type GuestScreenProps = {
   searchParams: Promise<SearchParams>;
   renderDailyEvolutions: (guest: GuestTabSlot) => ReactNode;
   renderEvaluations: (guest: GuestTabSlot) => ReactNode;
+  renderEpicrisis: (guest: GuestTabSlot) => ReactNode;
 };
 function RecordHistory({ guest }: { guest: GuestView }) {
   const wasUpdated = guest.updatedAt.getTime() !== guest.createdAt.getTime();
@@ -61,6 +63,7 @@ async function GuestContent({
   searchParams,
   renderDailyEvolutions,
   renderEvaluations,
+  renderEpicrisis,
 }: GuestScreenProps) {
   const { access } = await requirePermission("guests.records.view");
   const { id } = await params;
@@ -74,14 +77,14 @@ async function GuestContent({
     hasPermission(access, "admissions.interviews.view")
       ? buildAdmissionInterviewPath(guest.admissionInterviewId)
       : null;
-  const canEdit =
-    !guest.annulment && hasPermission(access, "guests.records.update");
-  const canAnnul =
-    !guest.annulment && hasPermission(access, "guests.records.annul");
+  const canChange = !guest.annulment && !guest.isClosed;
+  const canEdit = canChange && hasPermission(access, "guests.records.update");
+  const canAnnul = canChange && hasPermission(access, "guests.records.annul");
   const tabSlot: GuestTabSlot = {
     id: guest.id,
     fullName: guest.fullName,
     isAnnulled: guest.annulment !== null,
+    isClosed: guest.isClosed,
   };
   const panels: GuestTabPanel[] = [
     {
@@ -163,6 +166,7 @@ async function GuestContent({
           </AlertDescription>
         </Alert>
       )}
+      {renderEpicrisis(tabSlot)}
       <GuestTabs initialTab={initialTab} panels={panels} />
     </SectionSheet>
   );

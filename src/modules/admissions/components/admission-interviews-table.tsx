@@ -135,6 +135,7 @@ export function AdmissionInterviewsTable({
   canCreate,
   canUpdate,
   canAnnul,
+  closedInterviewIds,
 }: {
   interviewList: AdmissionInterviewList;
   query: AdmissionInterviewListQuery;
@@ -143,6 +144,7 @@ export function AdmissionInterviewsTable({
   canCreate: boolean;
   canUpdate: boolean;
   canAnnul: boolean;
+  closedInterviewIds: readonly string[];
 }) {
   const router = useRouter();
   const [interviewToAnnul, setInterviewToAnnul] =
@@ -164,6 +166,9 @@ export function AdmissionInterviewsTable({
         open: () => openInterview(interview),
       },
     ];
+    if (closedInterviewIds.includes(interview.id)) {
+      return actions;
+    }
     if (canUpdate) {
       actions.push({
         label: "Editar",

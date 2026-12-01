@@ -83,3 +83,33 @@ export async function recordRolePermissionsChange(
     newValue: { permissions: sortPermissions(nextPermissions) },
   });
 }
+
+type DocumentPrint = {
+  action: string;
+  resource: string;
+  resourceId: string;
+  actorUserId: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+};
+
+// R-10: imprimir un documento clínico deja rastro, aunque no cambie ningún dato.
+export async function recordDocumentPrint({
+  action,
+  resource,
+  resourceId,
+  actorUserId,
+  ipAddress,
+  userAgent,
+}: DocumentPrint): Promise<void> {
+  await insertAuditEntry({
+    action,
+    operation: "access",
+    resource,
+    resourceId,
+    actorUserId,
+    status: "success",
+    ipAddress,
+    userAgent,
+  });
+}

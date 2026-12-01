@@ -2,6 +2,7 @@ import {
   BedSingle01Icon,
   BookOpen01Icon,
   ClipboardPenLineIcon,
+  FileValidationIcon,
   Home01Icon,
   UserCircleIcon,
   UserShield01Icon,
@@ -44,6 +45,15 @@ export const GUESTS_DESTINATION: NavigationDestination = {
   color: "ochre",
   isInMobileBar: true,
   requiredPermissions: ["guests.records.view"],
+};
+
+export const EPICRISES_DESTINATION: NavigationDestination = {
+  label: "Epicrisis",
+  href: "/epicrisis",
+  icon: FileValidationIcon,
+  color: "plum",
+  isInMobileBar: true,
+  requiredPermissions: ["epicrises.records.view"],
 };
 
 export const ADMINISTRATION_DESTINATION: NavigationDestination = {
@@ -93,6 +103,7 @@ export const NAVIGATION_DESTINATIONS: NavigationDestination[] = [
   HOME_DESTINATION,
   ADMISSIONS_DESTINATION,
   GUESTS_DESTINATION,
+  EPICRISES_DESTINATION,
   ADMINISTRATION_DESTINATION,
   DOCUMENTATION_DESTINATION,
   ACCOUNT_DESTINATION,

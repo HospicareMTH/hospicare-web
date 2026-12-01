@@ -13,20 +13,30 @@ import {
   ADMISSION_INTERVIEWS_TABLE_KEY,
   parseAdmissionInterviewListQuery,
 } from "../schemas";
-import { searchAdmissionInterviews } from "../service";
+import {
+  type FindInterviewIdsWithClosedGuest,
+  searchAdmissionInterviews,
+} from "../service";
 import { AdmissionInterviewsTable } from "./admission-interviews-table";
+
+type AdmissionInterviewsScreenProps = {
+  searchParams: Promise<SearchParams>;
+  findInterviewIdsWithClosedGuest: FindInterviewIdsWithClosedGuest;
+};
 
 async function AdmissionInterviewsContent({
   searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
+  findInterviewIdsWithClosedGuest,
+}: AdmissionInterviewsScreenProps) {
   const { access } = await requirePermission("admissions.interviews.view");
   const query = parseAdmissionInterviewListQuery(await searchParams);
   const [interviewList, hiddenColumns] = await Promise.all([
     searchAdmissionInterviews(query),
     getHiddenColumns(access.userId, ADMISSION_INTERVIEWS_TABLE_KEY),
   ]);
+  const closedInterviewIds = await findInterviewIdsWithClosedGuest(
+    interviewList.page.items.map(({ id }) => id),
+  );
 
   return (
     <AdmissionInterviewsTable
@@ -37,18 +47,17 @@ async function AdmissionInterviewsContent({
       canCreate={hasPermission(access, "admissions.interviews.create")}
       canUpdate={hasPermission(access, "admissions.interviews.update")}
       canAnnul={hasPermission(access, "admissions.interviews.annul")}
+      closedInterviewIds={closedInterviewIds}
     />
   );
 }
 
-export function AdmissionInterviewsScreen({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
+export function AdmissionInterviewsScreen(
+  props: AdmissionInterviewsScreenProps,
+) {
   return (
     <Suspense fallback={<DataTableSkeleton label="Cargando entrevistas…" />}>
-      <AdmissionInterviewsContent searchParams={searchParams} />
+      <AdmissionInterviewsContent {...props} />
     </Suspense>
   );
 }

@@ -84,6 +84,7 @@ export const PERMISSION_GROUPS = [
     permissions: [
       { key: "dashboard.admissions.view", label: "Admisiones" },
       { key: "dashboard.guests.view", label: "Huéspedes" },
+      { key: "dashboard.epicrises.view", label: "Epicrisis" },
       {
         key: "dashboard.clinical_follow_up.view",
         label: "Seguimiento clínico",
@@ -147,6 +148,16 @@ export const PERMISSION_GROUPS = [
       { key: "guests.daily_evolutions.create", label: "Crear evoluciones" },
       { key: "guests.daily_evolutions.update", label: "Modificar evoluciones" },
       { key: "guests.daily_evolutions.annul", label: "Anular evoluciones" },
+    ],
+  },
+  {
+    key: "epicrises",
+    label: "Epicrisis",
+    permissions: [
+      { key: "epicrises.records.view", label: "Ver epicrisis" },
+      { key: "epicrises.records.create", label: "Emitir epicrisis" },
+      { key: "epicrises.records.update", label: "Modificar epicrisis" },
+      { key: "epicrises.records.annul", label: "Anular epicrisis" },
     ],
   },
   {

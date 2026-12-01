@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 
 import { insertGuest } from "../src/modules/guests/test-fixtures";
 import { signIn } from "./fixtures";
@@ -25,8 +25,8 @@ async function insertNamedGuest(
   return guest.id;
 }
 
-async function chooseWindowMode(page: Page, mode: string) {
-  await page
+async function chooseWindowMode(section: Locator, mode: string) {
+  await section
     .getByRole("radiogroup", { name: "Ventana de edición" })
     .getByRole("radio", { name: mode })
     .click();
@@ -84,7 +84,7 @@ test("RF-CFG-02, RN-20: Administración cambia la ventana de edición de evoluci
     "24",
   );
 
-  await chooseWindowMode(page, "Bloqueo inmediato");
+  await chooseWindowMode(section, "Bloqueo inmediato");
   await section.getByRole("button", { name: "Guardar ventana" }).click();
   await expect(
     page.getByText("Guardaste la ventana de edición."),
@@ -96,7 +96,7 @@ test("RF-CFG-02, RN-20: Administración cambia la ventana de edición de evoluci
     section.getByRole("radio", { name: "Bloqueo inmediato" }),
   ).toHaveAttribute("aria-checked", "true");
 
-  await chooseWindowMode(page, "Durante un tiempo");
+  await chooseWindowMode(section, "Durante un tiempo");
   await section.getByRole("textbox", { name: "Cantidad" }).fill("24");
   await section.getByRole("button", { name: "Guardar ventana" }).click();
   await expect(

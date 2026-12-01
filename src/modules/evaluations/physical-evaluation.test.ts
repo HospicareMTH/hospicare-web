@@ -11,6 +11,7 @@ import {
   restrictSignedInUserTo,
   signInAsSuperUser,
 } from "@/testing/action-session";
+import { closeGuestWithEpicrisis } from "@/testing/epicrisis-closure";
 
 import {
   createPhysicalEvaluationAction,
@@ -332,6 +333,32 @@ describe("evaluación física de ingreso", () => {
       status: "rejected",
       message: GUEST_REJECTION_MESSAGES.annulled,
     });
+  });
+
+  it("CA-14, RN-05: con epicrisis activa no se carga ni se modifica", async () => {
+    await signInAsSuperUser();
+    const guestId = await insertFictitiousGuestId();
+    await createPhysicalEvaluationAction(guestId, buildInput());
+    const { version } = await loadEvaluation(guestId);
+    const otherGuestId = await insertFictitiousGuestId(2);
+    await closeGuestWithEpicrisis(guestId);
+    await closeGuestWithEpicrisis(otherGuestId);
+
+    const closed = {
+      status: "rejected",
+      message: GUEST_REJECTION_MESSAGES.closedByEpicrisis,
+    };
+    await expect(
+      createPhysicalEvaluationAction(otherGuestId, buildInput()),
+    ).resolves.toEqual(closed);
+    await expect(
+      updatePhysicalEvaluationAction(
+        guestId,
+        version,
+        buildInput({ painScore: 0, dyspneaScore: 9 }),
+      ),
+    ).resolves.toEqual(closed);
+    await expect(loadEvaluation(guestId)).resolves.toMatchObject({ version });
   });
 
   it("RN-12, RN-13: la base rechaza datos del dolor sin puntaje de dolor", async () => {

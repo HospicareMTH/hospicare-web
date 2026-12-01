@@ -45,6 +45,9 @@ export const RESOURCE_LABELS = {
     "Consistencia de catarsis de la evaluación física",
   daily_evolution: "Evolución diaria",
   daily_evolution_clarification: "Nota aclaratoria",
+  epicrisis: "Epicrisis",
+  epicrisis_sedation_medication: "Medicación de sedación",
+  epicrisis_sedation_reason: "Motivo de sedación",
   system_setting: "Configuración",
 } as const;
 
@@ -138,6 +141,16 @@ const ACTION_LABELS = {
   "daily_evolution.updated": "Evolución actualizada",
   "daily_evolution.annulled": "Evolución anulada",
   "daily_evolution_clarification.created": "Nota aclaratoria creada",
+  "epicrisis.created": "Epicrisis emitida",
+  "epicrisis.updated": "Epicrisis actualizada",
+  "epicrisis.annulled": "Epicrisis anulada",
+  "epicrisis.printed": "Epicrisis impresa",
+  "epicrisis_sedation_medication.created": "Medicación de sedación agregada",
+  "epicrisis_sedation_medication.updated": "Medicación de sedación actualizada",
+  "epicrisis_sedation_medication.deleted": "Medicación de sedación quitada",
+  "epicrisis_sedation_reason.created": "Motivo de sedación agregado",
+  "epicrisis_sedation_reason.updated": "Motivo de sedación actualizado",
+  "epicrisis_sedation_reason.deleted": "Motivo de sedación quitado",
   "system_setting.updated": "Parámetros actualizados",
 } as const;
 

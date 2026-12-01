@@ -46,6 +46,7 @@ describe("manual funcional", () => {
       "huespedes",
       "evaluaciones",
       "evolucion-diaria",
+      "epicrisis",
       "usuarios",
       "roles",
       "invitaciones",
@@ -121,6 +122,15 @@ describe("manual funcional", () => {
         "documentation.app.view",
         "dashboard.clinical_follow_up.view",
       ]),
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
+  });
+
+  it("RF-MAN-02, RF-EPI-01: Epicrisis se ve con permiso de ver epicrisis, e Inicio con su reporte", () => {
+    expect(
+      listSectionIds(["documentation.app.view", "epicrises.records.view"]),
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "epicrisis"]);
+    expect(
+      listSectionIds(["documentation.app.view", "dashboard.epicrises.view"]),
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
   });
 

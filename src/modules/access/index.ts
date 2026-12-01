@@ -4,6 +4,7 @@ export {
   REQUESTED_PATH_HEADER,
 } from "./auth/redirect-destination";
 export { SIGN_IN_PATH } from "./routes";
+export { CLIENT_IP_HEADER } from "./auth/service";
 export {
   createFirstSuperUser,
   findSigner,

@@ -10,10 +10,10 @@ import {
 } from "@/platform/operation-result";
 
 import {
-  findDailyEvolutionEditWindowRecord,
+  findEditWindowRecord,
   findLastClinicalRecordNumberRecord,
-  lockDailyEvolutionEditWindowValue,
-  saveDailyEvolutionEditWindowValue,
+  lockEditWindowValue,
+  saveEditWindowValue,
   lockLastClinicalRecordNumberValue,
   saveAssignedClinicalRecordNumberValue,
   saveLastClinicalRecordNumberValue,
@@ -24,6 +24,11 @@ import {
   storedClinicalRecordNumberSchema,
   storedEditWindowSchema,
 } from "./schemas";
+import {
+  DAILY_EVOLUTION_EDIT_WINDOW_KEY,
+  type EditWindowSettingKey,
+  EPICRISIS_EDIT_WINDOW_KEY,
+} from "./tables";
 
 export type ClinicalRecordNumberSetting = {
   lastAssignedNumber: number;
@@ -94,7 +99,7 @@ export function updateLastClinicalRecordNumber(
 
 export type SettingModification = { modifiedAt: Date; modifiedByName: string };
 
-export type DailyEvolutionEditWindowSetting = {
+export type EditWindowSetting = {
   window: EditWindow;
   lastModification: SettingModification | null;
 };
@@ -113,24 +118,36 @@ async function describeModification(record: {
     : null;
 }
 
-async function findDailyEvolutionEditWindowOrFail() {
-  const record = await findDailyEvolutionEditWindowRecord();
+const MISSING_EDIT_WINDOW_MESSAGES: Record<EditWindowSettingKey, string> = {
+  [DAILY_EVOLUTION_EDIT_WINDOW_KEY]:
+    "Falta el parámetro de la ventana de edición de evoluciones.",
+  [EPICRISIS_EDIT_WINDOW_KEY]:
+    "Falta el parámetro de la ventana de edición de epicrisis.",
+};
+
+async function findEditWindowOrFail(key: EditWindowSettingKey) {
+  const record = await findEditWindowRecord(key);
   if (!record) {
-    throw new Error(
-      "Falta el parámetro de la ventana de edición de evoluciones.",
-    );
+    throw new Error(MISSING_EDIT_WINDOW_MESSAGES[key]);
   }
   return { record, window: storedEditWindowSchema.parse(record.value) };
 }
 
-export async function getDailyEvolutionEditWindowSetting(): Promise<DailyEvolutionEditWindowSetting> {
-  const { record, window } = await findDailyEvolutionEditWindowOrFail();
+export async function getEditWindowSetting(
+  key: EditWindowSettingKey,
+): Promise<EditWindowSetting> {
+  const { record, window } = await findEditWindowOrFail(key);
   return { window, lastModification: await describeModification(record) };
 }
 
 // RF-CFG-02: la ventana vigente al registrar una evolución.
 export async function getDailyEvolutionEditWindow(): Promise<EditWindow> {
-  return (await findDailyEvolutionEditWindowOrFail()).window;
+  return (await findEditWindowOrFail(DAILY_EVOLUTION_EDIT_WINDOW_KEY)).window;
+}
+
+// RF-CFG-01: la ventana vigente al emitir una epicrisis.
+export async function getEpicrisisEditWindow(): Promise<EditWindow> {
+  return (await findEditWindowOrFail(EPICRISIS_EDIT_WINDOW_KEY)).window;
 }
 
 function isSameEditWindow(first: EditWindow, second: EditWindow): boolean {
@@ -143,22 +160,19 @@ function isSameEditWindow(first: EditWindow, second: EditWindow): boolean {
   return first.amount === second.amount && first.unit === second.unit;
 }
 
-export function updateDailyEvolutionEditWindow(
+export function updateEditWindow(
   actorUserId: string,
+  key: EditWindowSettingKey,
   nextWindow: EditWindow,
 ): Promise<OperationResult> {
   return runInTransactionAs(actorUserId, async (transaction) => {
     const savedWindow = storedEditWindowSchema.parse(
-      await lockDailyEvolutionEditWindowValue(transaction),
+      await lockEditWindowValue(transaction, key),
     );
     if (isSameEditWindow(savedWindow, nextWindow)) {
       return SUCCESS;
     }
-    await saveDailyEvolutionEditWindowValue(
-      transaction,
-      nextWindow,
-      actorUserId,
-    );
+    await saveEditWindowValue(transaction, key, nextWindow, actorUserId);
     return SUCCESS;
   });
 }

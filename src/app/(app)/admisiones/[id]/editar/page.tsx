@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 
 import { EditAdmissionInterviewScreen } from "@/modules/admissions";
-import { AcceptedInterviewEditNotice } from "@/modules/guests";
+import {
+  AcceptedInterviewEditNotice,
+  listInterviewIdsWithClosedGuest,
+} from "@/modules/guests";
 
 export const metadata: Metadata = {
   title: "Editar entrevista",
@@ -18,6 +21,7 @@ export default function EditAdmissionInterviewPage({
       renderEditNotice={(interviewId) => (
         <AcceptedInterviewEditNotice interviewId={interviewId} />
       )}
+      findInterviewIdsWithClosedGuest={listInterviewIdsWithClosedGuest}
     />
   );
 }

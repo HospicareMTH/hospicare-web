@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ADMISSIONS_DESTINATION } from "@/components/shared/navigation";
 import { SectionSheet } from "@/components/shared/section-sheet";
 import { AdmissionInterviewsScreen } from "@/modules/admissions";
+import { listInterviewIdsWithClosedGuest } from "@/modules/guests";
 
 export const metadata: Metadata = {
   title: "Admisiones",
@@ -16,7 +17,10 @@ export default function AdmissionsPage({
 }: PageProps<"/admisiones">) {
   return (
     <SectionSheet destination={ADMISSIONS_DESTINATION}>
-      <AdmissionInterviewsScreen searchParams={searchParams} />
+      <AdmissionInterviewsScreen
+        searchParams={searchParams}
+        findInterviewIdsWithClosedGuest={listInterviewIdsWithClosedGuest}
+      />
     </SectionSheet>
   );
 }

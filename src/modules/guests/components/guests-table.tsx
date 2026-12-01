@@ -156,6 +156,9 @@ export function GuestsTable({
         open: () => openGuest(guest),
       },
     ];
+    if (guest.isClosed) {
+      return actions;
+    }
     if (canUpdate) {
       actions.push({
         label: "Editar",

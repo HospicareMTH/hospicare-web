@@ -11,6 +11,7 @@ import {
   listVisibleCatalogs,
 } from "@/modules/catalogs";
 import { countRecentDailyEvolutions } from "@/modules/daily-evolutions";
+import { type EpicrisesReport, getEpicrisesReport } from "@/modules/epicrises";
 import {
   type EvaluationFindingsReport,
   getEvaluationFindingsReport,
@@ -103,6 +104,23 @@ export async function getGuestsReportFor(
   return {
     ...(await getGuestsReport()),
     canViewGuests: hasPermission(access, "guests.records.view"),
+  };
+}
+
+export type EpicrisesReportView = EpicrisesReport & {
+  canViewEpicrises: boolean;
+};
+
+export async function getEpicrisesReportFor(
+  access: UserAccess,
+  now: Date = new Date(),
+): Promise<EpicrisesReportView | null> {
+  if (!hasPermission(access, "dashboard.epicrises.view")) {
+    return null;
+  }
+  return {
+    ...(await getEpicrisesReport(now)),
+    canViewEpicrises: hasPermission(access, "epicrises.records.view"),
   };
 }
 
