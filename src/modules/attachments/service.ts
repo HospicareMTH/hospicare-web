@@ -25,7 +25,9 @@ import {
   findAttachmentUploadRecord,
   insertAttachmentUploads,
   listInterviewAttachmentRecords,
+  lockAttachmentRecord,
   lockAttachmentUploadRecord,
+  markAttachmentRemoved,
   registerUploadedAttachment,
 } from "./repository";
 import {
@@ -59,6 +61,10 @@ export const ATTACHMENT_REJECTION_MESSAGES = {
     "El huésped de esta entrevista tiene una epicrisis activa: sus adjuntos ya no se pueden cambiar.",
   uploadNotFound:
     "No encontramos este archivo entre los que elegiste. Volvé a elegirlo y subilo de nuevo.",
+  attachmentNotFound:
+    "No encontramos este adjunto. Actualizá la pantalla para ver la lista actual.",
+  alreadyRemoved:
+    "Este adjunto ya estaba eliminado. Actualizá la pantalla para ver la lista actual.",
 } as const;
 
 function describeFileNotReceived(fileName: string): string {
@@ -268,5 +274,56 @@ export function recordAttachmentOpen(
     resourceId: attachmentId,
     actorUserId,
     ...client,
+  });
+}
+
+type AttachmentDeletePermission =
+  | "admissions.attachments.delete"
+  | "guests.physical_evaluation_attachments.delete";
+
+// RF-ADJ-03 y RN-14: eliminar exige el permiso propio del registro al que pertenece el adjunto.
+export async function findAttachmentDeletePermission(
+  candidateId: string,
+): Promise<AttachmentDeletePermission | null> {
+  const parsedId = attachmentTargetIdSchema.safeParse(candidateId);
+  if (!parsedId.success) {
+    return null;
+  }
+  const record = await findAttachmentRecord(parsedId.data);
+  if (!record) {
+    return null;
+  }
+  return record.admissionInterviewId
+    ? "admissions.attachments.delete"
+    : "guests.physical_evaluation_attachments.delete";
+}
+
+// RF-ADJ-03 y SA-02: eliminar solo desvincula; el archivo se conserva en el almacenamiento.
+export function removeAttachment(
+  actorUserId: string,
+  attachmentId: string,
+): Promise<OperationResult> {
+  return runInTransactionAs(actorUserId, async (transaction) => {
+    const record = await lockAttachmentRecord(transaction, attachmentId);
+    if (!record?.admissionInterviewId) {
+      return reject(ATTACHMENT_REJECTION_MESSAGES.attachmentNotFound);
+    }
+    if (record.removedAt) {
+      return reject(ATTACHMENT_REJECTION_MESSAGES.alreadyRemoved);
+    }
+    const block = await findInterviewAttachmentBlock(
+      transaction,
+      record.admissionInterviewId,
+    );
+    if (block) {
+      return block;
+    }
+    await markAttachmentRemoved(
+      transaction,
+      attachmentId,
+      actorUserId,
+      new Date(),
+    );
+    return SUCCESS;
   });
 }

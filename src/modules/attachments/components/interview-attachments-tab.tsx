@@ -28,6 +28,9 @@ export async function loadInterviewAttachmentsTab({
   const canUpload =
     canChangeAttachments &&
     hasPermission(access, "admissions.attachments.create");
+  const canRemove =
+    canChangeAttachments &&
+    hasPermission(access, "admissions.attachments.delete");
 
   return {
     label: `${ATTACHMENTS_TAB_LABEL} (${attachments.length})`,
@@ -41,6 +44,7 @@ export async function loadInterviewAttachmentsTab({
         <AttachmentsTable
           attachments={attachments}
           emptyMessage={EMPTY_INTERVIEW_ATTACHMENTS_MESSAGE}
+          canRemove={canRemove}
         />
       </div>
     ),

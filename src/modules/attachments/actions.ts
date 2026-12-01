@@ -1,6 +1,12 @@
 "use server";
 
-import { requirePermission } from "@/modules/access";
+import { forbidden } from "next/navigation";
+
+import {
+  getCurrentUser,
+  hasPermission,
+  requirePermission,
+} from "@/modules/access";
 import {
   type FailedActionResult,
   type OperationResult,
@@ -18,6 +24,8 @@ import {
 import {
   ATTACHMENT_REJECTION_MESSAGES,
   completeAttachmentUpload,
+  findAttachmentDeletePermission,
+  removeAttachment,
   requestInterviewAttachmentUploads,
   type RequestUploadsResult,
 } from "./service";
@@ -53,4 +61,18 @@ export async function completeInterviewAttachmentUploadAction(
   return refreshOnSuccess(
     await completeAttachmentUpload(access.userId, parsedUploadId.data),
   );
+}
+
+export async function removeAttachmentAction(
+  attachmentId: string,
+): Promise<OperationResult> {
+  const { access } = await getCurrentUser();
+  const requiredPermission = await findAttachmentDeletePermission(attachmentId);
+  if (!requiredPermission) {
+    return reject(ATTACHMENT_REJECTION_MESSAGES.attachmentNotFound);
+  }
+  if (!hasPermission(access, requiredPermission)) {
+    forbidden();
+  }
+  return refreshOnSuccess(await removeAttachment(access.userId, attachmentId));
 }

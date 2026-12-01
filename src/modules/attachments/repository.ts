@@ -82,6 +82,30 @@ export async function findAttachmentRecord(
   return attachment ?? null;
 }
 
+export async function lockAttachmentRecord(
+  transaction: DatabaseTransaction,
+  attachmentId: string,
+): Promise<AttachmentRecord | null> {
+  const [attachment] = await transaction
+    .select()
+    .from(attachments)
+    .where(eq(attachments.id, attachmentId))
+    .for("update");
+  return attachment ?? null;
+}
+
+export async function markAttachmentRemoved(
+  transaction: DatabaseTransaction,
+  attachmentId: string,
+  removedByUserId: string,
+  removedAt: Date,
+): Promise<void> {
+  await transaction
+    .update(attachments)
+    .set({ removedAt, removedByUserId })
+    .where(eq(attachments.id, attachmentId));
+}
+
 export function listInterviewAttachmentRecords(
   admissionInterviewId: string,
 ): Promise<AttachmentRecord[]> {

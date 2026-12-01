@@ -1,8 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { insertInterview } from "../src/modules/admissions/test-fixtures";
+import { attachments } from "../src/modules/attachments/tables";
+import { buildFictitiousAttachment } from "../src/modules/attachments/test-fixtures";
 import { insertEpicrisis } from "../src/modules/epicrises/test-fixtures";
 import { insertGuest } from "../src/modules/guests/test-fixtures";
+import { getDatabase } from "../src/platform/database/client";
 import { signIn } from "./fixtures";
 
 // Otra IP de documentación: estos ingresos no comparten el límite con los demás archivos.
@@ -25,6 +28,20 @@ async function insertInterviewNamed(firstName: string): Promise<string> {
   return interview.id;
 }
 
+async function insertAttachmentRecord(
+  interviewId: string,
+  fileName: string,
+): Promise<void> {
+  await getDatabase()
+    .insert(attachments)
+    .values(
+      buildFictitiousAttachment({
+        admissionInterviewId: interviewId,
+        fileName,
+      }),
+    );
+}
+
 async function openAttachmentsTab(page: Page, label: string) {
   await page.getByRole("tab", { name: label }).click();
   return page.getByRole("tabpanel", { name: label });
@@ -37,12 +54,14 @@ test("RF-ADJ-01, RF-ADJ-02, RF-ENT-03: sube un PDF a una entrevista y lo muestra
 
   await page.goto(`/admisiones/${interviewId}`);
   await signIn(page);
-  const attachments = await openAttachmentsTab(page, "Adjuntos (0)");
+  const attachmentsPanel = await openAttachmentsTab(page, "Adjuntos (0)");
   await expect(
-    attachments.getByText("Esta entrevista no tiene adjuntos."),
+    attachmentsPanel.getByText("Esta entrevista no tiene adjuntos."),
   ).toBeVisible();
 
-  await attachments.getByRole("button", { name: "Subir adjuntos" }).click();
+  await attachmentsPanel
+    .getByRole("button", { name: "Subir adjuntos" })
+    .click();
   const dialog = page.getByRole("dialog", { name: "Subir adjuntos" });
   await dialog.getByLabel("Archivos").setInputFiles(FICTITIOUS_PDF);
   await expect(
@@ -66,8 +85,10 @@ test("RF-ADJ-05, SA-03: abre el adjunto en una pestaña nueva con un enlace firm
 
   await page.goto(`/admisiones/${interviewId}`);
   await signIn(page);
-  const attachments = await openAttachmentsTab(page, "Adjuntos (0)");
-  await attachments.getByRole("button", { name: "Subir adjuntos" }).click();
+  const attachmentsPanel = await openAttachmentsTab(page, "Adjuntos (0)");
+  await attachmentsPanel
+    .getByRole("button", { name: "Subir adjuntos" })
+    .click();
   const dialog = page.getByRole("dialog", { name: "Subir adjuntos" });
   await dialog.getByLabel("Archivos").setInputFiles(FICTITIOUS_PDF);
   await dialog.getByRole("button", { name: "Subir", exact: true }).click();
@@ -100,8 +121,10 @@ test("RF-ADJ-01: avisa qué archivo no se puede subir y no deja confirmar", asyn
 
   await page.goto(`/admisiones/${interviewId}`);
   await signIn(page);
-  const attachments = await openAttachmentsTab(page, "Adjuntos (0)");
-  await attachments.getByRole("button", { name: "Subir adjuntos" }).click();
+  const attachmentsPanel = await openAttachmentsTab(page, "Adjuntos (0)");
+  await attachmentsPanel
+    .getByRole("button", { name: "Subir adjuntos" })
+    .click();
   const dialog = page.getByRole("dialog", { name: "Subir adjuntos" });
   await dialog.getByLabel("Archivos").setInputFiles({
     name: "pagina.html",
@@ -119,7 +142,7 @@ test("RF-ADJ-01: avisa qué archivo no se puede subir y no deja confirmar", asyn
   ).toBeDisabled();
 });
 
-test("CA-14, RN-05: con epicrisis activa los adjuntos de la entrevista quedan de solo lectura", async ({
+test("CA-14, RN-05: con epicrisis activa los adjuntos de la entrevista se pueden ver pero no subir ni eliminar", async ({
   page,
 }) => {
   const interviewId = await insertInterviewNamed("Olga");
@@ -140,14 +163,45 @@ test("CA-14, RN-05: con epicrisis activa los adjuntos de la entrevista quedan de
     guestDni: "30444171",
   });
 
+  await insertAttachmentRecord(interviewId, "informe-previo.pdf");
+
   await page.goto(`/admisiones/${interviewId}`);
   await signIn(page);
-  const attachments = await openAttachmentsTab(page, "Adjuntos (0)");
+  const attachmentsPanel = await openAttachmentsTab(page, "Adjuntos (1)");
+
+  await expect(attachmentsPanel.getByText("informe-previo.pdf")).toBeVisible();
+  await expect(
+    attachmentsPanel.getByRole("button", { name: "Subir adjuntos" }),
+  ).toHaveCount(0);
+  await expect(
+    attachmentsPanel.getByRole("button", {
+      name: "Eliminar informe-previo.pdf",
+    }),
+  ).toHaveCount(0);
+});
+
+test("RF-ADJ-03: elimina un adjunto de la entrevista después de confirmar", async ({
+  page,
+}) => {
+  const interviewId = await insertInterviewNamed("Delia");
+  await insertAttachmentRecord(interviewId, "estudio-repetido.pdf");
+
+  await page.goto(`/admisiones/${interviewId}`);
+  await signIn(page);
+  const attachmentsPanel = await openAttachmentsTab(page, "Adjuntos (1)");
+  await attachmentsPanel
+    .getByRole("button", { name: "Eliminar estudio-repetido.pdf" })
+    .click();
+  const confirmation = page.getByRole("alertdialog", {
+    name: "¿Eliminar estudio-repetido.pdf?",
+  });
+  await confirmation.getByRole("button", { name: "Eliminar adjunto" }).click();
 
   await expect(
-    attachments.getByText("Esta entrevista no tiene adjuntos."),
+    page.getByText("Se eliminó estudio-repetido.pdf."),
   ).toBeVisible();
+  const updatedPanel = await openAttachmentsTab(page, "Adjuntos (0)");
   await expect(
-    attachments.getByRole("button", { name: "Subir adjuntos" }),
-  ).toHaveCount(0);
+    updatedPanel.getByText("Esta entrevista no tiene adjuntos."),
+  ).toBeVisible();
 });

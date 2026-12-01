@@ -20,13 +20,16 @@ import { formatDateTime } from "@/platform/dates";
 
 import { buildAttachmentPath } from "../schemas";
 import type { AttachmentView } from "../service";
+import { RemoveAttachmentButton } from "./remove-attachment-button";
 
 export function AttachmentsTable({
   attachments,
   emptyMessage,
+  canRemove,
 }: {
   attachments: AttachmentView[];
   emptyMessage: string;
+  canRemove: boolean;
 }) {
   if (attachments.length === 0) {
     return (
@@ -70,6 +73,11 @@ export function AttachmentsTable({
             <TableHead className="text-right font-semibold text-foreground">
               Fecha
             </TableHead>
+            {canRemove && (
+              <TableHead className="w-0">
+                <span className="sr-only">Acciones</span>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -110,6 +118,14 @@ export function AttachmentsTable({
                 <TableCell className="text-right whitespace-normal tabular-nums">
                   {formatDateTime(attachment.uploadedAt)}
                 </TableCell>
+                {canRemove && (
+                  <TableCell className="text-right">
+                    <RemoveAttachmentButton
+                      attachmentId={attachment.id}
+                      fileName={attachment.fileName}
+                    />
+                  </TableCell>
+                )}
               </TableRow>
             );
           })}
