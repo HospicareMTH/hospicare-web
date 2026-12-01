@@ -43,6 +43,7 @@ import { type ListPage, resolvePageWindow } from "@/platform/list-query";
 import {
   type ActionResult,
   type FailedActionResult,
+  type OperationResult,
   reject,
   SUCCESS,
 } from "@/platform/operation-result";
@@ -136,25 +137,47 @@ export const EPICRISIS_REJECTION_MESSAGES = {
     "Esta epicrisis cambió mientras la editabas, así que tus cambios no se guardaron. Actualizá la pantalla para ver la versión actual.",
 } as const;
 
-export type EpicrisisEditBlock = "annulled" | "outOfWindow" | "notIssuer";
+export type EpicrisisAnnulBlock = "annulled" | "outOfWindow";
 
-type EpicrisisEditState = {
-  isAnnulled: boolean;
-  editableUntil: Date;
+export const EPICRISIS_ANNULMENT_REJECTION_MESSAGES: Record<
+  EpicrisisAnnulBlock,
+  string
+> = {
+  annulled: "Esta epicrisis ya estaba anulada.",
+  outOfWindow: "Ya pasó el plazo para anular esta epicrisis: quedó firme.",
+};
+
+export type EpicrisisEditBlock = EpicrisisAnnulBlock | "notIssuer";
+
+type EpicrisisWindowState = { isAnnulled: boolean; editableUntil: Date };
+
+type EpicrisisEditState = EpicrisisWindowState & {
   createdByUserId: string | null;
 };
 
-// RF-EPI-08 y RN-07: activa, antes del límite y solo quien la emitió, porque se imprime con su firma.
-function findEditBlock(
-  epicrisis: EpicrisisEditState,
-  editorUserId: string,
+// RF-EPI-09 y RN-07: activa y antes del límite.
+function findAnnulBlock(
+  epicrisis: EpicrisisWindowState,
   now: Date,
-): EpicrisisEditBlock | null {
+): EpicrisisAnnulBlock | null {
   if (epicrisis.isAnnulled) {
     return "annulled";
   }
   if (now.getTime() >= epicrisis.editableUntil.getTime()) {
     return "outOfWindow";
+  }
+  return null;
+}
+
+// RF-EPI-08: además, solo quien la emitió, porque se imprime con su firma.
+function findEditBlock(
+  epicrisis: EpicrisisEditState,
+  editorUserId: string,
+  now: Date,
+): EpicrisisEditBlock | null {
+  const annulBlock = findAnnulBlock(epicrisis, now);
+  if (annulBlock) {
+    return annulBlock;
   }
   if (epicrisis.createdByUserId !== editorUserId) {
     return "notIssuer";
@@ -179,6 +202,20 @@ export function findEpicrisisEditBlock(
   return findEditBlock(
     { ...epicrisis, isAnnulled: epicrisis.status === "annulled" },
     access.userId,
+    new Date(),
+  );
+}
+
+// Por qué esta persona no puede anular la epicrisis, o null si puede.
+export function findEpicrisisAnnulBlock(
+  access: UserAccess,
+  epicrisis: Pick<EpicrisisEditCandidate, "status" | "editableUntil">,
+): EpicrisisAnnulBlock | "missingPermission" | null {
+  if (!hasPermission(access, "epicrises.records.annul")) {
+    return "missingPermission";
+  }
+  return findAnnulBlock(
+    { ...epicrisis, isAnnulled: epicrisis.status === "annulled" },
     new Date(),
   );
 }
@@ -892,6 +929,49 @@ export async function updateEpicrisis(
       medications: listAddedOptions(medications, savedSedation.medications),
       reasons: listAddedOptions(reasons, savedSedation.reasons),
     });
+    return SUCCESS;
+  });
+}
+
+// RF-EPI-09, RN-06 y CA-16: cualquiera con el permiso; al anularla se reabre el registro del huésped.
+export async function annulEpicrisis(
+  actorUserId: string,
+  epicrisisId: string,
+  reason: string,
+): Promise<OperationResult> {
+  const record = await findEpicrisisRecord(epicrisisId);
+  if (!record) {
+    return reject(EPICRISIS_REJECTION_MESSAGES.notFound);
+  }
+  return runInTransactionAs(actorUserId, async (transaction) => {
+    // Como al emitir: primero el huésped y después la epicrisis.
+    const guest = await lockGuestToClose(transaction, record.guestId);
+    if ("status" in guest) {
+      return guest;
+    }
+    const saved = await lockEpicrisisRecord(transaction, epicrisisId);
+    if (!saved) {
+      return reject(EPICRISIS_REJECTION_MESSAGES.notFound);
+    }
+    const now = new Date();
+    const block = findAnnulBlock(
+      {
+        isAnnulled: saved.annulledAt !== null,
+        editableUntil: saved.editableUntil,
+      },
+      now,
+    );
+    if (block) {
+      return reject(EPICRISIS_ANNULMENT_REJECTION_MESSAGES[block]);
+    }
+    await updateEpicrisisRecord(transaction, epicrisisId, {
+      annulledAt: now,
+      annulledByUserId: actorUserId,
+      annulmentReason: reason,
+    });
+    if (guest.activeEpicrisisId === epicrisisId) {
+      await saveGuestClosure(transaction, guest.id, null);
+    }
     return SUCCESS;
   });
 }

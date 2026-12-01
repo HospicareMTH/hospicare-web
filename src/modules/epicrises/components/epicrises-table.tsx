@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Cancel01Icon,
   FileValidationIcon,
   PencilEdit02Icon,
   ViewIcon,
@@ -8,6 +9,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import type { RowAction } from "@/components/shared/data-table/action-table-row";
 import {
@@ -42,6 +44,7 @@ import {
   toStatusFilterValue,
 } from "../schemas";
 import type { EpicrisisListItem } from "../service";
+import { AnnulEpicrisisDialog } from "./annul-epicrisis-dialog";
 
 const SEARCH_LABEL = "Buscar epicrisis";
 
@@ -138,6 +141,7 @@ export function EpicrisesTable({
   saveHiddenColumnsAction,
   canIssue,
   editableEpicrisisIds,
+  annullableEpicrisisIds,
 }: {
   page: ListPage<EpicrisisListItem>;
   query: EpicrisisListQuery;
@@ -145,8 +149,11 @@ export function EpicrisesTable({
   saveHiddenColumnsAction: SaveHiddenColumnsAction;
   canIssue: boolean;
   editableEpicrisisIds: readonly string[];
+  annullableEpicrisisIds: readonly string[];
 }) {
   const router = useRouter();
+  const [epicrisisToAnnul, setEpicrisisToAnnul] =
+    useState<EpicrisisListItem | null>(null);
 
   function openEpicrisis(epicrisis: EpicrisisListItem) {
     router.push(buildEpicrisisPath(epicrisis.id));
@@ -169,53 +176,71 @@ export function EpicrisesTable({
         open: () => router.push(buildEditEpicrisisPath(epicrisis.id)),
       });
     }
+    if (annullableEpicrisisIds.includes(epicrisis.id)) {
+      actions.push({
+        label: "Anular",
+        icon: Cancel01Icon,
+        isDestructive: true,
+        open: () => setEpicrisisToAnnul(epicrisis),
+      });
+    }
     return actions;
   }
 
   return (
-    <DataTable
-      columns={COLUMNS}
-      page={page}
-      query={query}
-      defaultSort={DEFAULT_EPICRISIS_SORT}
-      searchLabel={SEARCH_LABEL}
-      filters={
-        <FilterSelect
-          label="Filtrar por estado"
-          allLabel="Todos los estados"
-          parameter={STATUS_FILTER_PARAMETER}
-          value={toStatusFilterValue(query.status)}
-          options={STATUS_FILTER_OPTIONS}
+    <>
+      <DataTable
+        columns={COLUMNS}
+        page={page}
+        query={query}
+        defaultSort={DEFAULT_EPICRISIS_SORT}
+        searchLabel={SEARCH_LABEL}
+        filters={
+          <FilterSelect
+            label="Filtrar por estado"
+            allLabel="Todos los estados"
+            parameter={STATUS_FILTER_PARAMETER}
+            value={toStatusFilterValue(query.status)}
+            options={STATUS_FILTER_OPTIONS}
+          />
+        }
+        action={
+          canIssue && (
+            <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
+              <Link href={NEW_EPICRISIS_PATH}>
+                <HugeiconsIcon
+                  icon={FileValidationIcon}
+                  data-icon="inline-start"
+                  aria-hidden="true"
+                />
+                Emitir epicrisis
+              </Link>
+            </Button>
+          )
+        }
+        emptyMessage={describeEmptyList(query)}
+        totalLabel={describeEpicrisisCount(page.totalCount)}
+        paginationLabel="Páginas de epicrisis"
+        getRowActions={getEpicrisisActions}
+        onOpenRow={openEpicrisis}
+        getActionsLabel={(epicrisis) =>
+          `Acciones de ${epicrisis.guestFullName}`
+        }
+        hiddenColumns={hiddenColumns}
+        onHiddenColumnsChange={(columns) =>
+          saveHiddenColumnsWith(
+            saveHiddenColumnsAction,
+            EPICRISES_TABLE_KEY,
+            columns,
+          )
+        }
+      />
+      {epicrisisToAnnul && (
+        <AnnulEpicrisisDialog
+          epicrisis={epicrisisToAnnul}
+          onClose={() => setEpicrisisToAnnul(null)}
         />
-      }
-      action={
-        canIssue && (
-          <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
-            <Link href={NEW_EPICRISIS_PATH}>
-              <HugeiconsIcon
-                icon={FileValidationIcon}
-                data-icon="inline-start"
-                aria-hidden="true"
-              />
-              Emitir epicrisis
-            </Link>
-          </Button>
-        )
-      }
-      emptyMessage={describeEmptyList(query)}
-      totalLabel={describeEpicrisisCount(page.totalCount)}
-      paginationLabel="Páginas de epicrisis"
-      getRowActions={getEpicrisisActions}
-      onOpenRow={openEpicrisis}
-      getActionsLabel={(epicrisis) => `Acciones de ${epicrisis.guestFullName}`}
-      hiddenColumns={hiddenColumns}
-      onHiddenColumnsChange={(columns) =>
-        saveHiddenColumnsWith(
-          saveHiddenColumnsAction,
-          EPICRISES_TABLE_KEY,
-          columns,
-        )
-      }
-    />
+      )}
+    </>
   );
 }

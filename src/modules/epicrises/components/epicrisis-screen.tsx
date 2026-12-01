@@ -24,8 +24,10 @@ import {
 import {
   type EpicrisisView,
   findEpicrisis,
+  findEpicrisisAnnulBlock,
   findEpicrisisEditBlock,
 } from "../service";
+import { AnnulEpicrisisButton } from "./annul-epicrisis-button";
 import { EpicrisisDetail } from "./epicrisis-detail";
 
 const EPICRISIS_TITLE = "Epicrisis";
@@ -93,13 +95,14 @@ async function EpicrisisContent({
   }
   const canViewGuest = hasPermission(access, "guests.records.view");
   const editBlock = findEpicrisisEditBlock(access, epicrisis);
+  const canAnnul = findEpicrisisAnnulBlock(access, epicrisis) === null;
   const guestFullName = `${epicrisis.guestFirstName} ${epicrisis.guestLastName}`;
 
   return (
     <SectionSheet destination={EPICRISES_DESTINATION} title={guestFullName}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <RecordHistory epicrisis={epicrisis} />
-        <div className="flex flex-col-reverse gap-2 sm:flex-row">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap lg:shrink-0 lg:flex-nowrap">
           <Button
             asChild
             variant="outline"
@@ -115,6 +118,11 @@ async function EpicrisisContent({
             >
               <Link href={buildGuestPath(epicrisis.guestId)}>Ver huésped</Link>
             </Button>
+          )}
+          {canAnnul && (
+            <AnnulEpicrisisButton
+              epicrisis={{ id: epicrisis.id, guestFullName }}
+            />
           )}
           {editBlock === null && (
             <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>

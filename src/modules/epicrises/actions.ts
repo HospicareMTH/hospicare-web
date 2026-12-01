@@ -6,6 +6,10 @@ import { z } from "zod";
 import { requirePermission } from "@/modules/access";
 import { GUEST_REJECTION_MESSAGES, guestIdSchema } from "@/modules/guests";
 import {
+  annulmentSchema,
+  type AnnulmentInput,
+} from "@/platform/field-validation";
+import {
   type ActionResult,
   refreshOnSuccess,
   reject,
@@ -19,6 +23,7 @@ import {
   epicrisisInputSchema,
 } from "./schemas";
 import {
+  annulEpicrisis,
   EPICRISIS_REJECTION_MESSAGES,
   issueEpicrisis,
   type IssueEpicrisisResult,
@@ -78,4 +83,26 @@ export async function updateEpicrisisAction(
     parsedInput.data,
   );
   return result.status === "invalid" ? result : refreshOnSuccess(result);
+}
+
+export async function annulEpicrisisAction(
+  epicrisisId: string,
+  input: AnnulmentInput,
+): Promise<ActionResult> {
+  const { access } = await requirePermission("epicrises.records.annul");
+  const parsedId = epicrisisIdSchema.safeParse(epicrisisId);
+  if (!parsedId.success) {
+    return reject(EPICRISIS_REJECTION_MESSAGES.notFound);
+  }
+  const parsedAnnulment = annulmentSchema.safeParse(input);
+  if (!parsedAnnulment.success) {
+    return toInvalidResult(parsedAnnulment.error);
+  }
+  return refreshOnSuccess(
+    await annulEpicrisis(
+      access.userId,
+      parsedId.data,
+      parsedAnnulment.data.reason,
+    ),
+  );
 }

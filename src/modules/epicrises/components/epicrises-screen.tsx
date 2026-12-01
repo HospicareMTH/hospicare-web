@@ -10,7 +10,11 @@ import {
 import type { SearchParams } from "@/platform/list-query";
 
 import { EPICRISES_TABLE_KEY, parseEpicrisisListQuery } from "../schemas";
-import { findEpicrisisEditBlock, searchEpicrises } from "../service";
+import {
+  findEpicrisisAnnulBlock,
+  findEpicrisisEditBlock,
+  searchEpicrises,
+} from "../service";
 import { EpicrisesTable } from "./epicrises-table";
 
 async function EpicrisesContent({
@@ -35,6 +39,11 @@ async function EpicrisesContent({
       editableEpicrisisIds={page.items
         .filter(
           (epicrisis) => findEpicrisisEditBlock(access, epicrisis) === null,
+        )
+        .map((epicrisis) => epicrisis.id)}
+      annullableEpicrisisIds={page.items
+        .filter(
+          (epicrisis) => findEpicrisisAnnulBlock(access, epicrisis) === null,
         )
         .map((epicrisis) => epicrisis.id)}
     />
