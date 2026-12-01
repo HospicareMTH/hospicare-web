@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  createAttachmentDownloadUrl,
   createAttachmentUploadUrl,
   findAttachmentSize,
 } from "./object-storage";
@@ -14,6 +15,8 @@ const FICTITIOUS_CONTENT = new Blob(["%PDF-1.7 documento ficticio"]);
 const UPLOAD_EXPIRATION_SECONDS = 600;
 const EXPIRED_SIGNATURE_AGE_MILLISECONDS = 11 * 60 * 1000;
 const FORBIDDEN_STATUS = 403;
+const DOWNLOAD_EXPIRATION_SECONDS = 60;
+const EXPIRED_DOWNLOAD_AGE_MILLISECONDS = 2 * 60 * 1000;
 
 function buildObjectKey(): string {
   return `pruebas/${randomUUID()}`;
@@ -82,6 +85,28 @@ describe("almacenamiento de adjuntos", () => {
 
     expect(response.status).toBe(FORBIDDEN_STATUS);
     expect(await findAttachmentSize(objectKey)).toBeNull();
+  });
+
+  it("CS-10, SA-03: el enlace de lectura deja de servir pasados sus 60 segundos", async () => {
+    const objectKey = buildObjectKey();
+    await upload(
+      await createUploadUrl(objectKey, FICTITIOUS_CONTENT.size),
+      FICTITIOUS_CONTENT,
+    );
+    const download = {
+      objectKey,
+      fileName: "estudio.pdf",
+      disposition: "inline" as const,
+      expiresInSeconds: DOWNLOAD_EXPIRATION_SECONDS,
+    };
+    const currentUrl = await createAttachmentDownloadUrl(download);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() - EXPIRED_DOWNLOAD_AGE_MILLISECONDS);
+    const expiredUrl = await createAttachmentDownloadUrl(download);
+    vi.useRealTimers();
+
+    expect((await fetch(currentUrl)).ok).toBe(true);
+    expect((await fetch(expiredUrl)).status).toBe(FORBIDDEN_STATUS);
   });
 
   it("RF-ADJ-04: informa que no existe un objeto que nunca se subió", async () => {

@@ -1,4 +1,5 @@
 import {
+  GetObjectCommand,
   HeadObjectCommand,
   NotFound,
   PutObjectCommand,
@@ -27,6 +28,13 @@ export type AttachmentUpload = {
   objectKey: string;
   contentType: string;
   sizeBytes: number;
+  expiresInSeconds: number;
+};
+
+export type AttachmentDownload = {
+  objectKey: string;
+  fileName: string;
+  disposition: "inline" | "attachment";
   expiresInSeconds: number;
 };
 
@@ -95,4 +103,38 @@ export async function findAttachmentSize(
     }
     throw error;
   }
+}
+
+const NON_ASCII_OR_QUOTE_PATTERN = /[^\x20-\x7e]|["\\]/g;
+const RFC_5987_RESERVED_PATTERN = /['()*]/g;
+
+function encodeRfc5987(value: string): string {
+  return encodeURIComponent(value).replace(
+    RFC_5987_RESERVED_PATTERN,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+// RFC 6266: los navegadores viejos leen filename y los actuales, filename* con acentos.
+function buildContentDisposition(
+  disposition: AttachmentDownload["disposition"],
+  fileName: string,
+): string {
+  const asciiFileName = fileName.replace(NON_ASCII_OR_QUOTE_PATTERN, "_");
+  return `${disposition}; filename="${asciiFileName}"; filename*=UTF-8''${encodeRfc5987(fileName)}`;
+}
+
+export function createAttachmentDownloadUrl({
+  objectKey,
+  fileName,
+  disposition,
+  expiresInSeconds,
+}: AttachmentDownload): Promise<string> {
+  const { client, attachmentsBucket } = getObjectStorage();
+  const command = new GetObjectCommand({
+    Bucket: attachmentsBucket,
+    Key: objectKey,
+    ResponseContentDisposition: buildContentDisposition(disposition, fileName),
+  });
+  return getSignedUrl(client, command, { expiresIn: expiresInSeconds });
 }

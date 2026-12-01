@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/table";
 import { formatDateTime } from "@/platform/dates";
 
+import { buildAttachmentPath } from "../schemas";
 import type { AttachmentView } from "../service";
 
 export function AttachmentsTable({
@@ -77,9 +78,19 @@ export function AttachmentsTable({
             return (
               <TableRow key={attachment.id} className="h-11">
                 <TableCell className="whitespace-normal">
-                  <span className="font-medium break-all">
+                  <a
+                    href={buildAttachmentPath(attachment.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium break-all text-primary underline-offset-4 hover:underline"
+                  >
+                    <span className="sr-only">Abrir </span>
                     {attachment.fileName}
-                  </span>
+                    <span className="sr-only">
+                      {" "}
+                      (se abre en una pestaña nueva)
+                    </span>
+                  </a>
                   <span className="block text-sm text-muted-foreground lg:hidden">
                     <span className="md:hidden">
                       {attachment.typeLabel} · {attachment.sizeLabel} ·{" "}

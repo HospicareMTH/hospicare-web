@@ -116,6 +116,11 @@ export function findContentTypeByFileName(
   );
 }
 
+// RF-ADJ-05: PDF e imágenes se abren en el navegador; el resto se descarga.
+export function opensInBrowser(contentType: AttachmentContentType): boolean {
+  return FILE_TYPES[contentType].category !== "office";
+}
+
 export function labelContentType(contentType: AttachmentContentType): string {
   return FILE_TYPES[contentType].label;
 }
@@ -213,5 +218,11 @@ export const attachmentUploadRequestSchema = z
   });
 
 export const attachmentTargetIdSchema = z.uuid();
+
+const ATTACHMENTS_PATH = "/adjuntos";
+
+export function buildAttachmentPath(attachmentId: string): string {
+  return `${ATTACHMENTS_PATH}/${attachmentId}`;
+}
 
 export const attachmentUploadIdSchema = z.uuid();

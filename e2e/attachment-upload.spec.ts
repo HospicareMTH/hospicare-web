@@ -59,6 +59,40 @@ test("RF-ADJ-01, RF-ADJ-02, RF-ENT-03: sube un PDF a una entrevista y lo muestra
   ).toBeVisible();
 });
 
+test("RF-ADJ-05, SA-03: abre el adjunto en una pestaña nueva con un enlace firmado", async ({
+  page,
+}) => {
+  const interviewId = await insertInterviewNamed("Irma");
+
+  await page.goto(`/admisiones/${interviewId}`);
+  await signIn(page);
+  const attachments = await openAttachmentsTab(page, "Adjuntos (0)");
+  await attachments.getByRole("button", { name: "Subir adjuntos" }).click();
+  const dialog = page.getByRole("dialog", { name: "Subir adjuntos" });
+  await dialog.getByLabel("Archivos").setInputFiles(FICTITIOUS_PDF);
+  await dialog.getByRole("button", { name: "Subir", exact: true }).click();
+  await expect(page.getByText("Se subió 1 adjunto.")).toBeVisible();
+  const updatedAttachments = await openAttachmentsTab(page, "Adjuntos (1)");
+
+  const link = updatedAttachments.getByRole("link", {
+    name: "Abrir estudio-ficticio.pdf (se abre en una pestaña nueva)",
+  });
+  await expect(link).toHaveAttribute("target", "_blank");
+  const href = await link.getAttribute("href");
+  if (!href) {
+    throw new Error("El adjunto no tiene enlace.");
+  }
+
+  const redirect = await page.request.get(href, { maxRedirects: 0 });
+  expect(redirect.status()).toBe(302);
+  const signedUrl = redirect.headers()["location"] ?? "";
+  expect(signedUrl).toContain("X-Amz-Signature=");
+  expect(signedUrl).toContain("X-Amz-Expires=60");
+  const file = await page.request.get(signedUrl);
+  expect(file.ok()).toBe(true);
+  expect(await file.text()).toBe(FICTITIOUS_PDF.buffer.toString());
+});
+
 test("RF-ADJ-01: avisa qué archivo no se puede subir y no deja confirmar", async ({
   page,
 }) => {

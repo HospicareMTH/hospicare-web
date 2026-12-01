@@ -153,6 +153,7 @@ const ACTION_LABELS = {
   "epicrisis_sedation_reason.updated": "Motivo de sedación actualizado",
   "epicrisis_sedation_reason.deleted": "Motivo de sedación quitado",
   "attachment.uploaded": "Adjunto subido",
+  "attachment.opened": "Adjunto abierto",
   "attachment.removed": "Adjunto eliminado",
   "system_setting.updated": "Parámetros actualizados",
 } as const;

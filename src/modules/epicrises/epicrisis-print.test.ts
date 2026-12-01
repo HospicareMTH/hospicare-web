@@ -3,7 +3,7 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { recordDocumentPrint } from "@/modules/audit";
+import { recordDocumentAccess } from "@/modules/audit";
 import { getDatabase } from "@/platform/database/client";
 import { resetTestDatabase } from "@/platform/database/test-database";
 import {
@@ -21,7 +21,7 @@ vi.mock("next/headers", async () => {
 });
 vi.mock("@/modules/audit", async (importOriginal) => {
   const audit = await importOriginal<typeof import("@/modules/audit")>();
-  return { ...audit, recordDocumentPrint: vi.fn(audit.recordDocumentPrint) };
+  return { ...audit, recordDocumentAccess: vi.fn(audit.recordDocumentAccess) };
 });
 
 const CLIENT_IP = "203.0.113.50";
@@ -142,7 +142,7 @@ describe("epicrisis: impresión", () => {
   it("R-10: si no se puede registrar la impresión, no entrega el PDF", async () => {
     await signInAsSuperUser();
     const epicrisisId = await insertNamedEpicrisis();
-    vi.mocked(recordDocumentPrint).mockRejectedValueOnce(
+    vi.mocked(recordDocumentAccess).mockRejectedValueOnce(
       new Error("Falla simulada del registro de actividad."),
     );
     vi.spyOn(console, "error").mockImplementationOnce(() => undefined);

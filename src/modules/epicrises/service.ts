@@ -17,7 +17,7 @@ import {
   loadCatalogField,
   validateCatalogSelection,
 } from "@/modules/catalogs";
-import { recordDocumentPrint } from "@/modules/audit";
+import { recordDocumentAccess } from "@/modules/audit";
 import {
   findGuestToClose,
   type GuestToClose,
@@ -988,7 +988,7 @@ export function recordEpicrisisPrint(
   epicrisisId: string,
   client: { ipAddress: string | null; userAgent: string | null },
 ): Promise<void> {
-  return recordDocumentPrint({
+  return recordDocumentAccess({
     action: EPICRISIS_PRINTED_ACTION,
     resource: "epicrisis",
     resourceId: epicrisisId,

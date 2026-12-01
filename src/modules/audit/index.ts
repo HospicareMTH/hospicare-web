@@ -3,7 +3,7 @@ export {
   countAuditEntriesSince,
   FAILED_SIGN_IN_ACTION,
   listAuditEntries,
-  recordDocumentPrint,
+  recordDocumentAccess,
   recordFailedSignIn,
   recordRolePermissionsChange,
   ROLE_PERMISSIONS_UPDATED_ACTION,

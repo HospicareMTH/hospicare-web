@@ -84,7 +84,7 @@ export async function recordRolePermissionsChange(
   });
 }
 
-type DocumentPrint = {
+type DocumentAccess = {
   action: string;
   resource: string;
   resourceId: string;
@@ -93,15 +93,15 @@ type DocumentPrint = {
   userAgent: string | null;
 };
 
-// R-10: imprimir un documento clínico deja rastro, aunque no cambie ningún dato.
-export async function recordDocumentPrint({
+// R-10 y SA-03: imprimir o abrir un documento clínico deja rastro, aunque no cambie ningún dato.
+export async function recordDocumentAccess({
   action,
   resource,
   resourceId,
   actorUserId,
   ipAddress,
   userAgent,
-}: DocumentPrint): Promise<void> {
+}: DocumentAccess): Promise<void> {
   await insertAuditEntry({
     action,
     operation: "access",

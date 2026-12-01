@@ -72,6 +72,16 @@ export async function registerUploadedAttachment(
     .where(eq(attachmentUploads.id, upload.id));
 }
 
+export async function findAttachmentRecord(
+  attachmentId: string,
+): Promise<AttachmentRecord | null> {
+  const [attachment] = await getDatabase()
+    .select()
+    .from(attachments)
+    .where(eq(attachments.id, attachmentId));
+  return attachment ?? null;
+}
+
 export function listInterviewAttachmentRecords(
   admissionInterviewId: string,
 ): Promise<AttachmentRecord[]> {
