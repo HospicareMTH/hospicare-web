@@ -16,6 +16,7 @@ import {
   ADMISSIONS_SECTION,
   CATALOGS_SECTION,
   DAILY_EVOLUTIONS_SECTION,
+  EPICRISES_SECTION,
   EVALUATIONS_SECTION,
   GENERAL_USE_SECTION,
   GUESTS_SECTION,
@@ -44,6 +45,7 @@ const MANUAL_ENTRIES: readonly ManualEntry[] = [
     isVisibleTo: (access) =>
       hasPermission(access, "dashboard.admissions.view") ||
       hasPermission(access, "dashboard.guests.view") ||
+      hasPermission(access, "dashboard.epicrises.view") ||
       hasPermission(access, "dashboard.clinical_follow_up.view") ||
       hasPermission(access, "dashboard.data_quality.view") ||
       hasPermission(access, "dashboard.accesses.view"),
@@ -67,6 +69,10 @@ const MANUAL_ENTRIES: readonly ManualEntry[] = [
     section: DAILY_EVOLUTIONS_SECTION,
     isVisibleTo: (access) =>
       hasPermission(access, "guests.daily_evolutions.view"),
+  },
+  {
+    section: EPICRISES_SECTION,
+    isVisibleTo: (access) => hasPermission(access, "epicrises.records.view"),
   },
   {
     section: USERS_SECTION,

@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   getTableColumns,
+  gte,
   inArray,
   isNull,
   type SQL,
@@ -313,4 +314,32 @@ export async function insertSedationSelections(
       .insert(epicrisisSedationReasons)
       .values(reasons.map((option) => ({ epicrisisId, ...option })));
   }
+}
+
+export type EpicrisisReportCounts = {
+  activeCount: number;
+  issuedSinceCount: number;
+  annulledCount: number;
+};
+
+// 7.2: las activas incluyen las firmes; las emitidas cuentan también las que después se anularon.
+export async function countEpicrisesForReport(
+  windowStart: Date,
+): Promise<EpicrisisReportCounts> {
+  const [counts] = await getDatabase()
+    .select({
+      activeCount: count(
+        sql`case when ${epicrises.annulledAt} is null then 1 end`,
+      ),
+      issuedSinceCount: count(
+        sql`case when ${gte(epicrises.createdAt, windowStart)} then 1 end`,
+      ),
+      annulledCount: count(epicrises.annulledAt),
+    })
+    .from(epicrises);
+  return {
+    activeCount: counts?.activeCount ?? 0,
+    issuedSinceCount: counts?.issuedSinceCount ?? 0,
+    annulledCount: counts?.annulledCount ?? 0,
+  };
 }

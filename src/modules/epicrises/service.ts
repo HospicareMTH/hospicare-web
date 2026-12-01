@@ -38,6 +38,8 @@ import {
   computeAgeOn,
   countDaysBetween,
   getBusinessDate,
+  getReportWindowStart,
+  REPORT_WINDOW_DAYS,
 } from "@/platform/dates";
 import { toDniSearchTerm } from "@/platform/dni";
 import { type ListPage, resolvePageWindow } from "@/platform/list-query";
@@ -50,6 +52,7 @@ import {
 } from "@/platform/operation-result";
 
 import {
+  countEpicrisesForReport,
   countEpicrisisRecords,
   type EpicrisisRecord,
   type EpicrisisSearch,
@@ -992,4 +995,24 @@ export function recordEpicrisisPrint(
     actorUserId,
     ...client,
   });
+}
+
+export type EpicrisesReport = {
+  windowDays: number;
+  activeCount: number;
+  issuedInWindowCount: number;
+  annulledCount: number;
+};
+
+// 7.2: una epicrisis activa siempre es de un huésped vigente, porque RN-05 impide anularlo.
+export async function getEpicrisesReport(
+  now: Date = new Date(),
+): Promise<EpicrisesReport> {
+  const counts = await countEpicrisesForReport(getReportWindowStart(now));
+  return {
+    windowDays: REPORT_WINDOW_DAYS,
+    activeCount: counts.activeCount,
+    issuedInWindowCount: counts.issuedSinceCount,
+    annulledCount: counts.annulledCount,
+  };
 }

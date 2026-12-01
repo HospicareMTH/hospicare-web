@@ -16,12 +16,14 @@ import {
   getAdmissionsReportFor,
   getClinicalFollowUpReportFor,
   getDataQualityReport,
+  getEpicrisesReportFor,
   getGuestsReportFor,
 } from "../service";
 import { AccessesReportSection } from "./accesses-report";
 import { AdmissionsReportSection } from "./admissions-report";
 import { ClinicalFollowUpReportSection } from "./clinical-follow-up-report";
 import { DataQualityReportSection } from "./data-quality-report";
+import { EpicrisesReportSection } from "./epicrises-report";
 import { GuestsReportSection } from "./guests-report";
 
 function NoReportsEmptyState() {
@@ -51,12 +53,14 @@ async function DashboardReportsContent() {
   const [
     admissionsReport,
     guestsReport,
+    epicrisesReport,
     clinicalFollowUpReport,
     dataQualityReport,
     accessesReport,
   ] = await Promise.all([
     getAdmissionsReportFor(access),
     getGuestsReportFor(access),
+    getEpicrisesReportFor(access),
     getClinicalFollowUpReportFor(access),
     getDataQualityReport(access),
     getAccessesReportFor(access),
@@ -64,6 +68,7 @@ async function DashboardReportsContent() {
   if (
     !admissionsReport &&
     !guestsReport &&
+    !epicrisesReport &&
     !clinicalFollowUpReport &&
     !dataQualityReport &&
     !accessesReport
@@ -76,6 +81,7 @@ async function DashboardReportsContent() {
         <AdmissionsReportSection report={admissionsReport} />
       )}
       {guestsReport && <GuestsReportSection report={guestsReport} />}
+      {epicrisesReport && <EpicrisesReportSection report={epicrisesReport} />}
       {clinicalFollowUpReport && (
         <ClinicalFollowUpReportSection report={clinicalFollowUpReport} />
       )}

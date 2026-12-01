@@ -45,3 +45,22 @@ test("CA-20, RF-DAS-01: un rol sin permiso del reporte no lo ve", async ({
     page.getByRole("heading", { name: "Calidad de datos" }),
   ).toHaveCount(0);
 });
+
+test("RF-DAS-02, 7.2: el reporte Epicrisis muestra sus indicadores y enlaza al listado", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await signIn(page);
+
+  const report = page.getByRole("region", { name: "Epicrisis" });
+  await expect(report.getByText("Activas", { exact: true })).toBeVisible();
+  await expect(
+    report.getByText("Emitidas en los últimos 7 días", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    report.getByText("Anuladas en total", { exact: true }),
+  ).toBeVisible();
+
+  await report.getByRole("link", { name: "Ver epicrisis" }).click();
+  await expect(page).toHaveURL(/\/epicrisis$/);
+});

@@ -84,6 +84,7 @@ export const PERMISSION_GROUPS = [
     permissions: [
       { key: "dashboard.admissions.view", label: "Admisiones" },
       { key: "dashboard.guests.view", label: "Huéspedes" },
+      { key: "dashboard.epicrises.view", label: "Epicrisis" },
       {
         key: "dashboard.clinical_follow_up.view",
         label: "Seguimiento clínico",

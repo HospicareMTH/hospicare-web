@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { EpicrisisScreen } from "@/modules/epicrises";
 
 export const metadata: Metadata = {
-  title: "Epicrisis",
+  title: "Detalle de la epicrisis",
   description: "Documento de cierre de un huésped, con su estado y sus datos.",
   robots: { index: false, follow: false },
 };
