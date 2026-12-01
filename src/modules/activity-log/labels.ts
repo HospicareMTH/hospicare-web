@@ -48,6 +48,7 @@ export const RESOURCE_LABELS = {
   epicrisis: "Epicrisis",
   epicrisis_sedation_medication: "Medicación de sedación",
   epicrisis_sedation_reason: "Motivo de sedación",
+  attachment: "Adjunto",
   system_setting: "Configuración",
 } as const;
 
@@ -151,6 +152,8 @@ const ACTION_LABELS = {
   "epicrisis_sedation_reason.created": "Motivo de sedación agregado",
   "epicrisis_sedation_reason.updated": "Motivo de sedación actualizado",
   "epicrisis_sedation_reason.deleted": "Motivo de sedación quitado",
+  "attachment.uploaded": "Adjunto subido",
+  "attachment.removed": "Adjunto eliminado",
   "system_setting.updated": "Parámetros actualizados",
 } as const;
 

@@ -106,6 +106,18 @@ export const PERMISSION_GROUPS = [
       { key: "admissions.interviews.create", label: "Crear entrevistas" },
       { key: "admissions.interviews.update", label: "Modificar entrevistas" },
       { key: "admissions.interviews.annul", label: "Anular entrevistas" },
+      {
+        key: "admissions.attachments.view",
+        label: "Ver adjuntos de entrevistas",
+      },
+      {
+        key: "admissions.attachments.create",
+        label: "Subir adjuntos a entrevistas",
+      },
+      {
+        key: "admissions.attachments.delete",
+        label: "Eliminar adjuntos de entrevistas",
+      },
     ],
   },
   {
@@ -143,6 +155,18 @@ export const PERMISSION_GROUPS = [
       {
         key: "guests.physical_evaluations.update",
         label: "Modificar evaluaciones físicas de ingreso",
+      },
+      {
+        key: "guests.physical_evaluation_attachments.view",
+        label: "Ver adjuntos de evaluaciones físicas de ingreso",
+      },
+      {
+        key: "guests.physical_evaluation_attachments.create",
+        label: "Subir adjuntos a evaluaciones físicas de ingreso",
+      },
+      {
+        key: "guests.physical_evaluation_attachments.delete",
+        label: "Eliminar adjuntos de evaluaciones físicas de ingreso",
       },
       { key: "guests.daily_evolutions.view", label: "Ver evoluciones" },
       { key: "guests.daily_evolutions.create", label: "Crear evoluciones" },

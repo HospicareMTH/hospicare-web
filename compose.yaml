@@ -1,0 +1,18 @@
+# Almacenamiento compatible con S3 solo para desarrollo y pruebas: docker compose --env-file .env.local up -d
+services:
+  object-storage:
+    image: chrislusf/seaweedfs:4.56
+    command: >-
+      mini -dir=/data
+      -bucket=hospicare-attachments-local,hospicare-attachments-test
+      -s3.allowedOrigins=http://localhost:3000,http://localhost:3100
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:?Falta STORAGE_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:?Falta STORAGE_SECRET_ACCESS_KEY}
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - object-storage-data:/data
+
+volumes:
+  object-storage-data:

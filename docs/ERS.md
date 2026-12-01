@@ -602,9 +602,8 @@ Un huésped puede existir sin entrevista cuando nace de un alta manual.
 | Evaluación CAM | Delirium, una por huésped | Fecha, 4 criterios, resultado, criterio de corte, observaciones de hasta 100 caracteres | Se modifica; no se anula |
 | Evaluación física de ingreso | Estado físico, una por huésped | Fecha, 10 puntajes, signos, opciones clínicas, piel, plan de cuidados | Se modifica; no se anula |
 | Epicrisis | Cierre médico-legal | Copia de identidad y de los datos precargados, emisor, cierre, asistencia, sedación, estado, límite de edición | Estado anulada, con motivo |
-| Archivo | Documento almacenado | Clave aleatoria del objeto, sin el nombre del archivo; nombre, tipo, tamaño, quién lo subió y cuándo | No se borra: el objeto se conserva bloqueado (SA-02) |
-| Vínculo de archivo | Asocia archivos a registros | Archivo, tipo de entidad, id, etiqueta | Lógica, con quién y cuándo |
-| Carga pendiente | Archivo autorizado a subir y todavía no registrado | Clave del objeto, registro de destino, nombre, tipo y tamaño declarados, quién la pidió, vencimiento | Al registrarse el adjunto o al vencer |
+| Archivo adjunto | Documento almacenado y vinculado a una entrevista o a una evaluación física de ingreso | Clave aleatoria del objeto, sin el nombre del archivo; nombre de hasta 255 caracteres, tipo, tamaño, registro de destino, quién lo subió y cuándo | Lógica, con quién y cuándo: el objeto se conserva bloqueado (SA-02) |
+| Carga pendiente | Archivo autorizado a subir y todavía no registrado | Clave del objeto, registro de destino, nombre, tipo y tamaño declarados, quién la pidió, vencimiento a los 10 minutos | No se borra: se marca completada al registrarse el adjunto |
 | Opción de catálogo | Listas de formularios | Etiqueta, descripción, activa, de sistema, orden, autor | Desactivación |
 | Profesional de salud | Catálogo de personas | Nombre, especialidad, matrícula, teléfono, correo, activo | Desactivación |
 
@@ -635,7 +634,7 @@ Estas reglas aplican a todos los módulos y deben resolverse en un único lugar 
 
 | ID | Regla |
 | --- | --- |
-| RN-20 | Todo cambio de datos debe generar una entrada en el registro de actividad. |
+| RN-20 | Todo cambio de datos debe generar una entrada en el registro de actividad. Las cargas pendientes de adjuntos no son datos clínicos y no se registran: consta el adjunto subido. |
 | RN-21 | Cada entrada registra acción, operación, recurso, id afectado, responsable, usuario destino, estado, datos adicionales y fecha. |
 | RN-22 | Operaciones válidas: alta, actualización, baja, acceso, sesión y seguridad. La baja abarca eliminar, anular y desactivar; la acción indica cuál fue. |
 | RN-23 | Los eventos de autenticación guardan además IP y navegador. |
@@ -875,7 +874,7 @@ La reconstrucción se mantiene como un monolito modular sobre PostgreSQL, desple
 | Excel | ExcelJS en el servidor | Reemplaza `xlsx` | R-10, R-19, B-06 |
 | Correo | Resend | Se mantiene | Solo avisos de acceso, sin datos clínicos |
 | Interfaz | shadcn/ui (estilo radix-nova) como base obligatoria, con Tailwind; @dnd-kit para arrastrar y reordenar filas | Única base de UI y una sola librería de primitivas | RNF-25 a RNF-27; hoy conviven Radix y Base UI |
-| Pruebas | Vitest y Playwright, contra PostgreSQL real y, para adjuntos, MinIO en Docker como almacenamiento compatible con S3 | Agrega Playwright | Escenarios de la sección 13 |
+| Pruebas | Vitest y Playwright, contra PostgreSQL real y, para adjuntos, SeaweedFS en Docker como almacenamiento compatible con S3 | Agrega Playwright | Escenarios de la sección 13 |
 | Monitoreo | Sentry con datos personales filtrados | Nuevo | Detección de fallas |
 | Integración y publicación | GitHub Actions, con staging y producción separados | Se corrige el flujo | R-07 |
 
