@@ -16,7 +16,9 @@ import { getBusinessDate } from "@/platform/dates";
 import { buildAdmissionInterviewPath } from "../schemas";
 import {
   ADMISSION_INTERVIEW_REJECTION_MESSAGES,
+  type AdmissionInterviewView,
   findAdmissionInterview,
+  type FindInterviewIdsWithClosedGuest,
   loadInterviewFormOptions,
 } from "../service";
 import { AdmissionInterviewForm } from "./admission-interview-form";
@@ -26,11 +28,29 @@ const EDIT_TITLE = "Editar entrevista";
 type EditAdmissionInterviewScreenProps = {
   params: Promise<{ id: string }>;
   renderEditNotice: (interviewId: string) => ReactNode;
+  findInterviewIdsWithClosedGuest: FindInterviewIdsWithClosedGuest;
 };
+
+// RF-ENT-04 y RN-05: por qué la entrevista ya no se puede editar, o null si se puede.
+async function findEditLockMessage(
+  interview: AdmissionInterviewView,
+  findInterviewIdsWithClosedGuest: FindInterviewIdsWithClosedGuest,
+): Promise<string | null> {
+  if (interview.isAnnulled) {
+    return ADMISSION_INTERVIEW_REJECTION_MESSAGES.annulled;
+  }
+  const closedInterviewIds = await findInterviewIdsWithClosedGuest([
+    interview.id,
+  ]);
+  return closedInterviewIds.length > 0
+    ? ADMISSION_INTERVIEW_REJECTION_MESSAGES.closedByEpicrisis
+    : null;
+}
 
 async function EditAdmissionInterviewContent({
   params,
   renderEditNotice,
+  findInterviewIdsWithClosedGuest,
 }: EditAdmissionInterviewScreenProps) {
   const { access } = await requirePermission("admissions.interviews.update");
   const { id } = await params;
@@ -38,13 +58,17 @@ async function EditAdmissionInterviewContent({
   if (!interview) {
     notFound();
   }
-  if (interview.isAnnulled) {
+  const lockMessage = await findEditLockMessage(
+    interview,
+    findInterviewIdsWithClosedGuest,
+  );
+  if (lockMessage) {
     return (
       <SectionSheet destination={ADMISSIONS_DESTINATION} title={EDIT_TITLE}>
         <Alert>
           <HugeiconsIcon icon={AlertCircleIcon} aria-hidden="true" />
           <AlertDescription className="text-base">
-            {ADMISSION_INTERVIEW_REJECTION_MESSAGES.annulled}
+            {lockMessage}
           </AlertDescription>
         </Alert>
         <div>
@@ -82,10 +106,9 @@ async function EditAdmissionInterviewContent({
   );
 }
 
-export function EditAdmissionInterviewScreen({
-  params,
-  renderEditNotice,
-}: EditAdmissionInterviewScreenProps) {
+export function EditAdmissionInterviewScreen(
+  props: EditAdmissionInterviewScreenProps,
+) {
   return (
     <Suspense
       fallback={
@@ -94,10 +117,7 @@ export function EditAdmissionInterviewScreen({
         </SectionSheet>
       }
     >
-      <EditAdmissionInterviewContent
-        params={params}
-        renderEditNotice={renderEditNotice}
-      />
+      <EditAdmissionInterviewContent {...props} />
     </Suspense>
   );
 }

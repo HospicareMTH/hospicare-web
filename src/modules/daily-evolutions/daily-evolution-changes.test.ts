@@ -11,6 +11,7 @@ import {
   restrictSignedInUserTo,
   signInAsSuperUser,
 } from "@/testing/action-session";
+import { closeGuestWithEpicrisis } from "@/testing/epicrisis-closure";
 
 import {
   addClarificationAction,
@@ -342,6 +343,31 @@ describe("evolución diaria: editar, anular y notas aclaratorias", () => {
     await expect(
       addClarificationAction(evolution.id, { text: CLARIFICATION_TEXT }),
     ).resolves.toEqual(annulled);
+  });
+
+  it("CA-14, RN-05, RF-EVO-05: con epicrisis activa no se corrige, no se anula ni se agregan notas, aun dentro de la ventana", async () => {
+    await signInAsSuperUser();
+    const guestId = await insertFictitiousGuestId();
+    const evolution = await registerEvolution(guestId);
+    await closeGuestWithEpicrisis(guestId);
+
+    const closed = {
+      status: "rejected",
+      message: GUEST_REJECTION_MESSAGES.closedByEpicrisis,
+    };
+    await expect(
+      updateDailyEvolutionAction(evolution.id, evolution.version, {
+        text: CORRECTED_TEXT,
+      }),
+    ).resolves.toEqual(closed);
+    await expect(
+      annulDailyEvolutionAction(evolution.id, { reason: ANNULMENT_REASON }),
+    ).resolves.toEqual(closed);
+    await expect(
+      addClarificationAction(evolution.id, { text: CLARIFICATION_TEXT }),
+    ).resolves.toEqual(closed);
+    const [saved] = await listDailyEvolutions(guestId);
+    expect(saved).toMatchObject({ text: EVOLUTION_TEXT, clarifications: [] });
   });
 
   it("RF-ROL-08, RN-14: sin permiso de modificar ni de anular el servidor rechaza", async () => {

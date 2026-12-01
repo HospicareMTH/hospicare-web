@@ -19,16 +19,20 @@ import {
   type DailyEvolutionEntryData,
 } from "./daily-evolution-entry";
 
+function canChangeGuestRecords(guest: GuestTabSlot): boolean {
+  return !guest.isAnnulled && !guest.isClosed;
+}
+
 function toEntryData(
   evolution: DailyEvolutionView,
   access: UserAccess,
-  isGuestAnnulled: boolean,
+  guest: GuestTabSlot,
   clarificationSignature: string | null,
   now: Date,
 ): DailyEvolutionEntryData {
   const isWithinWindow = isWithinEditWindow(evolution, now);
   const isAuthor = evolution.authorUserId === access.userId;
-  const canChange = !isGuestAnnulled && isAuthor && isWithinWindow;
+  const canChange = canChangeGuestRecords(guest) && isAuthor && isWithinWindow;
   const wasModified =
     evolution.updatedAt.getTime() !== evolution.registeredAt.getTime();
   return {
@@ -39,7 +43,8 @@ function toEntryData(
     timeIso: evolution.registeredAt.toISOString(),
     authorLabel: describeRecordAuthor(evolution.authorName),
     signature: evolution.signature,
-    isLocked: !isWithinWindow,
+    // RF-EVO-04: con epicrisis activa queda bloqueada aunque siga dentro de la ventana.
+    isLocked: guest.isClosed || !isWithinWindow,
     editableUntilLabel: canChange
       ? formatDateTime(evolution.editableUntil)
       : null,
@@ -66,7 +71,7 @@ export async function GuestDailyEvolutions({ guest }: { guest: GuestTabSlot }) {
     return null;
   }
   const canWrite =
-    !guest.isAnnulled &&
+    canChangeGuestRecords(guest) &&
     hasPermission(access, "guests.daily_evolutions.create");
   const [evolutions, signature] = await Promise.all([
     listDailyEvolutions(guest.id),
@@ -86,13 +91,7 @@ export async function GuestDailyEvolutions({ guest }: { guest: GuestTabSlot }) {
           {evolutions.map((evolution) => (
             <DailyEvolutionEntry
               key={`${evolution.id}-${evolution.version}-${evolution.clarifications.length}`}
-              evolution={toEntryData(
-                evolution,
-                access,
-                guest.isAnnulled,
-                signature,
-                now,
-              )}
+              evolution={toEntryData(evolution, access, guest, signature, now)}
             />
           ))}
         </ol>

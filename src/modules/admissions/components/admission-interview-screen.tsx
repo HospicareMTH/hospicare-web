@@ -16,8 +16,10 @@ import { formatDateTime } from "@/platform/dates";
 
 import { ADMISSIONS_PATH, buildEditAdmissionInterviewPath } from "../schemas";
 import {
+  ADMISSION_INTERVIEW_REJECTION_MESSAGES,
   type AdmissionInterviewView,
   findAdmissionInterview,
+  type FindInterviewIdsWithClosedGuest,
   loadInterviewFormOptions,
 } from "../service";
 import { AdmissionInterviewDetail } from "./admission-interview-detail";
@@ -47,11 +49,13 @@ export type InterviewAcceptanceSlot = {
 type AdmissionInterviewScreenProps = {
   params: Promise<{ id: string }>;
   renderAcceptance: (interview: InterviewAcceptanceSlot) => ReactNode;
+  findInterviewIdsWithClosedGuest: FindInterviewIdsWithClosedGuest;
 };
 
 async function AdmissionInterviewContent({
   params,
   renderAcceptance,
+  findInterviewIdsWithClosedGuest,
 }: AdmissionInterviewScreenProps) {
   const { access } = await requirePermission("admissions.interviews.view");
   const { id } = await params;
@@ -61,12 +65,15 @@ async function AdmissionInterviewContent({
   }
   const { catalogFields, religionOtherOptionId } =
     await loadInterviewFormOptions(access, interview.details);
+  const [closedInterviewId] = await findInterviewIdsWithClosedGuest([
+    interview.id,
+  ]);
+  const isClosed = closedInterviewId !== undefined;
+  const canChange = !interview.isAnnulled && !isClosed;
   const canEdit =
-    !interview.isAnnulled &&
-    hasPermission(access, "admissions.interviews.update");
+    canChange && hasPermission(access, "admissions.interviews.update");
   const canAnnul =
-    !interview.isAnnulled &&
-    hasPermission(access, "admissions.interviews.annul");
+    canChange && hasPermission(access, "admissions.interviews.annul");
   const { guestFirstName, guestLastName } = interview.details;
   const guestFullName = `${guestFirstName} ${guestLastName}`;
 
@@ -108,6 +115,14 @@ async function AdmissionInterviewContent({
         guestFullName,
         guestDni: interview.details.guestDni,
       })}
+      {isClosed && (
+        <Alert>
+          <HugeiconsIcon icon={AlertCircleIcon} aria-hidden="true" />
+          <AlertDescription className="text-base">
+            {ADMISSION_INTERVIEW_REJECTION_MESSAGES.closedByEpicrisis}
+          </AlertDescription>
+        </Alert>
+      )}
       {interview.annulment && (
         <Alert>
           <HugeiconsIcon icon={AlertCircleIcon} aria-hidden="true" />
@@ -132,10 +147,7 @@ async function AdmissionInterviewContent({
   );
 }
 
-export function AdmissionInterviewScreen({
-  params,
-  renderAcceptance,
-}: AdmissionInterviewScreenProps) {
+export function AdmissionInterviewScreen(props: AdmissionInterviewScreenProps) {
   return (
     <Suspense
       fallback={
@@ -147,10 +159,7 @@ export function AdmissionInterviewScreen({
         </SectionSheet>
       }
     >
-      <AdmissionInterviewContent
-        params={params}
-        renderAcceptance={renderAcceptance}
-      />
+      <AdmissionInterviewContent {...props} />
     </Suspense>
   );
 }

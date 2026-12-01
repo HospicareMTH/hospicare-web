@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 
 import { AdmissionInterviewScreen } from "@/modules/admissions";
-import { InterviewAcceptance } from "@/modules/guests";
+import {
+  InterviewAcceptance,
+  listInterviewIdsWithClosedGuest,
+} from "@/modules/guests";
 
 export const metadata: Metadata = {
   title: "Entrevista de admisión",
@@ -16,6 +19,7 @@ export default function AdmissionInterviewPage({
     <AdmissionInterviewScreen
       params={params}
       renderAcceptance={(interview) => <InterviewAcceptance {...interview} />}
+      findInterviewIdsWithClosedGuest={listInterviewIdsWithClosedGuest}
     />
   );
 }

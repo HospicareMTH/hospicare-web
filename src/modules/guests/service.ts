@@ -48,6 +48,7 @@ import {
   listAllInterviewIdsWithActiveGuest,
   listGuestRecords,
   listInterviewIdsWithActiveGuest,
+  listInterviewIdsWithClosedGuestRecord,
   listOpenGuestRecords,
   listUsedHealthInsuranceOptionIds,
   lockGuestRecord,
@@ -199,10 +200,26 @@ export const GUEST_REJECTION_MESSAGES = {
   notFound:
     "No encontramos este huésped. Volvé a Huéspedes y buscalo de nuevo.",
   annulled: "Este huésped está anulado y ya no se puede modificar.",
+  closedByEpicrisis:
+    "El registro de este huésped está cerrado por una epicrisis activa: no se puede modificar.",
   alreadyAnnulled: "Este huésped ya estaba anulado.",
   changedMeanwhile:
     "Otra persona cambió este huésped mientras lo editabas, así que tus cambios no se guardaron. Actualizá la pantalla para ver la versión actual.",
 } as const;
+
+// RN-05: por qué un huésped ya no se puede modificar, o null si se puede.
+export function findGuestLockMessage(guest: {
+  isAnnulled: boolean;
+  isClosed: boolean;
+}): string | null {
+  if (guest.isAnnulled) {
+    return GUEST_REJECTION_MESSAGES.annulled;
+  }
+  if (guest.isClosed) {
+    return GUEST_REJECTION_MESSAGES.closedByEpicrisis;
+  }
+  return null;
+}
 
 function toVersion(updatedAt: Date): string {
   return updatedAt.toISOString();
@@ -229,6 +246,7 @@ export type GuestToEdit = {
   fullName: string;
   version: string;
   isAnnulled: boolean;
+  isClosed: boolean;
   details: GuestDetailsInput;
   savedSelections: SavedSelections;
 };
@@ -249,6 +267,7 @@ export async function findGuestToEdit(
     fullName: `${record.firstName} ${record.lastName}`,
     version: toVersion(record.updatedAt),
     isAnnulled: record.annulledAt !== null,
+    isClosed: record.activeEpicrisisId !== null,
     details: toDetailsInput(record),
     savedSelections: {
       healthInsuranceOptionId: record.healthInsuranceOptionId,
@@ -271,6 +290,9 @@ export function updateGuest(
     }
     if (saved.annulledAt) {
       return reject(GUEST_REJECTION_MESSAGES.annulled);
+    }
+    if (saved.activeEpicrisisId) {
+      return reject(GUEST_REJECTION_MESSAGES.closedByEpicrisis);
     }
     if (toVersion(saved.updatedAt) !== expectedVersion) {
       return reject(GUEST_REJECTION_MESSAGES.changedMeanwhile);
@@ -297,6 +319,9 @@ export function annulGuest(
     if (saved.annulledAt) {
       return reject(GUEST_REJECTION_MESSAGES.alreadyAnnulled);
     }
+    if (saved.activeEpicrisisId) {
+      return reject(GUEST_REJECTION_MESSAGES.closedByEpicrisis);
+    }
     await annulGuestRecord(transaction, guestId, reason, actorUserId);
     return SUCCESS;
   });
@@ -307,6 +332,7 @@ export type GuestSummary = {
   fullName: string;
   clinicalRecordNumber: number;
   isAnnulled: boolean;
+  isClosed: boolean;
 };
 
 export async function findGuestSummary(
@@ -325,6 +351,7 @@ export async function findGuestSummary(
     fullName: `${record.firstName} ${record.lastName}`,
     clinicalRecordNumber: record.clinicalRecordNumber,
     isAnnulled: record.annulledAt !== null,
+    isClosed: record.activeEpicrisisId !== null,
   };
 }
 
@@ -413,7 +440,7 @@ export function saveGuestClosure(
   return saveGuestActiveEpicrisis(transaction, guestId, activeEpicrisisId);
 }
 
-// Bloquea al huésped mientras se guarda un registro clínico suyo; lo rechaza si no existe o está anulado.
+// Bloquea al huésped mientras se guarda un registro clínico suyo; lo rechaza si no existe, está anulado o cerrado (RN-05).
 export async function lockGuestForClinicalChange(
   transaction: DatabaseTransaction,
   guestId: string,
@@ -424,6 +451,9 @@ export async function lockGuestForClinicalChange(
   }
   if (saved.annulledAt) {
     return reject(GUEST_REJECTION_MESSAGES.annulled);
+  }
+  if (saved.activeEpicrisisId) {
+    return reject(GUEST_REJECTION_MESSAGES.closedByEpicrisis);
   }
   return null;
 }
@@ -524,6 +554,7 @@ export type GuestView = {
   uncontrolledSymptomLabels: string[];
   origin: GuestOrigin;
   admissionInterviewId: string | null;
+  isClosed: boolean;
   createdAt: Date;
   createdByName: string | null;
   updatedAt: Date;
@@ -610,6 +641,7 @@ export async function findGuest(
     uncontrolledSymptomLabels,
     origin: record.origin,
     admissionInterviewId: record.admissionInterviewId,
+    isClosed: record.activeEpicrisisId !== null,
     createdAt: record.createdAt,
     createdByName: nameOf(userNames, record.createdByUserId),
     updatedAt: record.updatedAt,
@@ -672,6 +704,7 @@ export type GuestListItem = {
   healthInsuranceMemberNumber: string | null;
   origin: GuestOrigin;
   createdAt: Date;
+  isClosed: boolean;
 };
 
 const DIGITS_ONLY_SEARCH = /^\d+$/;
@@ -738,6 +771,7 @@ export async function searchGuests(
       healthInsuranceMemberNumber: record.healthInsuranceMemberNumber,
       origin: record.origin,
       createdAt: record.createdAt,
+      isClosed: record.activeEpicrisisId !== null,
     })),
     totalCount,
     page: window.page,
@@ -758,4 +792,11 @@ export function listAcceptedInterviewIds(): Promise<string[]> {
 
 export function listActiveGuestIds(): Promise<string[]> {
   return listActiveGuestRecordIds();
+}
+
+// RF-ENT-04 y RF-ENT-05: las entrevistas cuyo huésped tiene una epicrisis activa.
+export function listInterviewIdsWithClosedGuest(
+  interviewIds: readonly string[],
+): Promise<string[]> {
+  return listInterviewIdsWithClosedGuestRecord(interviewIds);
 }

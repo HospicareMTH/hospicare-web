@@ -17,8 +17,8 @@ import {
 } from "@/modules/access";
 import {
   buildGuestEvaluationsPath,
+  findGuestLockMessage,
   findGuestSummary,
-  GUEST_REJECTION_MESSAGES,
   type GuestSummary,
 } from "@/modules/guests";
 import { getBusinessDate } from "@/platform/dates";
@@ -64,7 +64,7 @@ function findFormMode(
   guest: GuestSummary,
   evaluation: PhysicalEvaluationView | null,
 ): PhysicalEvaluationFormMode | null {
-  if (guest.isAnnulled) {
+  if (findGuestLockMessage(guest)) {
     return null;
   }
   if (!evaluation) {
@@ -86,13 +86,14 @@ function ReadOnlyContent({
   evaluation: PhysicalEvaluationView | null;
   returnHref: string;
 }) {
+  const lockMessage = findGuestLockMessage(guest);
   return (
     <>
-      {guest.isAnnulled && (
+      {lockMessage && (
         <Alert>
           <HugeiconsIcon icon={AlertCircleIcon} aria-hidden="true" />
           <AlertDescription className="text-base">
-            {GUEST_REJECTION_MESSAGES.annulled}
+            {lockMessage}
           </AlertDescription>
         </Alert>
       )}

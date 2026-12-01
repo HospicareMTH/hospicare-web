@@ -16,6 +16,7 @@ import {
   type DatabaseTransaction,
   runInTransactionAs,
 } from "@/platform/database/client";
+import { isClosedRecordViolation } from "@/platform/database/errors";
 import { getReportWindowStart, REPORT_WINDOW_DAYS } from "@/platform/dates";
 import { removeDniSeparators } from "@/platform/dni";
 import { type ListPage, resolvePageWindow } from "@/platform/list-query";
@@ -23,6 +24,7 @@ import {
   type FailedActionResult,
   type OperationResult,
   reject,
+  type RejectedOperation,
   SUCCESS,
 } from "@/platform/operation-result";
 
@@ -59,6 +61,8 @@ export const ADMISSION_INTERVIEW_REJECTION_MESSAGES = {
     "No encontramos esta entrevista. Volvé a Admisiones y buscala de nuevo.",
   annulled: "Esta entrevista está anulada y ya no se puede modificar.",
   alreadyAnnulled: "Esta entrevista ya estaba anulada.",
+  closedByEpicrisis:
+    "El huésped de esta entrevista tiene una epicrisis activa: la entrevista no se puede modificar.",
   changedMeanwhile:
     "Otra persona cambió esta entrevista mientras la editabas, así que tus cambios no se guardaron. Actualizá la pantalla para ver la versión actual.",
 } as const;
@@ -224,6 +228,25 @@ function toVersion(updatedAt: Date): string {
   return updatedAt.toISOString();
 }
 
+// RN-05: lo provee guests desde la ruta, porque admissions no puede usarlo.
+export type FindInterviewIdsWithClosedGuest = (
+  interviewIds: readonly string[],
+) => Promise<string[]>;
+
+// RN-05: la regla de drizzle/0031 rechaza el cambio si el huésped de la entrevista tiene una epicrisis activa.
+async function rejectClosedInterviewChange<Result>(
+  change: () => Promise<Result>,
+): Promise<Result | RejectedOperation> {
+  try {
+    return await change();
+  } catch (error) {
+    if (isClosedRecordViolation(error)) {
+      return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.closedByEpicrisis);
+    }
+    throw error;
+  }
+}
+
 export async function updateAdmissionInterview(
   actorUserId: string,
   interviewId: string,
@@ -234,34 +257,39 @@ export async function updateAdmissionInterview(
   if ("status" in resolvedDetails) {
     return resolvedDetails;
   }
-  return runInTransactionAs(actorUserId, async (transaction) => {
-    const saved = await lockAdmissionInterviewRecord(transaction, interviewId);
-    if (!saved) {
-      return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.notFound);
-    }
-    if (saved.annulledAt) {
-      return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.annulled);
-    }
-    if (toVersion(saved.updatedAt) !== expectedVersion) {
-      return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.changedMeanwhile);
-    }
-    const fieldErrors = await findSelectionErrors(
-      transaction,
-      resolvedDetails,
-      saved,
-    );
-    if (Object.keys(fieldErrors).length > 0) {
-      return invalidFields(fieldErrors);
-    }
-    await updateAdmissionInterviewRecord(
-      transaction,
-      interviewId,
-      resolvedDetails,
-      saved.surgeryOptionIds,
-      actorUserId,
-    );
-    return { status: "success" };
-  });
+  return rejectClosedInterviewChange(() =>
+    runInTransactionAs(actorUserId, async (transaction) => {
+      const saved = await lockAdmissionInterviewRecord(
+        transaction,
+        interviewId,
+      );
+      if (!saved) {
+        return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.notFound);
+      }
+      if (saved.annulledAt) {
+        return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.annulled);
+      }
+      if (toVersion(saved.updatedAt) !== expectedVersion) {
+        return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.changedMeanwhile);
+      }
+      const fieldErrors = await findSelectionErrors(
+        transaction,
+        resolvedDetails,
+        saved,
+      );
+      if (Object.keys(fieldErrors).length > 0) {
+        return invalidFields(fieldErrors);
+      }
+      await updateAdmissionInterviewRecord(
+        transaction,
+        interviewId,
+        resolvedDetails,
+        saved.surgeryOptionIds,
+        actorUserId,
+      );
+      return { status: "success" };
+    }),
+  );
 }
 
 export async function annulAdmissionInterview(
@@ -269,22 +297,27 @@ export async function annulAdmissionInterview(
   interviewId: string,
   reason: string,
 ): Promise<OperationResult> {
-  return runInTransactionAs(actorUserId, async (transaction) => {
-    const saved = await lockAdmissionInterviewRecord(transaction, interviewId);
-    if (!saved) {
-      return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.notFound);
-    }
-    if (saved.annulledAt) {
-      return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.alreadyAnnulled);
-    }
-    await annulAdmissionInterviewRecord(
-      transaction,
-      interviewId,
-      reason,
-      actorUserId,
-    );
-    return SUCCESS;
-  });
+  return rejectClosedInterviewChange(() =>
+    runInTransactionAs(actorUserId, async (transaction) => {
+      const saved = await lockAdmissionInterviewRecord(
+        transaction,
+        interviewId,
+      );
+      if (!saved) {
+        return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.notFound);
+      }
+      if (saved.annulledAt) {
+        return reject(ADMISSION_INTERVIEW_REJECTION_MESSAGES.alreadyAnnulled);
+      }
+      await annulAdmissionInterviewRecord(
+        transaction,
+        interviewId,
+        reason,
+        actorUserId,
+      );
+      return SUCCESS;
+    }),
+  );
 }
 
 export function isDniInActiveInterview(

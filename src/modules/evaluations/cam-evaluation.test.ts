@@ -11,6 +11,7 @@ import {
   restrictSignedInUserTo,
   signInAsSuperUser,
 } from "@/testing/action-session";
+import { closeGuestWithEpicrisis } from "@/testing/epicrisis-closure";
 
 import {
   createCamEvaluationAction,
@@ -270,6 +271,31 @@ describe("evaluación CAM", () => {
       message: GUEST_REJECTION_MESSAGES.annulled,
     });
     await expect(findCamEvaluationOfGuest(annulledGuestId)).resolves.toBeNull();
+    await expect(loadEvaluation(guestId)).resolves.toMatchObject({
+      isDeliriumLikely: false,
+    });
+  });
+
+  it("CA-14, RN-05, RF-CAM-01: con epicrisis activa no se carga ni se modifica", async () => {
+    await signInAsSuperUser();
+    const guestId = await insertFictitiousGuestId();
+    await createCamEvaluationAction(guestId, WITHOUT_ACUTE_ONSET);
+    const { version } = await loadEvaluation(guestId);
+    const otherGuestId = await insertFictitiousGuestId(2);
+    await closeGuestWithEpicrisis(guestId);
+    await closeGuestWithEpicrisis(otherGuestId);
+
+    const closed = {
+      status: "rejected",
+      message: GUEST_REJECTION_MESSAGES.closedByEpicrisis,
+    };
+    await expect(
+      createCamEvaluationAction(otherGuestId, WITHOUT_ACUTE_ONSET),
+    ).resolves.toEqual(closed);
+    await expect(
+      updateCamEvaluationAction(guestId, version, WITH_DELIRIUM),
+    ).resolves.toEqual(closed);
+    await expect(findCamEvaluationOfGuest(otherGuestId)).resolves.toBeNull();
     await expect(loadEvaluation(guestId)).resolves.toMatchObject({
       isDeliriumLikely: false,
     });

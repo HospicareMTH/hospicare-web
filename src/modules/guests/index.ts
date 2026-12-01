@@ -11,6 +11,7 @@ export {
   guestIdSchema,
 } from "./schemas";
 export {
+  findGuestLockMessage,
   findGuestSummary,
   findGuestToClose,
   getGuestsReport,
@@ -22,6 +23,7 @@ export {
   listAcceptedInterviewIds,
   listActiveGuestIds,
   listGuestsWithoutActiveEpicrisis,
+  listInterviewIdsWithClosedGuest,
   lockGuestForClinicalChange,
   lockGuestToClose,
   saveGuestClosure,

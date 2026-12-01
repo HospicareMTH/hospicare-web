@@ -12,6 +12,7 @@ import {
   restrictSignedInUserTo,
   signInAsSuperUser,
 } from "@/testing/action-session";
+import { closeGuestWithEpicrisis } from "@/testing/epicrisis-closure";
 
 import { registerDailyEvolutionAction } from "./actions";
 import { listDailyEvolutions, resolveSignature } from "./service";
@@ -217,6 +218,20 @@ describe("evolución diaria: registrar y consultar", () => {
       status: "rejected",
       message: GUEST_REJECTION_MESSAGES.annulled,
     });
+  });
+
+  it("CA-14, RN-05, RF-EVO-02: con epicrisis activa no se registra", async () => {
+    await signInAsSuperUser();
+    const guestId = await insertFictitiousGuestId();
+    await closeGuestWithEpicrisis(guestId);
+
+    await expect(
+      registerDailyEvolutionAction(guestId, { text: EVOLUTION_TEXT }),
+    ).resolves.toEqual({
+      status: "rejected",
+      message: GUEST_REJECTION_MESSAGES.closedByEpicrisis,
+    });
+    await expect(listDailyEvolutions(guestId)).resolves.toEqual([]);
   });
 
   it("RF-ROL-08, RN-14: sin permiso de crear evoluciones el servidor rechaza", async () => {

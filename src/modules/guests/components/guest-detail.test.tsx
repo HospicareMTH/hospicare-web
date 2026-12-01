@@ -21,6 +21,7 @@ const GUEST: GuestView = {
   uncontrolledSymptomLabels: [],
   origin: "admission",
   admissionInterviewId: "00000000-0000-4000-8000-000000000002",
+  isClosed: false,
   createdAt: new Date("2026-11-20T12:00:00Z"),
   createdByName: "Ana Prueba",
   updatedAt: new Date("2026-11-20T12:00:00Z"),

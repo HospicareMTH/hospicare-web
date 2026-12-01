@@ -186,6 +186,7 @@ export type GuestListRecord = {
   healthInsuranceMemberNumber: string | null;
   origin: GuestOrigin;
   createdAt: Date;
+  activeEpicrisisId: string | null;
 };
 
 const LIST_COLUMNS = {
@@ -199,6 +200,7 @@ const LIST_COLUMNS = {
   healthInsuranceMemberNumber: guests.healthInsuranceMemberNumber,
   origin: guests.origin,
   createdAt: guests.createdAt,
+  activeEpicrisisId: guests.activeEpicrisisId,
 };
 
 const SEARCHABLE_TEXT = normalizeTextSql(
@@ -401,6 +403,25 @@ export async function listInterviewIdsWithActiveGuest(
       and(
         inArray(guests.admissionInterviewId, [...admissionInterviewIds]),
         isNull(guests.annulledAt),
+      ),
+    );
+  return rows.flatMap(({ id }) => (id ? [id] : []));
+}
+
+export async function listInterviewIdsWithClosedGuestRecord(
+  admissionInterviewIds: readonly string[],
+): Promise<string[]> {
+  if (admissionInterviewIds.length === 0) {
+    return [];
+  }
+  const rows = await getDatabase()
+    .select({ id: guests.admissionInterviewId })
+    .from(guests)
+    .where(
+      and(
+        inArray(guests.admissionInterviewId, [...admissionInterviewIds]),
+        isNull(guests.annulledAt),
+        isNotNull(guests.activeEpicrisisId),
       ),
     );
   return rows.flatMap(({ id }) => (id ? [id] : []));

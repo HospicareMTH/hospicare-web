@@ -594,7 +594,7 @@ export const ADMISSIONS_SECTION: ManualSection = {
     {
       name: "Aceptada",
       description:
-        "Tiene un huésped vigente. Se puede editar y anular, pero los cambios no se pasan al huésped.",
+        "Tiene un huésped vigente. Se puede editar y anular, pero los cambios no se pasan al huésped. Si el huésped tiene una epicrisis activa, la entrevista ya no se puede editar ni anular.",
     },
     {
       name: "Anulada",
@@ -687,6 +687,11 @@ export const GUESTS_SECTION: ManualSection = {
         "Aparece en el listado. Se puede editar y anular, y se le cargan evaluaciones y evoluciones.",
     },
     {
+      name: "Bloqueado",
+      description:
+        "Tiene una epicrisis activa. Sigue en el listado y se puede consultar, pero no se puede editar ni anular, ni cargarle evaluaciones o evoluciones. La ficha avisa que el registro está cerrado.",
+    },
+    {
       name: "Anulado",
       description:
         "Salió del listado. Se puede consultar, pero ya no se puede modificar.",
@@ -756,7 +761,7 @@ export const EVALUATIONS_SECTION: ManualSection = {
   rules: [
     "Cada huésped tiene una sola evaluación CAM y una sola evaluación física de ingreso.",
     "Ver, cargar y modificar piden permisos distintos para cada evaluación. Si tu rol no los tiene, no ves esos botones y el sistema rechaza la acción.",
-    "A un huésped anulado no se le pueden cargar ni modificar evaluaciones. Las que ya tenía se siguen viendo.",
+    "A un huésped anulado o con una epicrisis activa no se le pueden cargar ni modificar evaluaciones. Las que ya tenía se siguen viendo.",
     "Cada carga y cada cambio quedan en el registro de actividad, con el dato anterior y el nuevo.",
   ],
   decisions: [
@@ -829,7 +834,7 @@ export const DAILY_EVOLUTIONS_SECTION: ManualSection = {
     {
       name: "Bloqueada",
       description:
-        "Pasó la ventana de edición. Solo se le pueden agregar notas aclaratorias.",
+        "Pasó la ventana de edición. Solo se le pueden agregar notas aclaratorias. Si el huésped tiene una epicrisis activa, todas sus evoluciones quedan bloqueadas y tampoco se pueden agregar notas.",
     },
     {
       name: "Anulada",
@@ -839,7 +844,7 @@ export const DAILY_EVOLUTIONS_SECTION: ManualSection = {
   rules: [
     "Las evoluciones no se borran: se anulan con un motivo.",
     "La ventana de edición se fija en Configuración y cada evolución toma la vigente al registrarse. Si la ventana cambia después, las evoluciones ya registradas conservan su límite.",
-    "A un huésped anulado no se le pueden registrar evoluciones.",
+    "A un huésped anulado o con una epicrisis activa no se le pueden registrar evoluciones.",
     "Cada registro, corrección, anulación y nota queda en el registro de actividad.",
   ],
   decisions: [

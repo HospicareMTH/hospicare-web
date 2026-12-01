@@ -218,6 +218,13 @@
       "when": 1795649261924,
       "tag": "0030_epicrises_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796087759132,
+      "tag": "0031_epicrises_interview_lock",
+      "breakpoints": true
     }
   ]
 }

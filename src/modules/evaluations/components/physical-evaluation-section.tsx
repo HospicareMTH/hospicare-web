@@ -21,12 +21,13 @@ export async function PhysicalEvaluationSection({
 }) {
   const { access } = await getCurrentUser();
   const evaluation = await findPhysicalEvaluationOfGuest(guest.id);
+  const canChange = !guest.isAnnulled && !guest.isClosed;
   const canCreate =
-    !guest.isAnnulled &&
+    canChange &&
     !evaluation &&
     hasPermission(access, "guests.physical_evaluations.create");
   const canUpdate =
-    !guest.isAnnulled &&
+    canChange &&
     evaluation !== null &&
     hasPermission(access, "guests.physical_evaluations.update");
 
