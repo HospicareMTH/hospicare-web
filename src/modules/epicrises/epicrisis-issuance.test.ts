@@ -188,7 +188,7 @@ describe("epicrisis: emisión", () => {
 
     const form = await startForm(guestId);
 
-    expect(form.prefill).toMatchObject({
+    expect(form.initialEpicrisis).toMatchObject({
       reason: "",
       careStartDate: HOSPITALIZATION_DATE,
       careEndDate: TODAY,
@@ -215,7 +215,7 @@ describe("epicrisis: emisión", () => {
 
     const form = await startForm(guestId);
 
-    expect(form.prefill).toMatchObject({
+    expect(form.initialEpicrisis).toMatchObject({
       oncologicalDisease: "",
       metastasis: "",
       nonOncologicalDisease: "",

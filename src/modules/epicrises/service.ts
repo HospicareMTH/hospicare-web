@@ -1,4 +1,9 @@
-import { findSigner, findUserNames, type UserAccess } from "@/modules/access";
+import {
+  findSigner,
+  findUserNames,
+  hasPermission,
+  type UserAccess,
+} from "@/modules/access";
 import {
   findInterviewClinicalCondition,
   type InterviewClinicalCondition,
@@ -35,7 +40,12 @@ import {
 } from "@/platform/dates";
 import { toDniSearchTerm } from "@/platform/dni";
 import { type ListPage, resolvePageWindow } from "@/platform/list-query";
-import type { FailedActionResult } from "@/platform/operation-result";
+import {
+  type ActionResult,
+  type FailedActionResult,
+  reject,
+  SUCCESS,
+} from "@/platform/operation-result";
 
 import {
   countEpicrisisRecords,
@@ -43,12 +53,17 @@ import {
   type EpicrisisSearch,
   findActiveEpicrisisOfGuest,
   findEpicrisisRecord,
+  findSedationOptions,
   findSedationSelections,
   insertEpicrisisRecord,
   insertSedationSelections,
   listEpicrisisRecords,
+  lockEpicrisisRecord,
+  removeSedationSelections,
+  type SedationOptions,
   type SedationSelections,
   type SelectedOption,
+  updateEpicrisisRecord,
 } from "./repository";
 import {
   EPICRISIS_DEPENDENT_FIELD_MESSAGES,
@@ -69,7 +84,9 @@ export type EpicrisisListItem = {
   careEndDate: string;
   healthInsuranceLabel: string | null;
   issuerName: string;
+  createdByUserId: string | null;
   issuedAt: Date;
+  editableUntil: Date;
   status: EpicrisisStatus;
 };
 
@@ -96,7 +113,9 @@ export async function searchEpicrises(
       careEndDate: record.careEndDate,
       healthInsuranceLabel: record.healthInsuranceLabel,
       issuerName: record.issuerName,
+      createdByUserId: record.createdByUserId,
       issuedAt: record.createdAt,
+      editableUntil: record.editableUntil,
       status: record.status,
     })),
     totalCount,
@@ -104,6 +123,68 @@ export async function searchEpicrises(
     pageCount: window.pageCount,
     pageSize: query.pageSize,
   };
+}
+
+export const EPICRISIS_REJECTION_MESSAGES = {
+  notFound:
+    "No encontramos esta epicrisis. Volvé a Epicrisis y buscala de nuevo.",
+  annulled: "Esta epicrisis está anulada y ya no se puede modificar.",
+  outOfWindow: "Ya pasó el plazo para modificar esta epicrisis: quedó firme.",
+  notIssuer:
+    "Solo quien emitió esta epicrisis puede modificarla, porque se imprime con su firma.",
+  changedMeanwhile:
+    "Esta epicrisis cambió mientras la editabas, así que tus cambios no se guardaron. Actualizá la pantalla para ver la versión actual.",
+} as const;
+
+export type EpicrisisEditBlock = "annulled" | "outOfWindow" | "notIssuer";
+
+type EpicrisisEditState = {
+  isAnnulled: boolean;
+  editableUntil: Date;
+  createdByUserId: string | null;
+};
+
+// RF-EPI-08 y RN-07: activa, antes del límite y solo quien la emitió, porque se imprime con su firma.
+function findEditBlock(
+  epicrisis: EpicrisisEditState,
+  editorUserId: string,
+  now: Date,
+): EpicrisisEditBlock | null {
+  if (epicrisis.isAnnulled) {
+    return "annulled";
+  }
+  if (now.getTime() >= epicrisis.editableUntil.getTime()) {
+    return "outOfWindow";
+  }
+  if (epicrisis.createdByUserId !== editorUserId) {
+    return "notIssuer";
+  }
+  return null;
+}
+
+type EpicrisisEditCandidate = {
+  status: EpicrisisStatus;
+  editableUntil: Date;
+  createdByUserId: string | null;
+};
+
+// Por qué esta persona no puede editar la epicrisis, o null si puede.
+export function findEpicrisisEditBlock(
+  access: UserAccess,
+  epicrisis: EpicrisisEditCandidate,
+): EpicrisisEditBlock | "missingPermission" | null {
+  if (!hasPermission(access, "epicrises.records.update")) {
+    return "missingPermission";
+  }
+  return findEditBlock(
+    { ...epicrisis, isAnnulled: epicrisis.status === "annulled" },
+    access.userId,
+    new Date(),
+  );
+}
+
+function toVersion(updatedAt: Date): string {
+  return updatedAt.toISOString();
 }
 
 type RecordEvent = { occurredAt: Date; actorName: string | null };
@@ -197,17 +278,24 @@ export type EpicrisisGuestIdentity = {
   fullName: string;
   dni: string;
   birthDate: string;
-  clinicalRecordNumber: number;
 };
 
-export type EpicrisisIssuanceForm = {
+export type EpicrisisFormData = {
   guest: EpicrisisGuestIdentity;
-  prefill: EpicrisisInput;
+  initialEpicrisis: EpicrisisInput;
   catalogs: EpicrisisCatalogFields;
   sedationReasonOtherOptionId: string | null;
+  today: string;
+};
+
+export type EpicrisisIssuanceForm = EpicrisisFormData & {
   editWindow: EditWindow;
   editWindowLabel: string;
-  today: string;
+};
+
+export type EpicrisisEditForm = EpicrisisFormData & {
+  epicrisisId: string;
+  version: string;
 };
 
 export type EpicrisisIssuanceStart =
@@ -221,7 +309,6 @@ function toIdentity(guest: GuestToClose): EpicrisisGuestIdentity {
     fullName: `${guest.firstName} ${guest.lastName}`,
     dni: guest.dni,
     birthDate: guest.birthDate,
-    clinicalRecordNumber: guest.clinicalRecordNumber,
   };
 }
 
@@ -319,7 +406,7 @@ export async function startEpicrisisIssuance(
     ? [guest.healthInsuranceOptionId]
     : [];
   const [
-    prefill,
+    initialEpicrisis,
     healthInsurance,
     sedationMedication,
     sedationReason,
@@ -337,7 +424,7 @@ export async function startEpicrisisIssuance(
     status: "form",
     form: {
       guest: toIdentity(guest),
-      prefill,
+      initialEpicrisis,
       catalogs: { healthInsurance, sedationMedication, sedationReason },
       sedationReasonOtherOptionId,
       editWindow,
@@ -381,15 +468,16 @@ async function listSelectedOptions(
   });
 }
 
-const CATALOG_FIELDS: {
-  field: Extract<
-    EpicrisisField,
-    | "healthInsuranceOptionId"
-    | "sedationMedicationOptionIds"
-    | "sedationReasonOptionIds"
-  >;
-  catalog: CatalogKey;
-}[] = [
+type CatalogFieldName = Extract<
+  EpicrisisField,
+  | "healthInsuranceOptionId"
+  | "sedationMedicationOptionIds"
+  | "sedationReasonOptionIds"
+>;
+
+type SavedSelections = Record<CatalogFieldName, readonly string[]>;
+
+const CATALOG_FIELDS: { field: CatalogFieldName; catalog: CatalogKey }[] = [
   { field: "healthInsuranceOptionId", catalog: "health_insurance" },
   {
     field: "sedationMedicationOptionIds",
@@ -400,7 +488,7 @@ const CATALOG_FIELDS: {
 
 function selectedIdsOf(
   details: EpicrisisDetails,
-  field: (typeof CATALOG_FIELDS)[number]["field"],
+  field: CatalogFieldName,
 ): string[] {
   const value = details[field];
   if (value === null) {
@@ -409,23 +497,21 @@ function selectedIdsOf(
   return typeof value === "string" ? [value] : value;
 }
 
-async function findIssuanceErrors(
+// RF-CAT-07: una opción inactiva solo se acepta si ya estaba guardada.
+async function findSelectionErrors(
   transaction: DatabaseTransaction,
   details: EpicrisisDetails,
-  guest: GuestToClose,
+  savedSelections: SavedSelections,
   sedationReasonOtherOptionId: string | null,
 ): Promise<FieldErrors> {
   const fieldErrors: FieldErrors = {};
-  const savedHealthInsurance = guest.healthInsuranceOptionId
-    ? [guest.healthInsuranceOptionId]
-    : [];
   // Una transacción usa una sola conexión: las consultas van una detrás de otra.
   for (const { field, catalog } of CATALOG_FIELDS) {
     const result = await validateCatalogSelection(
       transaction,
       catalog,
       selectedIdsOf(details, field),
-      field === "healthInsuranceOptionId" ? savedHealthInsurance : [],
+      savedSelections[field],
     );
     if (result.status === "rejected") {
       fieldErrors[field] = [result.message];
@@ -452,6 +538,38 @@ function isOtherReasonSelected(
   );
 }
 
+// RN-12 y RN-13: el detalle se pide solo con el motivo de sistema "Otro".
+function normalizeOtherReasonDetail(
+  details: EpicrisisDetails,
+  sedationReasonOtherOptionId: string | null,
+): EpicrisisDetails {
+  return {
+    ...details,
+    sedationReasonOtherDetail: isOtherReasonSelected(
+      details,
+      sedationReasonOtherOptionId,
+    )
+      ? details.sedationReasonOtherDetail
+      : null,
+  };
+}
+
+// Una transacción usa una sola conexión: las etiquetas se buscan antes de abrirla.
+function listSelectedCatalogOptions(
+  healthInsuranceOptionId: string | null,
+  medicationOptionIds: readonly string[],
+  reasonOptionIds: readonly string[],
+): Promise<[SelectedOption[], SelectedOption[], SelectedOption[]]> {
+  return Promise.all([
+    listSelectedOptions(
+      "health_insurance",
+      healthInsuranceOptionId ? [healthInsuranceOptionId] : [],
+    ),
+    listSelectedOptions("epicrisis_sedation_medication", medicationOptionIds),
+    listSelectedOptions("epicrisis_sedation_reason", reasonOptionIds),
+  ]);
+}
+
 export async function issueEpicrisis(
   actor: { userId: string; name: string },
   guestId: string,
@@ -463,29 +581,18 @@ export async function issueEpicrisis(
       getEpicrisisEditWindow(),
       findSedationReasonOtherOptionId(),
     ]);
-  // RN-12 y RN-13: el detalle se pide solo con el motivo de sistema "Otro".
-  const normalizedDetails: EpicrisisDetails = {
-    ...details,
-    sedationReasonOtherDetail: isOtherReasonSelected(
-      details,
-      sedationReasonOtherOptionId,
-    )
-      ? details.sedationReasonOtherDetail
-      : null,
-  };
+  const normalizedDetails = normalizeOtherReasonDetail(
+    details,
+    sedationReasonOtherOptionId,
+  );
   const { sedationMedicationOptionIds, sedationReasonOptionIds, ...columns } =
     normalizedDetails;
-  const [healthInsurance, medications, reasons] = await Promise.all([
-    listSelectedOptions(
-      "health_insurance",
-      selectedIdsOf(normalizedDetails, "healthInsuranceOptionId"),
-    ),
-    listSelectedOptions(
-      "epicrisis_sedation_medication",
+  const [healthInsurance, medications, reasons] =
+    await listSelectedCatalogOptions(
+      columns.healthInsuranceOptionId,
       sedationMedicationOptionIds,
-    ),
-    listSelectedOptions("epicrisis_sedation_reason", sedationReasonOptionIds),
-  ]);
+      sedationReasonOptionIds,
+    );
 
   return runInTransactionAs(actor.userId, async (transaction) => {
     const guest = await lockGuestToClose(transaction, guestId);
@@ -499,10 +606,16 @@ export async function issueEpicrisis(
         wasIssued: false,
       };
     }
-    const fieldErrors = await findIssuanceErrors(
+    const fieldErrors = await findSelectionErrors(
       transaction,
       normalizedDetails,
-      guest,
+      {
+        healthInsuranceOptionId: guest.healthInsuranceOptionId
+          ? [guest.healthInsuranceOptionId]
+          : [],
+        sedationMedicationOptionIds: [],
+        sedationReasonOptionIds: [],
+      },
       sedationReasonOtherOptionId,
     );
     if (Object.keys(fieldErrors).length > 0) {
@@ -535,5 +648,250 @@ export async function issueEpicrisis(
     });
     await saveGuestClosure(transaction, guest.id, epicrisisId);
     return { status: "success", epicrisisId, wasIssued: true };
+  });
+}
+
+export type EpicrisisEditStart =
+  | { status: "form"; form: EpicrisisEditForm }
+  | { status: "locked"; epicrisisId: string; message: string };
+
+function optionIdsOf(options: readonly SelectedOption[]): string[] {
+  return options.map(({ optionId }) => optionId);
+}
+
+function toEpicrisisInput(
+  record: EpicrisisRecord,
+  sedation: SedationOptions,
+): EpicrisisInput {
+  return {
+    reason: record.reason,
+    deathPlace: record.deathPlace ?? "",
+    deathPlaceDetail: record.deathPlaceDetail ?? "",
+    careStartDate: record.careStartDate,
+    careEndDate: record.careEndDate,
+    healthInsuranceOptionId: record.healthInsuranceOptionId ?? "",
+    oncologicalDisease: record.oncologicalDisease ?? "",
+    metastasis: record.metastasis ?? "",
+    nonOncologicalDisease: record.nonOncologicalDisease ?? "",
+    diagnosisAwareness: record.diagnosisAwareness,
+    hasLostFollowUp: record.hasLostFollowUp,
+    hasConsultation: record.hasConsultation,
+    specialist: record.specialist ?? "",
+    hasMultifamilyMeetings: record.hasMultifamilyMeetings,
+    hasFamilyMeeting: record.hasFamilyMeeting,
+    coordinator: record.coordinator ?? "",
+    hasSpiritualAssistance: record.hasSpiritualAssistance,
+    spiritualAssistant: record.spiritualAssistant ?? "",
+    hasPsychologicalAssistance: record.hasPsychologicalAssistance,
+    psychologicalAssistant: record.psychologicalAssistant ?? "",
+    hasOpioidTreatment: record.hasOpioidTreatment,
+    opioidType: record.opioidType ?? "",
+    opioidDemo: record.opioidDemo ?? "",
+    opioidRoute: record.opioidRoute ?? "",
+    hasMedicalEmergency: record.hasMedicalEmergency,
+    hasHomeNursing: record.hasHomeNursing,
+    hasFamilyCare: record.hasFamilyCare,
+    hasPermanentNursing: record.hasPermanentNursing,
+    permanentNursingTime: record.permanentNursingTime ?? "",
+    hasOxygen: record.hasOxygen,
+    hasSecretionAspiration: record.hasSecretionAspiration,
+    hasOrthopedicBed: record.hasOrthopedicBed,
+    hasAirMattress: record.hasAirMattress,
+    hydrationRoute: record.hydrationRoute,
+    hasSedation: record.hasSedation,
+    sedationMedicationOptionIds: optionIdsOf(sedation.medications),
+    sedationReasonOptionIds: optionIdsOf(sedation.reasons),
+    sedationReasonOtherDetail: record.sedationReasonOtherDetail ?? "",
+    comment: record.comment ?? "",
+  };
+}
+
+export async function findEpicrisisToEdit(
+  access: UserAccess,
+  candidateId: string,
+): Promise<EpicrisisEditStart | null> {
+  const parsedId = epicrisisIdSchema.safeParse(candidateId);
+  if (!parsedId.success) {
+    return null;
+  }
+  const record = await findEpicrisisRecord(parsedId.data);
+  if (!record) {
+    return null;
+  }
+  const block = findEditBlock(
+    { ...record, isAnnulled: record.annulledAt !== null },
+    access.userId,
+    new Date(),
+  );
+  if (block) {
+    return {
+      status: "locked",
+      epicrisisId: record.id,
+      message: EPICRISIS_REJECTION_MESSAGES[block],
+    };
+  }
+  const sedation = await findSedationOptions(record.id);
+  const [
+    healthInsurance,
+    sedationMedication,
+    sedationReason,
+    sedationReasonOtherOptionId,
+  ] = await Promise.all([
+    loadCatalogField(
+      access,
+      "health_insurance",
+      record.healthInsuranceOptionId ? [record.healthInsuranceOptionId] : [],
+    ),
+    loadCatalogField(
+      access,
+      "epicrisis_sedation_medication",
+      optionIdsOf(sedation.medications),
+    ),
+    loadCatalogField(
+      access,
+      "epicrisis_sedation_reason",
+      optionIdsOf(sedation.reasons),
+    ),
+    findSedationReasonOtherOptionId(),
+  ]);
+  return {
+    status: "form",
+    form: {
+      epicrisisId: record.id,
+      version: toVersion(record.updatedAt),
+      // RF-EPI-04: la identidad es la copia guardada al emitir.
+      guest: {
+        id: record.guestId,
+        fullName: `${record.guestFirstName} ${record.guestLastName}`,
+        dni: record.guestDni,
+        birthDate: record.guestBirthDate,
+      },
+      initialEpicrisis: toEpicrisisInput(record, sedation),
+      catalogs: { healthInsurance, sedationMedication, sedationReason },
+      sedationReasonOtherOptionId,
+      today: getBusinessDate(new Date()),
+    },
+  };
+}
+
+// 14.3: una opción que sigue elegida conserva la etiqueta guardada; solo las nuevas toman la actual.
+function resolveHealthInsuranceLabel(
+  saved: {
+    healthInsuranceOptionId: string | null;
+    healthInsuranceLabel: string | null;
+  },
+  selectedOptionId: string | null,
+  currentOptions: readonly SelectedOption[],
+): string | null {
+  if (selectedOptionId === null) {
+    return null;
+  }
+  if (selectedOptionId === saved.healthInsuranceOptionId) {
+    return saved.healthInsuranceLabel;
+  }
+  return currentOptions[0]?.optionLabel ?? null;
+}
+
+function listAddedOptions(
+  selected: readonly SelectedOption[],
+  saved: readonly SelectedOption[],
+): SelectedOption[] {
+  const savedIds = new Set(optionIdsOf(saved));
+  return selected.filter(({ optionId }) => !savedIds.has(optionId));
+}
+
+function listRemovedOptionIds(
+  saved: readonly SelectedOption[],
+  selectedIds: readonly string[],
+): string[] {
+  return optionIdsOf(saved).filter(
+    (optionId) => !selectedIds.includes(optionId),
+  );
+}
+
+export async function updateEpicrisis(
+  actorUserId: string,
+  epicrisisId: string,
+  expectedVersion: string,
+  details: EpicrisisDetails,
+): Promise<ActionResult> {
+  const sedationReasonOtherOptionId = await findSedationReasonOtherOptionId();
+  const normalizedDetails = normalizeOtherReasonDetail(
+    details,
+    sedationReasonOtherOptionId,
+  );
+  const { sedationMedicationOptionIds, sedationReasonOptionIds, ...columns } =
+    normalizedDetails;
+  const [healthInsurance, medications, reasons] =
+    await listSelectedCatalogOptions(
+      columns.healthInsuranceOptionId,
+      sedationMedicationOptionIds,
+      sedationReasonOptionIds,
+    );
+
+  return runInTransactionAs(actorUserId, async (transaction) => {
+    const saved = await lockEpicrisisRecord(transaction, epicrisisId);
+    if (!saved) {
+      return reject(EPICRISIS_REJECTION_MESSAGES.notFound);
+    }
+    const now = new Date();
+    const block = findEditBlock(
+      { ...saved, isAnnulled: saved.annulledAt !== null },
+      actorUserId,
+      now,
+    );
+    if (block) {
+      return reject(EPICRISIS_REJECTION_MESSAGES[block]);
+    }
+    if (toVersion(saved.updatedAt) !== expectedVersion) {
+      return reject(EPICRISIS_REJECTION_MESSAGES.changedMeanwhile);
+    }
+    const savedSedation = await findSedationOptions(epicrisisId, transaction);
+    const fieldErrors = await findSelectionErrors(
+      transaction,
+      normalizedDetails,
+      {
+        healthInsuranceOptionId: saved.healthInsuranceOptionId
+          ? [saved.healthInsuranceOptionId]
+          : [],
+        sedationMedicationOptionIds: optionIdsOf(savedSedation.medications),
+        sedationReasonOptionIds: optionIdsOf(savedSedation.reasons),
+      },
+      sedationReasonOtherOptionId,
+    );
+    if (Object.keys(fieldErrors).length > 0) {
+      return { status: "invalid", fieldErrors };
+    }
+    // RF-EPI-04, RF-EPI-05 y RN-09: identidad y firma no cambian; edad y días se recalculan.
+    await updateEpicrisisRecord(transaction, epicrisisId, {
+      ...columns,
+      guestAge: computeAgeOn(saved.guestBirthDate, columns.careEndDate),
+      followUpDays: countDaysBetween(
+        columns.careStartDate,
+        columns.careEndDate,
+      ),
+      healthInsuranceLabel: resolveHealthInsuranceLabel(
+        saved,
+        columns.healthInsuranceOptionId,
+        healthInsurance,
+      ),
+      updatedByUserId: actorUserId,
+      updatedAt: now,
+    });
+    await removeSedationSelections(transaction, epicrisisId, {
+      medicationOptionIds: listRemovedOptionIds(
+        savedSedation.medications,
+        sedationMedicationOptionIds,
+      ),
+      reasonOptionIds: listRemovedOptionIds(
+        savedSedation.reasons,
+        sedationReasonOptionIds,
+      ),
+    });
+    await insertSedationSelections(transaction, epicrisisId, {
+      medications: listAddedOptions(medications, savedSedation.medications),
+      reasons: listAddedOptions(reasons, savedSedation.reasons),
+    });
+    return SUCCESS;
   });
 }

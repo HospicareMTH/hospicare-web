@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   getTableColumns,
+  inArray,
   isNull,
   type SQL,
   sql,
@@ -44,7 +45,9 @@ export type EpicrisisListRecord = {
   careEndDate: string;
   healthInsuranceLabel: string | null;
   issuerName: string;
+  createdByUserId: string | null;
   createdAt: Date;
+  editableUntil: Date;
   status: EpicrisisStatus;
 };
 
@@ -70,7 +73,9 @@ const LIST_COLUMNS = {
   careEndDate: epicrises.careEndDate,
   healthInsuranceLabel: epicrises.healthInsuranceLabel,
   issuerName: epicrises.issuerName,
+  createdByUserId: epicrises.createdByUserId,
   createdAt: epicrises.createdAt,
+  editableUntil: epicrises.editableUntil,
   status: STATUS_SQL,
 };
 
@@ -147,6 +152,18 @@ export async function findEpicrisisRecord(
   return record ?? null;
 }
 
+export async function lockEpicrisisRecord(
+  transaction: DatabaseTransaction,
+  epicrisisId: string,
+): Promise<typeof epicrises.$inferSelect | null> {
+  const [record] = await transaction
+    .select()
+    .from(epicrises)
+    .where(eq(epicrises.id, epicrisisId))
+    .for("update");
+  return record ?? null;
+}
+
 export type SedationSelections = {
   medicationLabels: string[];
   reasonLabels: string[];
@@ -208,6 +225,75 @@ export async function insertEpicrisisRecord(
 }
 
 export type SelectedOption = { optionId: string; optionLabel: string };
+
+export type SedationOptions = {
+  medications: SelectedOption[];
+  reasons: SelectedOption[];
+};
+
+type EpicrisisDatabase = DatabaseTransaction | ReturnType<typeof getDatabase>;
+
+export async function findSedationOptions(
+  epicrisisId: string,
+  database: EpicrisisDatabase = getDatabase(),
+): Promise<SedationOptions> {
+  const medications = await database
+    .select({
+      optionId: epicrisisSedationMedications.optionId,
+      optionLabel: epicrisisSedationMedications.optionLabel,
+    })
+    .from(epicrisisSedationMedications)
+    .where(eq(epicrisisSedationMedications.epicrisisId, epicrisisId));
+  const reasons = await database
+    .select({
+      optionId: epicrisisSedationReasons.optionId,
+      optionLabel: epicrisisSedationReasons.optionLabel,
+    })
+    .from(epicrisisSedationReasons)
+    .where(eq(epicrisisSedationReasons.epicrisisId, epicrisisId));
+  return { medications, reasons };
+}
+
+export async function updateEpicrisisRecord(
+  transaction: DatabaseTransaction,
+  epicrisisId: string,
+  changes: Partial<NewEpicrisisRecord>,
+): Promise<void> {
+  await transaction
+    .update(epicrises)
+    .set(changes)
+    .where(eq(epicrises.id, epicrisisId));
+}
+
+export async function removeSedationSelections(
+  transaction: DatabaseTransaction,
+  epicrisisId: string,
+  {
+    medicationOptionIds,
+    reasonOptionIds,
+  }: { medicationOptionIds: string[]; reasonOptionIds: string[] },
+): Promise<void> {
+  if (medicationOptionIds.length > 0) {
+    await transaction
+      .delete(epicrisisSedationMedications)
+      .where(
+        and(
+          eq(epicrisisSedationMedications.epicrisisId, epicrisisId),
+          inArray(epicrisisSedationMedications.optionId, medicationOptionIds),
+        ),
+      );
+  }
+  if (reasonOptionIds.length > 0) {
+    await transaction
+      .delete(epicrisisSedationReasons)
+      .where(
+        and(
+          eq(epicrisisSedationReasons.epicrisisId, epicrisisId),
+          inArray(epicrisisSedationReasons.optionId, reasonOptionIds),
+        ),
+      );
+  }
+}
 
 export async function insertSedationSelections(
   transaction: DatabaseTransaction,

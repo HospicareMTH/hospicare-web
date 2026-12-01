@@ -1,6 +1,10 @@
 "use client";
 
-import { FileValidationIcon, ViewIcon } from "@hugeicons/core-free-icons";
+import {
+  FileValidationIcon,
+  PencilEdit02Icon,
+  ViewIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +27,7 @@ import { formatDni } from "@/platform/dni";
 import type { ListPage } from "@/platform/list-query";
 
 import {
+  buildEditEpicrisisPath,
   buildEpicrisisPath,
   DEFAULT_EPICRISIS_SORT,
   EPICRISES_TABLE_KEY,
@@ -132,12 +137,14 @@ export function EpicrisesTable({
   hiddenColumns,
   saveHiddenColumnsAction,
   canIssue,
+  editableEpicrisisIds,
 }: {
   page: ListPage<EpicrisisListItem>;
   query: EpicrisisListQuery;
   hiddenColumns: string[];
   saveHiddenColumnsAction: SaveHiddenColumnsAction;
   canIssue: boolean;
+  editableEpicrisisIds: readonly string[];
 }) {
   const router = useRouter();
 
@@ -146,7 +153,7 @@ export function EpicrisesTable({
   }
 
   function getEpicrisisActions(epicrisis: EpicrisisListItem): RowAction[] {
-    return [
+    const actions: RowAction[] = [
       {
         label: "Ver epicrisis",
         icon: ViewIcon,
@@ -154,6 +161,15 @@ export function EpicrisesTable({
         open: () => openEpicrisis(epicrisis),
       },
     ];
+    if (editableEpicrisisIds.includes(epicrisis.id)) {
+      actions.push({
+        label: "Editar",
+        icon: PencilEdit02Icon,
+        isDestructive: false,
+        open: () => router.push(buildEditEpicrisisPath(epicrisis.id)),
+      });
+    }
+    return actions;
   }
 
   return (

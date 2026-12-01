@@ -3,7 +3,7 @@
 import { FileValidationIcon } from "@hugeicons/core-free-icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
@@ -17,6 +17,7 @@ import {
   YesNoField,
 } from "@/components/shared/form-fields";
 import { DIALOG_BUTTON_CLASS_NAME } from "@/components/shared/form-styles";
+import { runAction } from "@/components/shared/run-action";
 import { SectionTabPanel, SectionTabs } from "@/components/shared/section-tabs";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
@@ -24,7 +25,7 @@ import { CatalogOptionField } from "@/modules/catalogs/components";
 import { computeAgeOn, formatIsoDate } from "@/platform/dates";
 import { formatDni } from "@/platform/dni";
 
-import { issueEpicrisisAction } from "../actions";
+import { issueEpicrisisAction, updateEpicrisisAction } from "../actions";
 import {
   ADMINISTRATION_ROUTE_LABELS,
   buildEpicrisisPath,
@@ -35,7 +36,11 @@ import {
   type EpicrisisField,
   type EpicrisisInput,
 } from "../schemas";
-import type { EpicrisisIssuanceForm, IssueEpicrisisResult } from "../service";
+import type {
+  EpicrisisEditForm,
+  EpicrisisIssuanceForm,
+  IssueEpicrisisResult,
+} from "../service";
 import {
   ADMINISTRATION_ROUTES,
   DEATH_PLACES,
@@ -162,21 +167,31 @@ function describeIssued(
     : "Este huésped ya tenía una epicrisis activa: te mostramos esa.";
 }
 
-// Next conserva el estado de la pantalla al salir (Activity): volver a entrar arranca de cero.
-export function EpicrisisForm({ form }: { form: EpicrisisIssuanceForm }) {
+type EpicrisisFormMode =
+  | { kind: "issue"; form: EpicrisisIssuanceForm }
+  | { kind: "edit"; form: EpicrisisEditForm };
+
+// Next conserva el estado de la pantalla al salir (Activity): volver a entrar o editar otra versión arranca de cero.
+export function EpicrisisForm({ mode }: { mode: EpicrisisFormMode }) {
   const { bfcacheId } = useRouter();
+  const contentKey =
+    mode.kind === "edit" ? mode.form.version : mode.form.guest.id;
   return (
-    <EpicrisisFormContent key={`${bfcacheId}-${form.guest.id}`} form={form} />
+    <EpicrisisFormContent key={`${bfcacheId}-${contentKey}`} mode={mode} />
   );
 }
 
-function EpicrisisFormContent({ form }: { form: EpicrisisIssuanceForm }) {
+function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
   const router = useRouter();
-  const [epicrisis, setEpicrisis] = useState<EpicrisisInput>(form.prefill);
+  const { form } = mode;
+  const [epicrisis, setEpicrisis] = useState<EpicrisisInput>(
+    form.initialEpicrisis,
+  );
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [activeSectionId, setActiveSectionId] =
     useState<EpicrisisFormSectionId>("closure");
   const [isConfirming, setIsConfirming] = useState(false);
+  const [isSaving, startSaving] = useTransition();
   const { guest, catalogs } = form;
   const isOtherReasonSelected =
     form.sedationReasonOtherOptionId !== null &&
@@ -268,13 +283,32 @@ function EpicrisisFormContent({ form }: { form: EpicrisisIssuanceForm }) {
     return result;
   }
 
-  function confirm(event: FormEvent<HTMLFormElement>) {
+  function saveChanges(edit: EpicrisisEditForm) {
+    startSaving(async () => {
+      const result = await runAction(
+        () => updateEpicrisisAction(edit.epicrisisId, edit.version, epicrisis),
+        "Guardaste los cambios de la epicrisis.",
+      );
+      if (result?.status === "invalid") {
+        showErrors(result.fieldErrors);
+      }
+      if (result?.status === "success") {
+        router.push(buildEpicrisisPath(edit.epicrisisId));
+      }
+    });
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode.kind === "edit") {
+      saveChanges(mode.form);
+      return;
+    }
     setIsConfirming(true);
   }
 
   return (
-    <form onSubmit={confirm} noValidate className="flex flex-col gap-8">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-8">
       <section aria-labelledby="epicrisis-guest-title">
         <h2 id="epicrisis-guest-title" className="sr-only">
           Huésped
@@ -524,18 +558,34 @@ function EpicrisisFormContent({ form }: { form: EpicrisisIssuanceForm }) {
 
       <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
         <Button asChild variant="outline" className={DIALOG_BUTTON_CLASS_NAME}>
-          <Link href={EPICRISES_PATH}>Cancelar</Link>
+          <Link
+            href={
+              mode.kind === "edit"
+                ? buildEpicrisisPath(mode.form.epicrisisId)
+                : EPICRISES_PATH
+            }
+          >
+            Cancelar
+          </Link>
         </Button>
-        <Button type="submit" className={DIALOG_BUTTON_CLASS_NAME}>
-          Emitir epicrisis
+        <Button
+          type="submit"
+          disabled={isSaving}
+          className={DIALOG_BUTTON_CLASS_NAME}
+        >
+          {mode.kind === "issue"
+            ? "Emitir epicrisis"
+            : isSaving
+              ? "Guardando…"
+              : "Guardar cambios"}
         </Button>
       </div>
 
-      {isConfirming && (
+      {mode.kind === "issue" && isConfirming && (
         <ConfirmActionDialog
           icon={FileValidationIcon}
           title={`¿Emitir la epicrisis de ${guest.fullName}?`}
-          description={`El registro del huésped queda cerrado: no se van a poder cambiar sus datos, su admisión, sus evaluaciones ni sus evoluciones. ${describeEditWindowConsequence(form)}`}
+          description={`El registro del huésped queda cerrado: no se van a poder cambiar sus datos, su admisión, sus evaluaciones ni sus evoluciones. ${describeEditWindowConsequence(mode.form)}`}
           confirmLabel="Emitir epicrisis"
           pendingLabel="Emitiendo…"
           successMessage={describeIssued}

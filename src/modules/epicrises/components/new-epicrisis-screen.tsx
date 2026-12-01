@@ -63,7 +63,7 @@ async function NewEpicrisisContent({
       destination={EPICRISES_DESTINATION}
       title={`${SCREEN_TITLE}: ${start.form.guest.fullName}`}
     >
-      <EpicrisisForm form={start.form} />
+      <EpicrisisForm mode={{ kind: "issue", form: start.form }} />
     </SectionSheet>
   );
 }

@@ -1,4 +1,4 @@
-import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,8 +16,16 @@ import { hasPermission, requirePermission } from "@/modules/access";
 import { buildGuestPath } from "@/modules/guests";
 import { formatDateTime } from "@/platform/dates";
 
-import { EPICRISES_PATH, EPICRISIS_STATUS_LABELS } from "../schemas";
-import { type EpicrisisView, findEpicrisis } from "../service";
+import {
+  buildEditEpicrisisPath,
+  EPICRISES_PATH,
+  EPICRISIS_STATUS_LABELS,
+} from "../schemas";
+import {
+  type EpicrisisView,
+  findEpicrisis,
+  findEpicrisisEditBlock,
+} from "../service";
 import { EpicrisisDetail } from "./epicrisis-detail";
 
 const EPICRISIS_TITLE = "Epicrisis";
@@ -47,7 +55,13 @@ function describeEditWindow(epicrisis: EpicrisisView): string | null {
   return null;
 }
 
-function EpicrisisStatus({ epicrisis }: { epicrisis: EpicrisisView }) {
+function EpicrisisStatus({
+  epicrisis,
+  isIssuerOnly,
+}: {
+  epicrisis: EpicrisisView;
+  isIssuerOnly: boolean;
+}) {
   const editWindow = describeEditWindow(epicrisis);
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -57,6 +71,11 @@ function EpicrisisStatus({ epicrisis }: { epicrisis: EpicrisisView }) {
         {EPICRISIS_STATUS_LABELS[epicrisis.status]}
       </Badge>
       {editWindow && <p className="text-base">{editWindow}</p>}
+      {isIssuerOnly && (
+        <p className="text-base text-muted-foreground">
+          Solo quien la emitió puede modificarla.
+        </p>
+      )}
     </div>
   );
 }
@@ -73,11 +92,12 @@ async function EpicrisisContent({
     notFound();
   }
   const canViewGuest = hasPermission(access, "guests.records.view");
+  const editBlock = findEpicrisisEditBlock(access, epicrisis);
   const guestFullName = `${epicrisis.guestFirstName} ${epicrisis.guestLastName}`;
 
   return (
     <SectionSheet destination={EPICRISES_DESTINATION} title={guestFullName}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <RecordHistory epicrisis={epicrisis} />
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
           <Button
@@ -94,6 +114,18 @@ async function EpicrisisContent({
               className={DIALOG_BUTTON_CLASS_NAME}
             >
               <Link href={buildGuestPath(epicrisis.guestId)}>Ver huésped</Link>
+            </Button>
+          )}
+          {editBlock === null && (
+            <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
+              <Link href={buildEditEpicrisisPath(epicrisis.id)}>
+                <HugeiconsIcon
+                  icon={PencilEdit02Icon}
+                  data-icon="inline-start"
+                  aria-hidden="true"
+                />
+                Editar
+              </Link>
             </Button>
           )}
         </div>
@@ -113,7 +145,10 @@ async function EpicrisisContent({
           </AlertDescription>
         </Alert>
       ) : (
-        <EpicrisisStatus epicrisis={epicrisis} />
+        <EpicrisisStatus
+          epicrisis={epicrisis}
+          isIssuerOnly={editBlock === "notIssuer"}
+        />
       )}
       <EpicrisisDetail epicrisis={epicrisis} />
     </SectionSheet>

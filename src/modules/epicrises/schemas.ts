@@ -36,6 +36,10 @@ export function buildEpicrisisPath(epicrisisId: string): string {
   return `${EPICRISES_PATH}/${epicrisisId}`;
 }
 
+export function buildEditEpicrisisPath(epicrisisId: string): string {
+  return `${buildEpicrisisPath(epicrisisId)}/editar`;
+}
+
 export const NEW_EPICRISIS_PATH = `${EPICRISES_PATH}/nueva`;
 
 export const GUEST_PARAMETER = "huesped";

@@ -1,3 +1,4 @@
+export { EditEpicrisisScreen } from "./components/edit-epicrisis-screen";
 export { EpicrisesScreen } from "./components/epicrises-screen";
 export { EpicrisisNotFound } from "./components/epicrisis-not-found";
 export { EpicrisisScreen } from "./components/epicrisis-screen";
