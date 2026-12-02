@@ -217,7 +217,49 @@ export const attachmentUploadRequestSchema = z
     }
   });
 
-export const attachmentTargetIdSchema = z.uuid();
+export const ATTACHMENT_TARGET_KINDS = [
+  "admissionInterview",
+  "physicalEvaluation",
+] as const;
+
+export type AttachmentTargetKind = (typeof ATTACHMENT_TARGET_KINDS)[number];
+
+export type AttachmentTarget = { kind: AttachmentTargetKind; id: string };
+
+export const attachmentTargetSchema = z.object({
+  kind: z.enum(ATTACHMENT_TARGET_KINDS),
+  id: z.uuid(),
+});
+
+export const attachmentIdSchema = z.uuid();
+
+export type AttachmentTargetColumns = {
+  admissionInterviewId: string | null;
+  physicalEvaluationId: string | null;
+};
+
+export function toTargetColumns(
+  target: AttachmentTarget,
+): AttachmentTargetColumns {
+  return {
+    admissionInterviewId:
+      target.kind === "admissionInterview" ? target.id : null,
+    physicalEvaluationId:
+      target.kind === "physicalEvaluation" ? target.id : null,
+  };
+}
+
+export function toAttachmentTarget(
+  columns: AttachmentTargetColumns,
+): AttachmentTarget | null {
+  if (columns.admissionInterviewId) {
+    return { kind: "admissionInterview", id: columns.admissionInterviewId };
+  }
+  if (columns.physicalEvaluationId) {
+    return { kind: "physicalEvaluation", id: columns.physicalEvaluationId };
+  }
+  return null;
+}
 
 const ATTACHMENTS_PATH = "/adjuntos";
 

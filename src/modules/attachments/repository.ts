@@ -5,19 +5,23 @@ import {
   getDatabase,
 } from "@/platform/database/client";
 
-import type { AttachmentFile } from "./schemas";
+import {
+  type AttachmentFile,
+  type AttachmentTarget,
+  type AttachmentTargetColumns,
+} from "./schemas";
 import { attachments, attachmentUploads } from "./tables";
 
 export type AttachmentUploadRecord = typeof attachmentUploads.$inferSelect;
 
 export type AttachmentRecord = typeof attachments.$inferSelect;
 
-export type NewAttachmentUpload = AttachmentFile & {
-  objectKey: string;
-  admissionInterviewId: string;
-  requestedByUserId: string;
-  expiresAt: Date;
-};
+export type NewAttachmentUpload = AttachmentFile &
+  AttachmentTargetColumns & {
+    objectKey: string;
+    requestedByUserId: string;
+    expiresAt: Date;
+  };
 
 export async function insertAttachmentUploads(
   transaction: DatabaseTransaction,
@@ -106,17 +110,16 @@ export async function markAttachmentRemoved(
     .where(eq(attachments.id, attachmentId));
 }
 
-export function listInterviewAttachmentRecords(
-  admissionInterviewId: string,
+export function listAttachmentRecordsOfTarget(
+  target: AttachmentTarget,
 ): Promise<AttachmentRecord[]> {
+  const targetColumn =
+    target.kind === "admissionInterview"
+      ? attachments.admissionInterviewId
+      : attachments.physicalEvaluationId;
   return getDatabase()
     .select()
     .from(attachments)
-    .where(
-      and(
-        eq(attachments.admissionInterviewId, admissionInterviewId),
-        isNull(attachments.removedAt),
-      ),
-    )
+    .where(and(eq(targetColumn, target.id), isNull(attachments.removedAt)))
     .orderBy(desc(attachments.uploadedAt), desc(attachments.id));
 }

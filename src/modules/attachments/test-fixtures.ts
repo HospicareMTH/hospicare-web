@@ -92,7 +92,10 @@ export async function annulFictitiousInterview(
   );
 }
 
-export async function insertFictitiousPhysicalEvaluationId(): Promise<string> {
+export async function insertFictitiousGuestWithPhysicalEvaluation(): Promise<{
+  guestId: string;
+  evaluationId: string;
+}> {
   const guestId = await executeForId(
     sql`insert into guests (
           clinical_record_number, hospitalization_date, first_name, last_name,
@@ -104,7 +107,7 @@ export async function insertFictitiousPhysicalEvaluationId(): Promise<string> {
         returning id`,
     "el huésped",
   );
-  return executeForId(
+  const evaluationId = await executeForId(
     sql`insert into physical_admission_evaluations (
           guest_id, evaluation_date, pain_score, tiredness_score, nausea_score,
           depression_score, anxiety_score, drowsiness_score, appetite_score,
@@ -116,6 +119,20 @@ export async function insertFictitiousPhysicalEvaluationId(): Promise<string> {
         )
         returning id`,
     "la evaluación física",
+  );
+  return { guestId, evaluationId };
+}
+
+export async function insertFictitiousPhysicalEvaluationId(): Promise<string> {
+  const { evaluationId } = await insertFictitiousGuestWithPhysicalEvaluation();
+  return evaluationId;
+}
+
+export async function annulFictitiousGuest(guestId: string): Promise<void> {
+  await getDatabase().execute(
+    sql`update guests
+        set annulled_at = now(), annulment_reason = 'Cargado por error en una prueba'
+        where id = ${guestId}`,
   );
 }
 

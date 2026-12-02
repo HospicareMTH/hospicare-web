@@ -9,14 +9,14 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  completeInterviewAttachmentUploadAction,
-  requestInterviewAttachmentUploadsAction,
+  completeAttachmentUploadAction,
+  requestAttachmentUploadsAction,
 } from "../actions";
 import { UploadAttachmentsButton } from "./upload-attachments-button";
 
 vi.mock("../actions", () => ({
-  requestInterviewAttachmentUploadsAction: vi.fn(),
-  completeInterviewAttachmentUploadAction: vi.fn(),
+  requestAttachmentUploadsAction: vi.fn(),
+  completeAttachmentUploadAction: vi.fn(),
 }));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -30,7 +30,11 @@ function buildFile(name: string, type: string, content = "contenido ficticio") {
 }
 
 function openDialogAndChoose(files: File[]) {
-  render(<UploadAttachmentsButton interviewId={INTERVIEW_ID} />);
+  render(
+    <UploadAttachmentsButton
+      target={{ kind: "admissionInterview", id: INTERVIEW_ID }}
+    />,
+  );
   fireEvent.click(screen.getByRole("button", { name: "Subir adjuntos" }));
   const dialog = screen.getByRole("dialog", { name: "Subir adjuntos" });
   fireEvent.change(within(dialog).getByLabelText("Archivos"), {
@@ -40,7 +44,7 @@ function openDialogAndChoose(files: File[]) {
 }
 
 function prepareUploads(fileNames: string[]) {
-  vi.mocked(requestInterviewAttachmentUploadsAction).mockResolvedValue({
+  vi.mocked(requestAttachmentUploadsAction).mockResolvedValue({
     status: "success",
     uploads: fileNames.map((fileName, index) => ({
       uploadId: `00000000-0000-4000-8000-00000000010${index}`,
@@ -95,7 +99,7 @@ describe("UploadAttachmentsButton", () => {
 
   it("SA-04: sube cada archivo con su enlace y confirma el registro", async () => {
     prepareUploads(["estudio.pdf"]);
-    vi.mocked(completeInterviewAttachmentUploadAction).mockResolvedValue({
+    vi.mocked(completeAttachmentUploadAction).mockResolvedValue({
       status: "success",
     });
     const storageFetch = vi.fn().mockResolvedValue(new Response(null));
@@ -109,8 +113,8 @@ describe("UploadAttachmentsButton", () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Se subió 1 adjunto."),
     );
-    expect(requestInterviewAttachmentUploadsAction).toHaveBeenCalledWith(
-      INTERVIEW_ID,
+    expect(requestAttachmentUploadsAction).toHaveBeenCalledWith(
+      { kind: "admissionInterview", id: INTERVIEW_ID },
       [
         {
           fileName: "estudio.pdf",
@@ -130,7 +134,7 @@ describe("UploadAttachmentsButton", () => {
 
   it("RF-ADJ-01: nombra el archivo que no se pudo subir y cuenta los que sí", async () => {
     prepareUploads(["primero.pdf", "segundo.pdf"]);
-    vi.mocked(completeInterviewAttachmentUploadAction).mockResolvedValue({
+    vi.mocked(completeAttachmentUploadAction).mockResolvedValue({
       status: "success",
     });
     vi.stubGlobal(
@@ -155,7 +159,7 @@ describe("UploadAttachmentsButton", () => {
   });
 
   it("RN-05: muestra el rechazo del servidor y no sube nada", async () => {
-    vi.mocked(requestInterviewAttachmentUploadsAction).mockResolvedValue({
+    vi.mocked(requestAttachmentUploadsAction).mockResolvedValue({
       status: "rejected",
       message:
         "El huésped de esta entrevista tiene una epicrisis activa: sus adjuntos ya no se pueden cambiar.",

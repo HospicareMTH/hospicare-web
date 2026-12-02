@@ -17,12 +17,15 @@ vi.mock("sonner", () => ({
 }));
 
 const ATTACHMENT_ID = "00000000-0000-4000-8000-000000000001";
+const REMOVAL_DESCRIPTION =
+  "Deja de verse en esta entrevista y no se puede recuperar desde la aplicación. El archivo se conserva guardado y la eliminación queda en el registro de actividad.";
 
 function openConfirmation() {
   render(
     <RemoveAttachmentButton
       attachmentId={ATTACHMENT_ID}
       fileName="estudio.pdf"
+      description={REMOVAL_DESCRIPTION}
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Eliminar estudio.pdf" }));
@@ -37,11 +40,7 @@ describe("RemoveAttachmentButton", () => {
   it("RF-ADJ-03: pide confirmación y avisa qué pasa con el archivo", () => {
     const dialog = openConfirmation();
 
-    expect(
-      within(dialog).getByText(
-        "Deja de verse en esta entrevista y no se puede recuperar desde la aplicación. El archivo se conserva guardado y la eliminación queda en el registro de actividad.",
-      ),
-    ).toBeTruthy();
+    expect(within(dialog).getByText(REMOVAL_DESCRIPTION)).toBeTruthy();
     expect(removeAttachmentAction).not.toHaveBeenCalled();
   });
 

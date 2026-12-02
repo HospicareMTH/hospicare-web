@@ -17,7 +17,7 @@ import {
 const PRIVATE_RESPONSE_HEADERS = { "Cache-Control": "private, no-store" };
 
 const NOT_FOUND_MESSAGE =
-  "No encontramos este adjunto. Volvé a la entrevista y buscalo en la pestaña Adjuntos.";
+  "No encontramos este adjunto. Volvé al registro y buscalo en la lista de adjuntos.";
 const UNAVAILABLE_MESSAGE = "No pudimos abrir el adjunto. Volvé a intentarlo.";
 const REDIRECT_STATUS = 302;
 

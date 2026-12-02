@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PhysicalEvaluationAttachmentsSection } from "@/modules/attachments";
 import { PhysicalEvaluationScreen } from "@/modules/evaluations";
 
 export const metadata: Metadata = {
@@ -12,5 +13,12 @@ export const metadata: Metadata = {
 export default function PhysicalEvaluationPage({
   params,
 }: PageProps<"/huespedes/[id]/evaluacion-fisica">) {
-  return <PhysicalEvaluationScreen params={params} />;
+  return (
+    <PhysicalEvaluationScreen
+      params={params}
+      renderAttachments={(slot) => (
+        <PhysicalEvaluationAttachmentsSection {...slot} />
+      )}
+    />
+  );
 }

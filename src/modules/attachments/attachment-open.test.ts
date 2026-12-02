@@ -36,7 +36,7 @@ const CLIENT_IP = "203.0.113.60";
 const UNKNOWN_ATTACHMENT_ID = "00000000-0000-4000-8000-000000000099";
 const FICTITIOUS_CONTENT = "%PDF-1.7 estudio ficticio";
 const NOT_FOUND_MESSAGE =
-  "No encontramos este adjunto. Volvé a la entrevista y buscalo en la pestaña Adjuntos.";
+  "No encontramos este adjunto. Volvé al registro y buscalo en la lista de adjuntos.";
 
 type AccessEntry = {
   action: string;

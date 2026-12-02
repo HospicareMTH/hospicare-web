@@ -15,7 +15,7 @@ import { closeGuestWithEpicrisis } from "@/testing/epicrisis-closure";
 import { removeAttachmentAction } from "./actions";
 import {
   ATTACHMENT_REJECTION_MESSAGES,
-  listInterviewAttachments,
+  listAttachmentsOfTarget,
   removeAttachment,
 } from "./service";
 import { attachments } from "./tables";
@@ -88,7 +88,12 @@ describe("adjuntos: eliminación", () => {
       removed_at: expect.any(String),
       removed_by_user_id: actorUserId,
     });
-    expect(await listInterviewAttachments(interviewId)).toEqual([]);
+    expect(
+      await listAttachmentsOfTarget({
+        kind: "admissionInterview",
+        id: interviewId,
+      }),
+    ).toEqual([]);
     expect(await listRemovalEntries(attachmentId)).toEqual([
       { action: "attachment.removed" },
     ]);

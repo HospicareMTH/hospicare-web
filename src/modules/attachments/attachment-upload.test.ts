@@ -13,16 +13,16 @@ import {
 import { closeGuestWithEpicrisis } from "@/testing/epicrisis-closure";
 
 import {
-  completeInterviewAttachmentUploadAction,
-  requestInterviewAttachmentUploadsAction,
+  completeAttachmentUploadAction,
+  requestAttachmentUploadsAction,
 } from "./actions";
 import type { AttachmentFile } from "./schemas";
 import {
   ATTACHMENT_REJECTION_MESSAGES,
   completeAttachmentUpload,
-  listInterviewAttachments,
+  listAttachmentsOfTarget,
   type PreparedUpload,
-  requestInterviewAttachmentUploads,
+  requestAttachmentUploads,
 } from "./service";
 import {
   annulFictitiousInterview,
@@ -53,9 +53,9 @@ async function requestSingleUpload(
   actorUserId: string,
   interviewId: string,
 ): Promise<PreparedUpload> {
-  const result = await requestInterviewAttachmentUploads(
+  const result = await requestAttachmentUploads(
     actorUserId,
-    interviewId,
+    { kind: "admissionInterview", id: interviewId },
     [FICTITIOUS_FILE],
   );
   if (result.status !== "success" || !result.uploads[0]) {
@@ -109,7 +109,12 @@ describe("adjuntos: carga en entrevistas", () => {
     const result = await completeAttachmentUpload(actorUserId, upload.uploadId);
 
     expect(result).toEqual({ status: "success" });
-    expect(await listInterviewAttachments(interviewId)).toEqual([
+    expect(
+      await listAttachmentsOfTarget({
+        kind: "admissionInterview",
+        id: interviewId,
+      }),
+    ).toEqual([
       {
         id: expect.any(String),
         fileName: "estudio-ficticio.pdf",
@@ -141,17 +146,21 @@ describe("adjuntos: carga en entrevistas", () => {
     await annulFictitiousInterview(annulledInterviewId);
 
     await expect(
-      requestInterviewAttachmentUploads(actorUserId, NONEXISTENT_INTERVIEW_ID, [
-        FICTITIOUS_FILE,
-      ]),
+      requestAttachmentUploads(
+        actorUserId,
+        { kind: "admissionInterview", id: NONEXISTENT_INTERVIEW_ID },
+        [FICTITIOUS_FILE],
+      ),
     ).resolves.toEqual({
       status: "rejected",
       message: ATTACHMENT_REJECTION_MESSAGES.interviewNotFound,
     });
     await expect(
-      requestInterviewAttachmentUploads(actorUserId, annulledInterviewId, [
-        FICTITIOUS_FILE,
-      ]),
+      requestAttachmentUploads(
+        actorUserId,
+        { kind: "admissionInterview", id: annulledInterviewId },
+        [FICTITIOUS_FILE],
+      ),
     ).resolves.toEqual({
       status: "rejected",
       message: ATTACHMENT_REJECTION_MESSAGES.interviewAnnulled,
@@ -165,9 +174,11 @@ describe("adjuntos: carga en entrevistas", () => {
     await closeGuestWithEpicrisis(guestId);
 
     await expect(
-      requestInterviewAttachmentUploads(actorUserId, interviewId, [
-        FICTITIOUS_FILE,
-      ]),
+      requestAttachmentUploads(
+        actorUserId,
+        { kind: "admissionInterview", id: interviewId },
+        [FICTITIOUS_FILE],
+      ),
     ).resolves.toEqual({
       status: "rejected",
       message: ATTACHMENT_REJECTION_MESSAGES.interviewClosedByEpicrisis,
@@ -216,8 +227,8 @@ describe("adjuntos: carga en entrevistas", () => {
     const interviewId = await insertFictitiousInterviewId();
 
     await expect(
-      requestInterviewAttachmentUploadsAction(
-        interviewId,
+      requestAttachmentUploadsAction(
+        { kind: "admissionInterview", id: interviewId },
         Array.from({ length: 5 }, (_, index) => ({
           ...FICTITIOUS_FILE,
           fileName: `estudio-${index}.pdf`,
@@ -228,9 +239,10 @@ describe("adjuntos: carga en entrevistas", () => {
       message: "Elegiste 5 PDF: se pueden subir hasta 4 por vez.",
     });
     await expect(
-      requestInterviewAttachmentUploadsAction(interviewId, [
-        { ...FICTITIOUS_FILE, fileName: "estudio.exe" },
-      ]),
+      requestAttachmentUploadsAction(
+        { kind: "admissionInterview", id: interviewId },
+        [{ ...FICTITIOUS_FILE, fileName: "estudio.exe" }],
+      ),
     ).resolves.toMatchObject({ status: "rejected" });
     expect(await countAttachments()).toBe(0);
   });
@@ -246,10 +258,13 @@ describe("adjuntos: carga en entrevistas", () => {
     ]);
 
     await expect(
-      requestInterviewAttachmentUploadsAction(interviewId, [FICTITIOUS_FILE]),
+      requestAttachmentUploadsAction(
+        { kind: "admissionInterview", id: interviewId },
+        [FICTITIOUS_FILE],
+      ),
     ).rejects.toMatchObject({ digest: FORBIDDEN_DIGEST });
     await expect(
-      completeInterviewAttachmentUploadAction(upload.uploadId),
+      completeAttachmentUploadAction(upload.uploadId),
     ).rejects.toMatchObject({ digest: FORBIDDEN_DIGEST });
   });
 });

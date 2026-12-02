@@ -77,13 +77,22 @@ function findFormMode(
     : null;
 }
 
+export type PhysicalEvaluationAttachmentsSlot = {
+  physicalEvaluationId: string | null;
+  canChangeAttachments: boolean;
+};
+
+type RenderAttachments = (slot: PhysicalEvaluationAttachmentsSlot) => ReactNode;
+
 function ReadOnlyContent({
   guest,
   evaluation,
+  attachments,
   returnHref,
 }: {
   guest: GuestSummary;
   evaluation: PhysicalEvaluationView | null;
+  attachments: ReactNode;
   returnHref: string;
 }) {
   const lockMessage = findGuestLockMessage(guest);
@@ -107,6 +116,7 @@ function ReadOnlyContent({
           Todavía no se cargó la evaluación física de ingreso.
         </p>
       )}
+      {attachments}
       <ReturnButton href={returnHref} />
     </>
   );
@@ -114,8 +124,10 @@ function ReadOnlyContent({
 
 async function PhysicalEvaluationContent({
   params,
+  renderAttachments,
 }: {
   params: Promise<{ id: string }>;
+  renderAttachments: RenderAttachments;
 }) {
   const { access } = await requirePermission(
     "guests.physical_evaluations.view",
@@ -128,6 +140,10 @@ async function PhysicalEvaluationContent({
   const evaluation = await findPhysicalEvaluationOfGuest(guest.id);
   const returnHref = buildGuestEvaluationsPath(guest.id);
   const mode = findFormMode(access, guest, evaluation);
+  const attachments = renderAttachments({
+    physicalEvaluationId: evaluation?.id ?? null,
+    canChangeAttachments: findGuestLockMessage(guest) === null,
+  });
   let content: ReactNode;
   if (mode) {
     const today = getBusinessDate(new Date());
@@ -147,6 +163,7 @@ async function PhysicalEvaluationContent({
           today={today}
           returnHref={returnHref}
         />
+        {attachments}
       </>
     );
   } else {
@@ -154,6 +171,7 @@ async function PhysicalEvaluationContent({
       <ReadOnlyContent
         guest={guest}
         evaluation={evaluation}
+        attachments={attachments}
         returnHref={returnHref}
       />
     );
@@ -169,8 +187,10 @@ async function PhysicalEvaluationContent({
 
 export function PhysicalEvaluationScreen({
   params,
+  renderAttachments,
 }: {
   params: Promise<{ id: string }>;
+  renderAttachments: RenderAttachments;
 }) {
   return (
     <Suspense
@@ -180,7 +200,10 @@ export function PhysicalEvaluationScreen({
         </SectionSheet>
       }
     >
-      <PhysicalEvaluationContent params={params} />
+      <PhysicalEvaluationContent
+        params={params}
+        renderAttachments={renderAttachments}
+      />
     </Suspense>
   );
 }

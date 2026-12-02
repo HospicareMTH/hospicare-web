@@ -17,49 +17,57 @@ import {
 
 import {
   type AttachmentFile,
-  attachmentTargetIdSchema,
-  attachmentUploadIdSchema,
+  type AttachmentTarget,
+  attachmentTargetSchema,
   attachmentUploadRequestSchema,
 } from "./schemas";
 import {
   ATTACHMENT_REJECTION_MESSAGES,
   completeAttachmentUpload,
-  findAttachmentDeletePermission,
+  findAttachmentTarget,
+  findTargetPermission,
+  findUploadTarget,
   removeAttachment,
-  requestInterviewAttachmentUploads,
+  requestAttachmentUploads,
   type RequestUploadsResult,
 } from "./service";
 
-export async function requestInterviewAttachmentUploadsAction(
-  interviewId: string,
+export async function requestAttachmentUploadsAction(
+  target: AttachmentTarget,
   files: AttachmentFile[],
 ): Promise<RequestUploadsResult | FailedActionResult> {
-  const { access } = await requirePermission("admissions.attachments.create");
-  const parsedInterviewId = attachmentTargetIdSchema.safeParse(interviewId);
-  if (!parsedInterviewId.success) {
-    return reject(ATTACHMENT_REJECTION_MESSAGES.interviewNotFound);
+  const parsedTarget = attachmentTargetSchema.safeParse(target);
+  if (!parsedTarget.success) {
+    await getCurrentUser();
+    return reject(ATTACHMENT_REJECTION_MESSAGES.targetNotFound);
   }
+  const { access } = await requirePermission(
+    findTargetPermission(parsedTarget.data.kind, "create"),
+  );
   const parsedFiles = attachmentUploadRequestSchema.safeParse(files);
   if (!parsedFiles.success) {
     return toRejectedResult(parsedFiles.error);
   }
-  return requestInterviewAttachmentUploads(
+  return requestAttachmentUploads(
     access.userId,
-    parsedInterviewId.data,
+    parsedTarget.data,
     parsedFiles.data,
   );
 }
 
-export async function completeInterviewAttachmentUploadAction(
+export async function completeAttachmentUploadAction(
   uploadId: string,
 ): Promise<OperationResult> {
-  const { access } = await requirePermission("admissions.attachments.create");
-  const parsedUploadId = attachmentUploadIdSchema.safeParse(uploadId);
-  if (!parsedUploadId.success) {
+  const { access } = await getCurrentUser();
+  const target = await findUploadTarget(uploadId);
+  if (!target) {
     return reject(ATTACHMENT_REJECTION_MESSAGES.uploadNotFound);
   }
+  if (!hasPermission(access, findTargetPermission(target.kind, "create"))) {
+    forbidden();
+  }
   return refreshOnSuccess(
-    await completeAttachmentUpload(access.userId, parsedUploadId.data),
+    await completeAttachmentUpload(access.userId, uploadId),
   );
 }
 
@@ -67,11 +75,11 @@ export async function removeAttachmentAction(
   attachmentId: string,
 ): Promise<OperationResult> {
   const { access } = await getCurrentUser();
-  const requiredPermission = await findAttachmentDeletePermission(attachmentId);
-  if (!requiredPermission) {
+  const target = await findAttachmentTarget(attachmentId);
+  if (!target) {
     return reject(ATTACHMENT_REJECTION_MESSAGES.attachmentNotFound);
   }
-  if (!hasPermission(access, requiredPermission)) {
+  if (!hasPermission(access, findTargetPermission(target.kind, "delete"))) {
     forbidden();
   }
   return refreshOnSuccess(await removeAttachment(access.userId, attachmentId));

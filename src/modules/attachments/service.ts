@@ -3,7 +3,11 @@ import { randomUUID } from "node:crypto";
 import { findUserNames, type Permission } from "@/modules/access";
 import { recordDocumentAccess } from "@/modules/audit";
 import { lockInterviewForAttachment } from "@/modules/admissions";
-import { lockInterviewGuestClosure } from "@/modules/guests";
+import { findPhysicalEvaluationGuestId } from "@/modules/evaluations";
+import {
+  lockGuestForClinicalChange,
+  lockInterviewGuestClosure,
+} from "@/modules/guests";
 import {
   type DatabaseTransaction,
   runInTransactionAs,
@@ -24,7 +28,7 @@ import {
   findAttachmentRecord,
   findAttachmentUploadRecord,
   insertAttachmentUploads,
-  listInterviewAttachmentRecords,
+  listAttachmentRecordsOfTarget,
   lockAttachmentRecord,
   lockAttachmentUploadRecord,
   markAttachmentRemoved,
@@ -32,10 +36,14 @@ import {
 } from "./repository";
 import {
   type AttachmentFile,
-  attachmentTargetIdSchema,
+  attachmentIdSchema,
+  type AttachmentTarget,
+  type AttachmentTargetKind,
   formatFileSize,
   labelContentType,
   opensInBrowser,
+  toAttachmentTarget,
+  toTargetColumns,
 } from "./schemas";
 import type { AttachmentContentType } from "./tables";
 
@@ -47,10 +55,35 @@ const OPEN_LINK_EXPIRATION_SECONDS = 60;
 export const ATTACHMENT_OPENED_ACTION = "attachment.opened";
 const ATTACHMENT_RESOURCE = "attachment";
 
-export const ATTACHMENT_VIEW_PERMISSIONS = [
-  "admissions.attachments.view",
-  "guests.physical_evaluation_attachments.view",
-] as const satisfies readonly Permission[];
+export type AttachmentOperation = "view" | "create" | "delete";
+
+// RN-14: cada registro de destino tiene sus propios permisos de ver, subir y eliminar adjuntos.
+const TARGET_PERMISSIONS = {
+  admissionInterview: {
+    view: "admissions.attachments.view",
+    create: "admissions.attachments.create",
+    delete: "admissions.attachments.delete",
+  },
+  physicalEvaluation: {
+    view: "guests.physical_evaluation_attachments.view",
+    create: "guests.physical_evaluation_attachments.create",
+    delete: "guests.physical_evaluation_attachments.delete",
+  },
+} as const satisfies Record<
+  AttachmentTargetKind,
+  Record<AttachmentOperation, Permission>
+>;
+
+export function findTargetPermission(
+  kind: AttachmentTargetKind,
+  operation: AttachmentOperation,
+): Permission {
+  return TARGET_PERMISSIONS[kind][operation];
+}
+
+export const ATTACHMENT_VIEW_PERMISSIONS: readonly Permission[] = Object.values(
+  TARGET_PERMISSIONS,
+).map((permissions) => permissions.view);
 
 export const ATTACHMENT_REJECTION_MESSAGES = {
   interviewNotFound:
@@ -59,6 +92,10 @@ export const ATTACHMENT_REJECTION_MESSAGES = {
     "Esta entrevista está anulada: sus adjuntos ya no se pueden cambiar.",
   interviewClosedByEpicrisis:
     "El huésped de esta entrevista tiene una epicrisis activa: sus adjuntos ya no se pueden cambiar.",
+  targetNotFound:
+    "No encontramos el registro de estos adjuntos. Actualizá la pantalla.",
+  physicalEvaluationNotFound:
+    "No encontramos esta evaluación física de ingreso. Actualizá la pantalla.",
   uploadNotFound:
     "No encontramos este archivo entre los que elegiste. Volvé a elegirlo y subilo de nuevo.",
   attachmentNotFound:
@@ -95,7 +132,7 @@ export type AttachmentView = {
 };
 
 // RF-ADJ-04 y RN-05: por qué no se pueden cambiar los adjuntos de la entrevista, o null si se puede.
-async function findInterviewAttachmentBlock(
+async function findInterviewBlock(
   transaction: DatabaseTransaction,
   interviewId: string,
 ): Promise<RejectedOperation | null> {
@@ -112,17 +149,41 @@ async function findInterviewAttachmentBlock(
   return null;
 }
 
+// RF-ADJ-04 y RN-05: la evaluación física sigue a su huésped, con el mismo orden de bloqueo que evaluations.
+async function findPhysicalEvaluationBlock(
+  transaction: DatabaseTransaction,
+  evaluationId: string,
+): Promise<RejectedOperation | null> {
+  const guestId = await findPhysicalEvaluationGuestId(
+    transaction,
+    evaluationId,
+  );
+  if (!guestId) {
+    return reject(ATTACHMENT_REJECTION_MESSAGES.physicalEvaluationNotFound);
+  }
+  return lockGuestForClinicalChange(transaction, guestId);
+}
+
+function findTargetBlock(
+  transaction: DatabaseTransaction,
+  target: AttachmentTarget,
+): Promise<RejectedOperation | null> {
+  return target.kind === "admissionInterview"
+    ? findInterviewBlock(transaction, target.id)
+    : findPhysicalEvaluationBlock(transaction, target.id);
+}
+
 // SA-04: cada archivo recibe su propio enlace firmado, después de validar el registro.
-export async function requestInterviewAttachmentUploads(
+export async function requestAttachmentUploads(
   actorUserId: string,
-  interviewId: string,
+  target: AttachmentTarget,
   files: readonly AttachmentFile[],
 ): Promise<RequestUploadsResult> {
   const expiresAt = new Date(
     Date.now() + UPLOAD_LINK_EXPIRATION_SECONDS * MILLISECONDS_PER_SECOND,
   );
   const saved = await runInTransactionAs(actorUserId, async (transaction) => {
-    const block = await findInterviewAttachmentBlock(transaction, interviewId);
+    const block = await findTargetBlock(transaction, target);
     if (block) {
       return block;
     }
@@ -130,8 +191,8 @@ export async function requestInterviewAttachmentUploads(
       transaction,
       files.map((file) => ({
         ...file,
+        ...toTargetColumns(target),
         objectKey: `${OBJECT_KEY_PREFIX}/${randomUUID()}`,
-        admissionInterviewId: interviewId,
         requestedByUserId: actorUserId,
         expiresAt,
       })),
@@ -178,16 +239,14 @@ export async function completeAttachmentUpload(
   }
   return runInTransactionAs(actorUserId, async (transaction) => {
     const saved = await lockAttachmentUploadRecord(transaction, uploadId);
-    if (!saved?.admissionInterviewId) {
+    const target = saved ? toAttachmentTarget(saved) : null;
+    if (!saved || !target) {
       return reject(ATTACHMENT_REJECTION_MESSAGES.uploadNotFound);
     }
     if (saved.completedAt) {
       return SUCCESS;
     }
-    const block = await findInterviewAttachmentBlock(
-      transaction,
-      saved.admissionInterviewId,
-    );
+    const block = await findTargetBlock(transaction, target);
     if (block) {
       return block;
     }
@@ -196,10 +255,10 @@ export async function completeAttachmentUpload(
   });
 }
 
-export async function listInterviewAttachments(
-  interviewId: string,
+export async function listAttachmentsOfTarget(
+  target: AttachmentTarget,
 ): Promise<AttachmentView[]> {
-  const records = await listInterviewAttachmentRecords(interviewId);
+  const records = await listAttachmentRecordsOfTarget(target);
   const userNames = await findUserNames(
     records.flatMap((record) =>
       record.uploadedByUserId ? [record.uploadedByUserId] : [],
@@ -222,19 +281,20 @@ export type AttachmentToOpen = {
   objectKey: string;
   fileName: string;
   contentType: AttachmentContentType;
-  requiredPermission: (typeof ATTACHMENT_VIEW_PERMISSIONS)[number];
+  requiredPermission: Permission;
 };
 
 // RF-ADJ-03: un adjunto eliminado quedó desvinculado y ya no se abre desde la aplicación.
 export async function findAttachmentToOpen(
   candidateId: string,
 ): Promise<AttachmentToOpen | null> {
-  const parsedId = attachmentTargetIdSchema.safeParse(candidateId);
+  const parsedId = attachmentIdSchema.safeParse(candidateId);
   if (!parsedId.success) {
     return null;
   }
   const record = await findAttachmentRecord(parsedId.data);
-  if (!record || record.removedAt) {
+  const target = record ? toAttachmentTarget(record) : null;
+  if (!record || !target || record.removedAt) {
     return null;
   }
   return {
@@ -242,9 +302,7 @@ export async function findAttachmentToOpen(
     objectKey: record.objectKey,
     fileName: record.fileName,
     contentType: record.contentType,
-    requiredPermission: record.admissionInterviewId
-      ? "admissions.attachments.view"
-      : "guests.physical_evaluation_attachments.view",
+    requiredPermission: findTargetPermission(target.kind, "view"),
   };
 }
 
@@ -277,25 +335,28 @@ export function recordAttachmentOpen(
   });
 }
 
-type AttachmentDeletePermission =
-  | "admissions.attachments.delete"
-  | "guests.physical_evaluation_attachments.delete";
-
 // RF-ADJ-03 y RN-14: eliminar exige el permiso propio del registro al que pertenece el adjunto.
-export async function findAttachmentDeletePermission(
+export async function findAttachmentTarget(
   candidateId: string,
-): Promise<AttachmentDeletePermission | null> {
-  const parsedId = attachmentTargetIdSchema.safeParse(candidateId);
+): Promise<AttachmentTarget | null> {
+  const parsedId = attachmentIdSchema.safeParse(candidateId);
   if (!parsedId.success) {
     return null;
   }
   const record = await findAttachmentRecord(parsedId.data);
-  if (!record) {
+  return record ? toAttachmentTarget(record) : null;
+}
+
+// SA-04: registrar una carga exige el permiso de subir del registro al que va el archivo.
+export async function findUploadTarget(
+  candidateId: string,
+): Promise<AttachmentTarget | null> {
+  const parsedId = attachmentIdSchema.safeParse(candidateId);
+  if (!parsedId.success) {
     return null;
   }
-  return record.admissionInterviewId
-    ? "admissions.attachments.delete"
-    : "guests.physical_evaluation_attachments.delete";
+  const upload = await findAttachmentUploadRecord(parsedId.data);
+  return upload ? toAttachmentTarget(upload) : null;
 }
 
 // RF-ADJ-03 y SA-02: eliminar solo desvincula; el archivo se conserva en el almacenamiento.
@@ -305,16 +366,14 @@ export function removeAttachment(
 ): Promise<OperationResult> {
   return runInTransactionAs(actorUserId, async (transaction) => {
     const record = await lockAttachmentRecord(transaction, attachmentId);
-    if (!record?.admissionInterviewId) {
+    const target = record ? toAttachmentTarget(record) : null;
+    if (!record || !target) {
       return reject(ATTACHMENT_REJECTION_MESSAGES.attachmentNotFound);
     }
     if (record.removedAt) {
       return reject(ATTACHMENT_REJECTION_MESSAGES.alreadyRemoved);
     }
-    const block = await findInterviewAttachmentBlock(
-      transaction,
-      record.admissionInterviewId,
-    );
+    const block = await findTargetBlock(transaction, target);
     if (block) {
       return block;
     }

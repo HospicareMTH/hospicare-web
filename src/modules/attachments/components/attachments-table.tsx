@@ -18,19 +18,21 @@ import {
 } from "@/components/ui/table";
 import { formatDateTime } from "@/platform/dates";
 
-import { buildAttachmentPath } from "../schemas";
+import { type AttachmentTargetKind, buildAttachmentPath } from "../schemas";
 import type { AttachmentView } from "../service";
+import { ATTACHMENT_TARGET_TEXTS } from "./attachment-target-texts";
 import { RemoveAttachmentButton } from "./remove-attachment-button";
 
 export function AttachmentsTable({
   attachments,
-  emptyMessage,
+  targetKind,
   canRemove,
 }: {
   attachments: AttachmentView[];
-  emptyMessage: string;
+  targetKind: AttachmentTargetKind;
   canRemove: boolean;
 }) {
+  const texts = ATTACHMENT_TARGET_TEXTS[targetKind];
   if (attachments.length === 0) {
     return (
       <Empty className="rounded-xl border border-dashed border-input/60">
@@ -46,7 +48,7 @@ export function AttachmentsTable({
             />
           </EmptyMedia>
           <EmptyDescription className="text-base text-foreground">
-            {emptyMessage}
+            {texts.emptyMessage}
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -123,6 +125,7 @@ export function AttachmentsTable({
                     <RemoveAttachmentButton
                       attachmentId={attachment.id}
                       fileName={attachment.fileName}
+                      description={texts.removalDescription}
                     />
                   </TableCell>
                 )}

@@ -9,15 +9,14 @@ import { Button } from "@/components/ui/button";
 
 import { removeAttachmentAction } from "../actions";
 
-const REMOVAL_DESCRIPTION =
-  "Deja de verse en esta entrevista y no se puede recuperar desde la aplicación. El archivo se conserva guardado y la eliminación queda en el registro de actividad.";
-
 export function RemoveAttachmentButton({
   attachmentId,
   fileName,
+  description,
 }: {
   attachmentId: string;
   fileName: string;
+  description: string;
 }) {
   const [isConfirming, setIsConfirming] = useState(false);
 
@@ -41,7 +40,7 @@ export function RemoveAttachmentButton({
         <ConfirmActionDialog
           icon={Delete02Icon}
           title={`¿Eliminar ${fileName}?`}
-          description={REMOVAL_DESCRIPTION}
+          description={description}
           confirmLabel="Eliminar adjunto"
           pendingLabel="Eliminando…"
           successMessage={`Se eliminó ${fileName}.`}

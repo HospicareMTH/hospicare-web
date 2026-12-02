@@ -26,13 +26,14 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 import {
-  completeInterviewAttachmentUploadAction,
-  requestInterviewAttachmentUploadsAction,
+  completeAttachmentUploadAction,
+  requestAttachmentUploadsAction,
 } from "../actions";
 import {
   ATTACHMENT_FILE_INPUT_ACCEPT,
   ATTACHMENT_UPLOAD_HELP,
   type AttachmentFile,
+  type AttachmentTarget,
   findContentTypeByFileName,
   findFileProblem,
   findSelectionProblems,
@@ -122,9 +123,7 @@ async function uploadFile(
     return "failed";
   }
   try {
-    const result = await completeInterviewAttachmentUploadAction(
-      upload.uploadId,
-    );
+    const result = await completeAttachmentUploadAction(upload.uploadId);
     return result.status === "success" ? "uploaded" : "failed";
   } catch {
     return "unconfirmed";
@@ -132,9 +131,9 @@ async function uploadFile(
 }
 
 export function UploadAttachmentsButton({
-  interviewId,
+  target,
 }: {
-  interviewId: string;
+  target: AttachmentTarget;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [chosenFiles, setChosenFiles] = useState<ChosenFile[]>([]);
@@ -170,8 +169,8 @@ export function UploadAttachmentsButton({
     }
     setIsUploading(true);
     try {
-      const request = await requestInterviewAttachmentUploadsAction(
-        interviewId,
+      const request = await requestAttachmentUploadsAction(
+        target,
         uploadableFiles.map(({ fileName, contentType, sizeBytes }) => ({
           fileName,
           contentType,

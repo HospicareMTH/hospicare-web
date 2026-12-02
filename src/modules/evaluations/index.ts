@@ -1,6 +1,10 @@
 export { GuestEvaluations } from "./components/guest-evaluations";
-export { PhysicalEvaluationScreen } from "./components/physical-evaluation-screen";
+export {
+  type PhysicalEvaluationAttachmentsSlot,
+  PhysicalEvaluationScreen,
+} from "./components/physical-evaluation-screen";
 export {
   type EvaluationFindingsReport,
+  findPhysicalEvaluationGuestId,
   getEvaluationFindingsReport,
 } from "./service";

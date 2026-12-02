@@ -26,6 +26,7 @@ import {
   countCamEvaluationsForReport,
   countPhysicalEvaluationsForReport,
   findCamEvaluationRecordOfGuest,
+  findPhysicalEvaluationGuestIdRecord,
   findPhysicalEvaluationRecordOfGuest,
   insertCamEvaluation,
   insertPhysicalEvaluation,
@@ -433,6 +434,7 @@ function findOptionLabels(
 }
 
 export type PhysicalEvaluationView = {
+  id: string;
   version: string;
   input: PhysicalEvaluationInput;
   savedSelections: PhysicalEvaluationSavedSelections;
@@ -442,6 +444,14 @@ export type PhysicalEvaluationView = {
   updatedAt: Date;
   updatedByName: string | null;
 };
+
+// RF-ADJ-04: el huésped de la evaluación física, cuyo bloqueo decide si sus adjuntos se pueden cambiar.
+export function findPhysicalEvaluationGuestId(
+  transaction: DatabaseTransaction,
+  evaluationId: string,
+): Promise<string | null> {
+  return findPhysicalEvaluationGuestIdRecord(transaction, evaluationId);
+}
 
 export async function findPhysicalEvaluationOfGuest(
   candidateGuestId: string,
@@ -466,6 +476,7 @@ export async function findPhysicalEvaluationOfGuest(
   const nameOf = (userId: string | null) =>
     userId ? (userNames.get(userId) ?? null) : null;
   return {
+    id: record.id,
     version: toVersion(record.updatedAt),
     input: toPhysicalEvaluationInput(record),
     savedSelections,
