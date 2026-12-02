@@ -1,14 +1,6 @@
 import { describeRecordAuthor } from "@/components/shared/record-author";
 import { formatDateTime, getBusinessDate } from "@/platform/dates";
 import { formatDni } from "@/platform/dni";
-
-import {
-  EPICRISIS_SECTION_IDS,
-  EPICRISIS_SECTION_LABELS,
-} from "../components/epicrisis-sections";
-import { buildClosureItems, buildSectionItems } from "../epicrisis-items";
-import { EPICRISIS_STATUS_LABELS } from "../schemas";
-import type { EpicrisisView } from "../service";
 import {
   createPrintDocument,
   drawBand,
@@ -29,7 +21,16 @@ import {
   type PrintSection,
   renderPrintDocument,
   startNewPage,
-} from "./print-document";
+  toFileNamePart,
+} from "@/platform/print-document";
+
+import {
+  EPICRISIS_SECTION_IDS,
+  EPICRISIS_SECTION_LABELS,
+} from "../components/epicrisis-sections";
+import { buildClosureItems, buildSectionItems } from "../epicrisis-items";
+import { EPICRISIS_STATUS_LABELS } from "../schemas";
+import type { EpicrisisView } from "../service";
 
 const HEADER_LOGO_WIDTH = 150;
 const DOCUMENT_TITLE = "EPICRISIS";
@@ -158,15 +159,6 @@ export function renderEpicrisisPdf(epicrisis: EpicrisisView): Promise<Buffer> {
     drawRecordData(context, content.recordData);
     drawFooters(document, content.footer);
   });
-}
-
-function toFileNamePart(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase();
 }
 
 export function buildEpicrisisPdfFileName(epicrisis: EpicrisisView): string {

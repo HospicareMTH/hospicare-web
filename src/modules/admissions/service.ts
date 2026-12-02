@@ -27,7 +27,16 @@ import {
   type RejectedOperation,
   SUCCESS,
 } from "@/platform/operation-result";
+import type { PrintField, PrintSection } from "@/platform/print-document";
 
+import {
+  INTERVIEW_SECTION_IDS,
+  INTERVIEW_SECTION_LABELS,
+} from "./components/interview-sections";
+import {
+  buildInterviewRecordItems,
+  buildInterviewSectionItems,
+} from "./interview-items";
 import {
   type AdmissionInterviewRecord,
   annulAdmissionInterviewRecord,
@@ -738,5 +747,35 @@ export async function getAdmissionsReport(
     activeCount: counts.activeCount,
     acceptedCount: counts.acceptedCount,
     pendingDecisionCount: counts.activeCount - counts.acceptedCount,
+  };
+}
+
+export type AdmissionInterviewPrint = {
+  sections: PrintSection[];
+  recordData: PrintField[];
+  annulment: AdmissionInterviewAnnulment | null;
+};
+
+// RF-DOC-03 y R-21: la carpeta imprime la entrevista aunque esté anulada.
+export async function findAdmissionInterviewPrint(
+  access: UserAccess,
+  interviewId: string,
+): Promise<AdmissionInterviewPrint | null> {
+  const interview = await findAdmissionInterview(interviewId);
+  if (!interview) {
+    return null;
+  }
+  const formOptions = await loadInterviewFormOptions(access, interview.details);
+  const sectionItems = buildInterviewSectionItems(
+    interview.details,
+    formOptions,
+  );
+  return {
+    sections: INTERVIEW_SECTION_IDS.map((sectionId) => ({
+      title: INTERVIEW_SECTION_LABELS[sectionId],
+      fields: sectionItems[sectionId],
+    })),
+    recordData: buildInterviewRecordItems(interview),
+    annulment: interview.annulment,
   };
 }

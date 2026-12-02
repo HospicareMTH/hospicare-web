@@ -513,6 +513,51 @@ export function drawFooters(
   }
 }
 
+const INDEX_LINE_HEIGHT = 20;
+const INDEX_TEXT_OFFSET = 5;
+
+export type PrintIndexEntry = { title: string; pageNumber: number };
+
+export function countIndexLinesThatFit(startY: number): number {
+  return Math.floor((CONTENT_BOTTOM - startY) / INDEX_LINE_HEIGHT);
+}
+
+// Una entrada del índice: el título a la izquierda y su página a la derecha.
+export function drawIndexLine(
+  document: PDFKit.PDFDocument,
+  entry: PrintIndexEntry,
+  y: number,
+): number {
+  const textY = y + INDEX_TEXT_OFFSET;
+  const textOptions = { height: INDEX_LINE_HEIGHT, lineBreak: false };
+  document
+    .font(PRINT_FONTS.regular)
+    .fontSize(PRINT_TEXT_SIZES.body)
+    .fillColor(PRINT_COLORS.text)
+    .text(entry.title, PAGE.marginX, textY, {
+      width: CONTENT_WIDTH - 60,
+      ellipsis: true,
+      ...textOptions,
+    })
+    .text(String(entry.pageNumber), PAGE.marginX, textY, {
+      align: "right",
+      width: CONTENT_WIDTH,
+      ...textOptions,
+    });
+  const nextY = y + INDEX_LINE_HEIGHT;
+  drawRule(document, nextY);
+  return nextY;
+}
+
+export function toFileNamePart(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase();
+}
+
 export function renderPrintDocument(
   document: PDFKit.PDFDocument,
   draw: () => void,

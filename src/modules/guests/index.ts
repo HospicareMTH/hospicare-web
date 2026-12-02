@@ -12,10 +12,12 @@ export {
 } from "./schemas";
 export {
   findGuestLockMessage,
+  findGuestPrint,
   findGuestSummary,
   findGuestToClose,
   getGuestsReport,
   GUEST_REJECTION_MESSAGES,
+  type GuestPrint,
   type GuestOption,
   type GuestsReport,
   type GuestSummary,

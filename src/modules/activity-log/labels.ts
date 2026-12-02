@@ -113,6 +113,7 @@ const ACTION_LABELS = {
   "guest.created_manually": "Huésped creado sin entrevista",
   "guest.updated": "Huésped actualizado",
   "guest.annulled": "Huésped anulado",
+  "guest.folder_printed": "Carpeta impresa",
   "guest_hospitalization_reason.created": "Motivo de internación agregado",
   "guest_hospitalization_reason.updated": "Motivo de internación actualizado",
   "guest_hospitalization_reason.deleted": "Motivo de internación quitado",

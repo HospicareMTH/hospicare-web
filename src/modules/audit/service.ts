@@ -91,6 +91,7 @@ type DocumentAccess = {
   actorUserId: string;
   ipAddress: string | null;
   userAgent: string | null;
+  details?: Record<string, number>;
 };
 
 // R-10 y SA-03: imprimir o abrir un documento clínico deja rastro, aunque no cambie ningún dato.
@@ -101,6 +102,7 @@ export async function recordDocumentAccess({
   actorUserId,
   ipAddress,
   userAgent,
+  details,
 }: DocumentAccess): Promise<void> {
   await insertAuditEntry({
     action,
@@ -111,5 +113,6 @@ export async function recordDocumentAccess({
     status: "success",
     ipAddress,
     userAgent,
+    details,
   });
 }

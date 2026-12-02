@@ -2,9 +2,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { type DetailItem, DetailList } from "@/components/shared/detail-list";
-import { formatIsoDate } from "@/platform/dates";
-import { formatDni } from "@/platform/dni";
 
+import {
+  buildGuestHospitalizationItems,
+  buildGuestPersonalItems,
+  GUEST_DETAIL_SECTION_LABELS,
+} from "../guest-items";
 import { GUEST_ORIGIN_LABELS } from "../schemas";
 import type { GuestView } from "../service";
 
@@ -60,48 +63,16 @@ export function GuestDetail({
     <div className="flex flex-col gap-8">
       <DetailSection
         id="personal"
-        title="Datos personales"
-        items={[
-          { label: "Nombre", value: guest.firstName },
-          { label: "Apellido", value: guest.lastName },
-          {
-            label: "Fecha de nacimiento",
-            value: formatIsoDate(guest.birthDate),
-          },
-          { label: "DNI", value: formatDni(guest.dni) },
-          { label: "Dirección", value: guest.address },
-          { label: "Obra social", value: guest.healthInsuranceLabel },
-          {
-            label: "Número de afiliado",
-            value: guest.healthInsuranceMemberNumber,
-          },
-        ]}
+        title={GUEST_DETAIL_SECTION_LABELS.personal}
+        items={buildGuestPersonalItems(guest)}
       />
       <DetailSection
         id="hospitalization"
-        title="Internación"
-        items={[
-          {
-            label: "Fecha de internación",
-            value: formatIsoDate(guest.hospitalizationDate),
-          },
-          { label: "Origen", value: describeOrigin(guest, interviewHref) },
-          {
-            label: "Motivos de internación",
-            value: guest.hospitalizationReasonLabels.join(", "),
-            isWide: true,
-          },
-          {
-            label: "Otro motivo de internación",
-            value: guest.otherHospitalizationReason,
-            isWide: true,
-          },
-          {
-            label: "Síntomas no controlados",
-            value: guest.uncontrolledSymptomLabels.join(", "),
-            isWide: true,
-          },
-        ]}
+        title={GUEST_DETAIL_SECTION_LABELS.hospitalization}
+        items={buildGuestHospitalizationItems(
+          guest,
+          describeOrigin(guest, interviewHref),
+        )}
       />
     </div>
   );
