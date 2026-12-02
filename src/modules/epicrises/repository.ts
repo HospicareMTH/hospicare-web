@@ -143,14 +143,26 @@ export type EpicrisisRecord = typeof epicrises.$inferSelect & {
   status: EpicrisisStatus;
 };
 
+const RECORD_COLUMNS = { ...getTableColumns(epicrises), status: STATUS_SQL };
+
 export async function findEpicrisisRecord(
   epicrisisId: string,
 ): Promise<EpicrisisRecord | null> {
   const [record] = await getDatabase()
-    .select({ ...getTableColumns(epicrises), status: STATUS_SQL })
+    .select(RECORD_COLUMNS)
     .from(epicrises)
     .where(eq(epicrises.id, epicrisisId));
   return record ?? null;
+}
+
+export function listEpicrisisRecordsOfGuestOldestFirst(
+  guestId: string,
+): Promise<EpicrisisRecord[]> {
+  return getDatabase()
+    .select(RECORD_COLUMNS)
+    .from(epicrises)
+    .where(eq(epicrises.guestId, guestId))
+    .orderBy(asc(epicrises.createdAt), asc(epicrises.id));
 }
 
 export async function lockEpicrisisRecord(

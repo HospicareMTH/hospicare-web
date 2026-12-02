@@ -1,4 +1,5 @@
 import type { DailyEvolutionPrint } from "@/modules/daily-evolutions";
+import { drawEpicrisis, type EpicrisisPrint } from "@/modules/epicrises";
 import type { EvaluationPrint } from "@/modules/evaluations";
 import {
   formatDateTime,
@@ -49,6 +50,7 @@ const WITHOUT_DAILY_EVOLUTIONS_NOTICE = "No hay evoluciones registradas.";
 const WITHOUT_CAM_EVALUATION_NOTICE = "No se registró la evaluación CAM.";
 const WITHOUT_PHYSICAL_EVALUATION_NOTICE =
   "No se registró la evaluación física de ingreso.";
+const WITHOUT_EPICRISES_NOTICE = "No se emitió ninguna epicrisis.";
 const EVOLUTION_GAP = 9;
 const EVOLUTION_LINE_GAP = 3;
 // El encabezado de una evolución no queda solo al pie: se reservan tres renglones.
@@ -60,6 +62,7 @@ export const FOLDER_PART_TITLES = {
   dailyEvolutions: "Evolución diaria",
   camEvaluation: "CAM",
   physicalEvaluation: "Evaluación física de ingreso",
+  epicrises: "Epicrisis",
 } as const;
 
 const GUEST_STATUS_LABELS = {
@@ -103,6 +106,7 @@ export type ClinicalFolderPdfContent = {
     generatedLine: string;
   };
   parts: FolderPartContent[];
+  epicrises: EpicrisisPrint[];
   footer: string;
 };
 
@@ -138,6 +142,20 @@ function buildAdmissionPart(folder: ClinicalFolder): FolderPartContent {
     sections: interview.sections,
     recordData: interview.recordData,
   });
+}
+
+// Cada epicrisis se imprime como su propio documento; sin ninguna, la parte lo indica.
+function buildEpicrisesNoticeParts(
+  folder: ClinicalFolder,
+): FolderPartContent[] {
+  if (folder.epicrises.length > 0) {
+    return [];
+  }
+  return [
+    buildPart(FOLDER_PART_TITLES.epicrises, {
+      notice: WITHOUT_EPICRISES_NOTICE,
+    }),
+  ];
 }
 
 function buildHospitalizationPart(folder: ClinicalFolder): FolderPartContent {
@@ -206,7 +224,9 @@ export function buildClinicalFolderPdfContent(
         folder.physicalEvaluation,
         WITHOUT_PHYSICAL_EVALUATION_NOTICE,
       ),
+      ...buildEpicrisesNoticeParts(folder),
     ],
+    epicrises: folder.epicrises,
     footer: `Carpeta de ${guest.fullName}, DNI ${formatDni(guest.dni)}`,
   };
 }
@@ -379,6 +399,16 @@ function drawPart(context: PrintContext, part: FolderPartContent): number {
   return firstPageNumber;
 }
 
+// RF-DOC-03: la epicrisis conserva su encabezado; el pie lo pone la carpeta.
+function drawFolderEpicrisis(
+  context: PrintContext,
+  epicrisis: EpicrisisPrint,
+): number {
+  const firstPageNumber = currentPageNumber(context.document) + 1;
+  drawEpicrisis(context, epicrisis.content);
+  return firstPageNumber;
+}
+
 function fillIndex(
   document: PDFKit.PDFDocument,
   index: ReservedIndex,
@@ -414,11 +444,20 @@ export async function renderClinicalFolderPdf(
   let pageCount = 0;
   const pdf = await renderPrintDocument(document, () => {
     drawCover(context, content.cover);
-    const index = reserveIndexPages(context, content.parts.length);
-    const entries = content.parts.map((part) => ({
-      title: part.title,
-      pageNumber: drawPart(context, part),
-    }));
+    const index = reserveIndexPages(
+      context,
+      content.parts.length + content.epicrises.length,
+    );
+    const entries = [
+      ...content.parts.map((part) => ({
+        title: part.title,
+        pageNumber: drawPart(context, part),
+      })),
+      ...content.epicrises.map((epicrisis) => ({
+        title: epicrisis.indexTitle,
+        pageNumber: drawFolderEpicrisis(context, epicrisis),
+      })),
+    ];
     fillIndex(document, index, entries);
     drawFooters(document, content.footer);
     pageCount = document.bufferedPageRange().count;

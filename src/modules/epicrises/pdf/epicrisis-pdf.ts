@@ -140,6 +140,19 @@ function drawPageHeader(
   document.y = y + 12;
 }
 
+// RF-DOC-01 y RF-DOC-03: la epicrisis suelta y la de la carpeta son el mismo documento.
+export function drawEpicrisis(
+  context: PrintContext,
+  content: EpicrisisPdfContent,
+): void {
+  context.drawPageHeader = () => drawPageHeader(context.document, content);
+  startNewPage(context);
+  drawFields(context, content.patient);
+  drawSections(context, content.sections);
+  drawSignature(context, content.signatureLines);
+  drawRecordData(context, content.recordData);
+}
+
 export function renderEpicrisisPdf(epicrisis: EpicrisisView): Promise<Buffer> {
   const content = buildEpicrisisPdfContent(epicrisis);
   const document = createPrintDocument({
@@ -152,11 +165,7 @@ export function renderEpicrisisPdf(epicrisis: EpicrisisView): Promise<Buffer> {
     drawPageHeader: () => drawPageHeader(document, content),
   };
   return renderPrintDocument(document, () => {
-    startNewPage(context);
-    drawFields(context, content.patient);
-    drawSections(context, content.sections);
-    drawSignature(context, content.signatureLines);
-    drawRecordData(context, content.recordData);
+    drawEpicrisis(context, content);
     drawFooters(document, content.footer);
   });
 }

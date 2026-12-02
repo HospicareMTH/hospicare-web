@@ -8,6 +8,7 @@ import {
   type DailyEvolutionPrint,
   listDailyEvolutionPrints,
 } from "@/modules/daily-evolutions";
+import { type EpicrisisPrint, listEpicrisisPrints } from "@/modules/epicrises";
 import {
   type EvaluationPrint,
   findCamEvaluationPrint,
@@ -21,6 +22,7 @@ export type ClinicalFolder = {
   dailyEvolutions: DailyEvolutionPrint[];
   camEvaluation: EvaluationPrint | null;
   physicalEvaluation: EvaluationPrint | null;
+  epicrises: EpicrisisPrint[];
   generatedAt: Date;
   generatedByName: string;
 };
@@ -47,19 +49,26 @@ export async function loadClinicalFolder(
   generatedAt: Date = new Date(),
 ): Promise<ClinicalFolder> {
   const guestId = guest.guest.id;
-  const [interview, dailyEvolutions, camEvaluation, physicalEvaluation] =
-    await Promise.all([
-      findLinkedInterview(access, guest.guest.admissionInterviewId),
-      listDailyEvolutionPrints(guestId),
-      findCamEvaluationPrint(guestId),
-      findPhysicalEvaluationPrint(guestId),
-    ]);
+  const [
+    interview,
+    dailyEvolutions,
+    camEvaluation,
+    physicalEvaluation,
+    epicrises,
+  ] = await Promise.all([
+    findLinkedInterview(access, guest.guest.admissionInterviewId),
+    listDailyEvolutionPrints(guestId),
+    findCamEvaluationPrint(guestId),
+    findPhysicalEvaluationPrint(guestId),
+    listEpicrisisPrints(guestId),
+  ]);
   return {
     guest,
     interview,
     dailyEvolutions,
     camEvaluation,
     physicalEvaluation,
+    epicrises,
     generatedAt,
     generatedByName,
   };

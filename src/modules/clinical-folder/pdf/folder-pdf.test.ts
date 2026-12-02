@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AdmissionInterviewPrint } from "@/modules/admissions";
 import type { DailyEvolutionPrint } from "@/modules/daily-evolutions";
+import type { EpicrisisPrint } from "@/modules/epicrises";
 import type { EvaluationPrint } from "@/modules/evaluations";
 import type { GuestPrint } from "@/modules/guests";
 
@@ -73,9 +74,28 @@ const FOLDER: ClinicalFolder = {
   dailyEvolutions: [],
   camEvaluation: null,
   physicalEvaluation: null,
+  epicrises: [],
   generatedAt: new Date("2026-12-02T17:30:00Z"),
   generatedByName: "Ana Prueba",
 };
+
+function buildEpicrisisPrint(isAnnulled: boolean): EpicrisisPrint {
+  return {
+    indexTitle: isAnnulled
+      ? "Epicrisis emitida el 20/11/2026 · Anulada"
+      : "Epicrisis emitida el 22/11/2026",
+    content: {
+      title: "Epicrisis de José María Núñez",
+      issuedLine: "Documento médico-legal · Emitida el 20/11/2026 11:30",
+      isAnnulled,
+      patient: [{ label: "Paciente", value: "José María Núñez" }],
+      sections: [],
+      signatureLines: ["Ana Prueba", "Matrícula MN 12345"],
+      recordData: [],
+      footer: "Epicrisis de José María Núñez, DNI 11.222.333",
+    },
+  };
+}
 
 const ANNULLED_EVOLUTION: DailyEvolutionPrint = {
   heading: "12/11/2026 10:00 · Ana Prueba · Medicina",
@@ -125,6 +145,7 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       "Evolución diaria",
       "CAM",
       "Evaluación física de ingreso",
+      "Epicrisis",
     ]);
     expect(content.parts[0]?.sections).toBe(INTERVIEW.sections);
     expect(content.parts[1]?.sections).toBe(GUEST_PRINT.sections);
@@ -146,7 +167,7 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
   });
 
   it("RF-DOC-03: las partes sin registros siguen presentes y lo indican", () => {
-    const [, , dailyEvolutions, camEvaluation, physicalEvaluation] =
+    const [, , dailyEvolutions, camEvaluation, physicalEvaluation, epicrises] =
       buildClinicalFolderPdfContent(FOLDER).parts;
 
     expect(dailyEvolutions?.notice).toBe("No hay evoluciones registradas.");
@@ -154,6 +175,20 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     expect(physicalEvaluation?.notice).toBe(
       "No se registró la evaluación física de ingreso.",
     );
+    expect(epicrises?.notice).toBe("No se emitió ninguna epicrisis.");
+  });
+
+  it("RF-DOC-03: cada epicrisis se imprime como su documento, en hoja nueva y con su entrada en el índice", async () => {
+    const epicrises = [buildEpicrisisPrint(true), buildEpicrisisPrint(false)];
+    const folder = { ...FOLDER, epicrises };
+
+    const content = buildClinicalFolderPdfContent(folder);
+    const { pdf, pageCount } = await renderClinicalFolderPdf(folder);
+
+    expect(content.parts.map(({ title }) => title)).not.toContain("Epicrisis");
+    expect(content.epicrises).toBe(epicrises);
+    expect(pageCount).toBe(9);
+    expect(countPages(pdf)).toBe(9);
   });
 
   it("RF-DOC-03, R-12: la evolución diaria incluye las anuladas y cada evaluación sale como la pantalla", () => {
@@ -237,8 +272,8 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     });
 
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(pageCount).toBe(7);
-    expect(countPages(pdf)).toBe(7);
+    expect(pageCount).toBe(8);
+    expect(countPages(pdf)).toBe(8);
   });
 
   it("CS-06: una evolución diaria larga sigue en hojas nuevas de la misma parte", async () => {
@@ -255,7 +290,7 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       dailyEvolutions: evolutions,
     });
 
-    expect(pageCount).toBeGreaterThan(7);
+    expect(pageCount).toBeGreaterThan(8);
     expect(countPages(pdf)).toBe(pageCount);
   });
 

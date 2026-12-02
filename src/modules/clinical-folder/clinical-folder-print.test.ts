@@ -13,6 +13,10 @@ import {
   restrictSignedInUserTo,
   signInAsSuperUser,
 } from "@/testing/action-session";
+import {
+  closeGuestWithEpicrisis,
+  insertAnnulledEpicrisis,
+} from "@/testing/epicrisis-closure";
 
 import { buildClinicalFolderPdfContent } from "./pdf/folder-pdf";
 import { handleClinicalFolderPdfRequest } from "./pdf-route";
@@ -96,7 +100,7 @@ describe("carpeta completa: impresión", () => {
         actor_user_id: actorUserId,
         ip_address: CLIENT_IP,
         user_agent: "Navegador de prueba",
-        details: { pageCount: 7 },
+        details: { pageCount: 8 },
       },
     ]);
   });
@@ -138,6 +142,39 @@ describe("carpeta completa: impresión", () => {
       label: "Origen",
       value: "Admisión",
     });
+  });
+
+  it("RF-DOC-03: reúne todas las epicrisis, también las anuladas, de la más antigua a la más reciente", async () => {
+    const actorUserId = await signInAsSuperUser();
+    const guestId = await insertFictitiousGuestId();
+    await insertAnnulledEpicrisis(guestId, actorUserId);
+    await closeGuestWithEpicrisis(guestId);
+    const guest = await findGuestPrint(guestId);
+    if (!guest) {
+      throw new Error("No se encontró el huésped de prueba.");
+    }
+    const { name, access } = await getCurrentUser();
+
+    const folder = await loadClinicalFolder(access, guest, name);
+    const response = await handleClinicalFolderPdfRequest(
+      buildRequest(guestId),
+      guestId,
+    );
+
+    expect(folder.epicrises.map(({ indexTitle }) => indexTitle)).toEqual([
+      expect.stringMatching(
+        /^Epicrisis emitida el \d{2}\/\d{2}\/\d{4} · Anulada$/,
+      ),
+      expect.stringMatching(/^Epicrisis emitida el \d{2}\/\d{2}\/\d{4}$/),
+    ]);
+    expect(folder.epicrises.map(({ content }) => content.isAnnulled)).toEqual([
+      true,
+      false,
+    ]);
+    expect(response.status).toBe(200);
+    await expect(listPrintEntries(guestId)).resolves.toMatchObject([
+      { details: { pageCount: 9 } },
+    ]);
   });
 
   it("RF-DOC-02, 8.2: la carpeta de un huésped anulado también se imprime, con su anulación en Internación", async () => {
