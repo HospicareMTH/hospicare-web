@@ -121,7 +121,7 @@ El sistema tiene 29 pantallas y 2 documentos PDF, organizados en 7 destinos de n
 | `/huespedes/[id]` | Ficha con 3 pestañas | `guests.records.view` |
 | `/huespedes/[id]/editar` | Edición de huésped | `guests.records.update` |
 | `/huespedes/[id]/evaluacion-fisica` | Evaluación física de ingreso: carga, consulta y modificación | `guests.physical_evaluations.view`; cargar y modificar piden `guests.physical_evaluations.create` y `guests.physical_evaluations.update` |
-| `/huespedes/[id]/carpeta` | PDF de carpeta completa | `guests.folders.print` |
+| `/huespedes/[id]/carpeta` | PDF de carpeta completa | `guests.records.view` y `guests.folders.print` |
 | `/epicrisis` | Listado de epicrisis | `epicrises.records.view` |
 | `/epicrisis/nueva` | Selección de huésped y emisión | `epicrises.records.create` |
 | `/epicrisis/[id]` | Detalle de epicrisis | `epicrises.records.view` |
@@ -400,11 +400,11 @@ Las preguntas de Sí o No empiezan en "No". Motivo, conocimiento del diagnóstic
 | ID | Requisito | Reglas |
 | --- | --- | --- |
 | RF-DOC-01 | La epicrisis debe generar un PDF institucional. | Logo, estado, datos del paciente, 4 secciones en dos columnas, firma con aclaración y matrícula, datos de registro, marca de agua. La firma es una línea para firmar a mano, con el nombre de quien la emitió y la matrícula del profesional activo con su mismo correo (RF-EVO-03); sin matrícula cargada, queda una línea en blanco. Una epicrisis anulada se imprime con el estado "Anulada" bien visible. Objetivo: una hoja A4; continúa si el texto lo requiere. |
-| RF-DOC-02 | Debe poder generarse la carpeta completa del huésped en un PDF. | En cualquier momento, desde la ficha o el listado. Permiso propio. |
-| RF-DOC-03 | La carpeta debe seguir un orden fijo. | Portada e índice, Admisión, Internación, Evolución diaria, CAM, Evaluación física de ingreso, Anexos y Epicrisis. Cada parte en hoja nueva. Registros de más antiguo a más reciente. La portada muestra el número de historia clínica. |
+| RF-DOC-02 | Debe poder generarse la carpeta completa del huésped en un PDF. | En cualquier momento, desde la ficha o el listado, también con el huésped anulado o con epicrisis activa. Pide ver huéspedes e imprimir carpetas. La carpeta sale completa, sin depender de los permisos de ver de cada parte. |
+| RF-DOC-03 | La carpeta debe seguir un orden fijo. | Portada e índice, Admisión, Internación, Evolución diaria, CAM, Evaluación física de ingreso, Anexos y Epicrisis. Cada parte en hoja nueva y siempre presente: sin registros, lo indica. Registros de más antiguo a más reciente. La portada muestra logo, título, nombre, DNI, número de historia clínica, fecha de internación, estado (vigente, con epicrisis activa o anulado; la anulación también figura en Internación) y cuándo y quién la generó. El índice, en la hoja siguiente, da la página de cada parte y de cada adjunto. Sin entrevista, Admisión lo indica; una entrevista anulada se imprime marcada como anulada, con su motivo. Las evoluciones anuladas se imprimen en su lugar, marcadas como anuladas, con fecha, responsable y motivo; las notas aclaratorias van debajo de su evolución. Entran todas las epicrisis, cada una como su PDF (RF-DOC-01), con el pie de la carpeta. |
 | RF-DOC-04 | Todas las hojas deben estar identificadas. | Marca de agua, nombre y DNI, y "Página X de Y", incluidos los adjuntos. |
-| RF-DOC-05 | Los adjuntos deben integrarse a la carpeta. | Imágenes JPG y PNG en hoja propia, PDF hoja por hoja. Lo no imprimible figura en el índice con su motivo. |
-| RF-DOC-06 | Cada generación de carpeta debe quedar en el registro de actividad. | Quién, cuándo, cantidad de páginas y adjuntos. |
+| RF-DOC-05 | Los adjuntos deben integrarse a la carpeta. | Solo los vigentes: primero los de la entrevista y después los de la evaluación física de ingreso, cada grupo de más antiguo a más reciente. Imágenes JPG y PNG en hoja propia, PDF hoja por hoja, ajustados a una hoja A4 vertical sin recortar ni rotar. Lo no imprimible figura en el índice con su motivo: Word o Excel, PDF protegido o dañado, imagen dañada o archivo no disponible. Un adjunto que no se puede leer no impide generar la carpeta. |
+| RF-DOC-06 | Cada generación de carpeta debe quedar en el registro de actividad. | Quién, cuándo, IP, navegador, cantidad de páginas, de adjuntos incluidos y de adjuntos no imprimibles. Se registra antes de entregar el PDF; si no se puede registrar, el PDF no se entrega. |
 
 ## 7. Requisitos funcionales: catálogos, tablero y funciones transversales
 
@@ -447,7 +447,7 @@ Todas las ventanas temporales son de 7 días y se calculan en hora de Buenos Air
 | --- | --- |
 | Operación general | Huéspedes activos, admisiones pendientes, carga de 7 días |
 | Admisiones | Entrevistas registradas en 7 días; conversión a huésped: porcentaje de entrevistas vigentes con huésped vigente; pendientes de decisión: entrevistas vigentes sin huésped vigente |
-| Huéspedes | Huéspedes vigentes; vigentes que ingresaron desde una entrevista; vigentes con obra social cargada, en cantidad y porcentaje; carpetas impresas |
+| Huéspedes | Huéspedes vigentes; vigentes que ingresaron desde una entrevista; vigentes con obra social cargada, en cantidad y porcentaje; carpetas impresas en 7 días |
 | Epicrisis | Activas: no anuladas, incluidas las firmes, de huéspedes vigentes; emitidas en 7 días, por fecha de emisión; anuladas, en total acumulado |
 | Seguimiento clínico | Evaluaciones CAM con delirium probable y evaluaciones físicas de ingreso con úlceras, sobre huéspedes vigentes evaluados; promedio de cada síntoma de la ESAS, sobre huéspedes vigentes; evoluciones registradas en 7 días, sin anuladas ni de huéspedes anulados |
 | Calidad de datos | Completitud de cobertura; adjuntos clínicos: adjuntos vigentes de entrevistas y de evaluaciones físicas de ingreso, sin los eliminados ni los de entrevistas o huéspedes anulados; opciones activas por catálogo |
@@ -525,7 +525,7 @@ La carpeta PDF se puede generar en cualquier punto del ciclo, incluso con el reg
 | Entrevista | Anulada | Anular con motivo | Sale de la operación |
 | Huésped | Vigente | Aceptar entrevista o alta manual | Todo el seguimiento |
 | Huésped | Bloqueado | Epicrisis activa | Consultar e imprimir |
-| Huésped | Anulado | Anular, sin epicrisis activa | Sale de la operación |
+| Huésped | Anulado | Anular, sin epicrisis activa | Sale de la operación; se consulta e imprime su carpeta |
 | Evolución | Editable | Dentro de la ventana | Editar, anular, agregar nota |
 | Evolución | Bloqueada | Fuera de la ventana | Agregar nota |
 | Evolución | Anulada | Anular con motivo | Sale del historial activo |
@@ -784,7 +784,7 @@ Hay 8 riesgos de prioridad alta en el sistema actual que conviene resolver o ace
 | R-09 | Media | El segundo factor es opcional, incluso para Super user, y un correo sin verificar no impide entrar. | Menor protección sobre datos de salud. | `src/lib/auth.ts:276` |
 | R-10 | Media | Las lecturas no se auditan: ver una ficha, imprimir una epicrisis o exportar a Excel no deja rastro. Solo la carpeta se registra. | No se puede saber quién consultó datos de un huésped. Se resuelve para la epicrisis: cada impresión queda registrada (RF-EPI-10). | `src/app/epicrisis/[id]/pdf/route.ts` |
 | R-11 | Media | El registro de actividad se escribe después del cambio y fuera de su transacción; el estado "fallido" nunca se usa. | Puede haber cambios sin registro y los intentos fallidos no constan. | `src/lib/audit/database-action-logs.ts:52` |
-| R-12 | Media | La carpeta "completa" omite las evoluciones anuladas. | El documento impreso no refleja todo lo ocurrido. | `src/lib/guests/folder/service.ts:64` |
+| R-12 | Media | La carpeta "completa" omite las evoluciones anuladas. | El documento impreso no refleja todo lo ocurrido. Se resuelve: la carpeta imprime las evoluciones anuladas marcadas como tales (RF-DOC-03). | `src/lib/guests/folder/service.ts:64` |
 | R-13 | Media | El DNI no es único ni se advierte su repetición. | Huéspedes duplicados, contra la identificación inequívoca pedida. Se resuelve con un aviso, sin impedir el guardado, en entrevistas y huéspedes. | `src/db/schema.ts:704` |
 | R-14 | Media | Tras anular un huésped creado desde admisión, aceptar de nuevo la entrevista falla por una restricción de unicidad. | La entrevista queda sin salida y el usuario ve un error técnico. Se resuelve: aceptar de nuevo crea un huésped nuevo (RF-HUE-02). | `src/db/schema.ts:700` |
 | R-15 | Media | Pasada la ventana, una epicrisis no se puede corregir ni anular por ningún medio. | Un error queda firme y el huésped, bloqueado para siempre. Se acepta por ahora, hasta responder la pregunta de 14.4: el margen de corrección es la ventana configurable (RF-CFG-01). | `src/lib/epicrises/service.ts:564` |
@@ -793,7 +793,7 @@ Hay 8 riesgos de prioridad alta en el sistema actual que conviene resolver o ace
 | R-18 | Baja | Existen 5 permisos sin función: editar y anular CAM, editar y anular evaluación física, modificar adjuntos físicos. | Administración asigna permisos que no hacen nada. Hoy esos registros no se pueden corregir. Para CAM y evaluación física de ingreso se resuelve en la 5.1: ver, crear y modificar. Los adjuntos de la evaluación física no tienen modificar: ver, crear y eliminar. | `src/lib/auth/permission-catalog.ts:98` |
 | R-19 | Baja | La exportación a Excel incluye solo la página visible, y los listados clínicos cargan toda la tabla en memoria. | Reportes incompletos; degradación al crecer el volumen. | `src/components/admin/base-data-table.tsx:192` |
 | R-20 | Baja | Anular exige criterios distintos: 4 caracteres en entrevista y epicrisis, 10 en evolución, ninguno en huésped. | Trazabilidad despareja. Se resuelve: entrevista, huésped, evolución y epicrisis usan de 10 a 500 caracteres. | `src/lib/guests/service.ts:795` |
-| R-21 | Baja | Si se anula una entrevista con huésped, la carpeta informa que se registró sin entrevista. | Dato impreso incorrecto. | `src/lib/guests/folder/service.ts:62` |
+| R-21 | Baja | Si se anula una entrevista con huésped, la carpeta informa que se registró sin entrevista. | Dato impreso incorrecto. Se resuelve: la carpeta imprime la entrevista marcada como anulada, con su motivo (RF-DOC-03). | `src/lib/guests/folder/service.ts:62` |
 | R-22 | Baja | Editar la entrevista luego de aceptarla no actualiza al huésped. | Dos versiones de la identidad de una misma persona. Se acepta: la entrevista aceptada avisa que sus cambios no se pasan al huésped (RF-ENT-04). | `src/lib/admissions/service.ts:727` |
 | R-23 | Baja | Solo obras sociales evita duplicados; los demás catálogos los admiten. | Reportes fragmentados. | `src/lib/guests/service.ts:1379` |
 | R-24 | Baja | El README describe un proveedor de autenticación que ya no se usa. | Confunde a quien despliega. | `README.md` |
@@ -870,7 +870,7 @@ La reconstrucción se mantiene como un monolito modular sobre PostgreSQL, desple
 | Autenticación | Better Auth | Segundo factor obligatorio por rol | R-09 |
 | Permisos | Catálogo propio en código | Bloqueo de autoasignación de Super user | R-01 |
 | Archivos | Backblaze B2 privado, con Object Lock, por su API compatible con S3 (AWS SDK v3) | Reemplaza UploadThing | R-04, R-05 |
-| Documentos | pdfkit, que dibuja también los trazos del logo; @fontsource/ibm-plex-sans para la tipografía | El folio persistente, el hash y pdf-lib quedan pendientes | B-04 |
+| Documentos | pdfkit, que dibuja también los trazos del logo; @fontsource/ibm-plex-sans para la tipografía; pdf-lib para intercalar en la carpeta las hojas de los PDF adjuntos | El folio persistente y el hash quedan pendientes | RF-DOC-05, B-04 |
 | Excel | ExcelJS en el servidor | Reemplaza `xlsx` | R-10, R-19, B-06 |
 | Correo | Resend | Se mantiene | Solo avisos de acceso, sin datos clínicos |
 | Interfaz | shadcn/ui (estilo radix-nova) como base obligatoria, con Tailwind; @dnd-kit para arrastrar y reordenar filas | Única base de UI y una sola librería de primitivas | RNF-25 a RNF-27; hoy conviven Radix y Base UI |
@@ -932,7 +932,7 @@ src/
   components/
     ui/                 shadcn/ui
     shared/             Composiciones reutilizables de shadcn/ui
-  platform/             Base de datos, autenticación, archivos y fechas
+  platform/             Base de datos, autenticación, archivos, fechas y documentos impresos
 ```
 
 Un dominio grande se divide en subdominios dentro de su carpeta. Cada subdominio repite la estructura de capas y componentes; las tablas, los permisos, `index.ts` y `components/index.ts` siguen siendo del dominio. `access` se divide en `auth` (ingreso, sesión, recuperación y segundo factor), `authorization` (permisos vigentes y shell autenticado), `roles`, `users`, `invitations`, `account` (Mi cuenta) y `administration` (navegación de Administración).
@@ -1066,7 +1066,7 @@ Railway no tiene región en Sudamérica, Backblaze B2 tampoco ofrece esa ubicaci
 | CS-03 | Enviar una carga de ataque conocida en staging | La bloquea el WAF | SC-05 |
 | CS-04 | Falsificar `X-Forwarded-For` durante intentos de ingreso | El límite se aplica igual | SC-11 |
 | CS-05 | Pedir una pantalla privada y un PDF | Sin caché en Cloudflare | SC-08 |
-| CS-06 | Generar la carpeta más grande disponible | Termina antes de 125 segundos | SC-10 |
+| CS-06 | Generar la carpeta más grande disponible: 365 evoluciones de 2000 caracteres, 10 PDF de 16 MB y 10 imágenes de 8 MB | Termina antes de 125 segundos | SC-10 |
 | CS-07 | Inspeccionar el historial de la imagen | No aparece ningún secreto | SR-05 |
 | CS-08 | Restaurar a un momento dado y desde la copia externa | Datos íntegros dentro del objetivo | SB-01, SB-03, SB-07 |
 | CS-09 | Intentar borrar un objeto bloqueado | B2 lo rechaza | SA-02 |
