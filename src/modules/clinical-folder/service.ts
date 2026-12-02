@@ -3,6 +3,7 @@ import {
   type AdmissionInterviewPrint,
   findAdmissionInterviewPrint,
 } from "@/modules/admissions";
+import { type AnnexPrint, listAnnexPrints } from "@/modules/attachments";
 import { recordDocumentAccess } from "@/modules/audit";
 import {
   type DailyEvolutionPrint,
@@ -13,6 +14,7 @@ import {
   type EvaluationPrint,
   findCamEvaluationPrint,
   findPhysicalEvaluationPrint,
+  type PhysicalEvaluationPrint,
 } from "@/modules/evaluations";
 import type { GuestPrint } from "@/modules/guests";
 
@@ -21,7 +23,8 @@ export type ClinicalFolder = {
   interview: AdmissionInterviewPrint | null;
   dailyEvolutions: DailyEvolutionPrint[];
   camEvaluation: EvaluationPrint | null;
-  physicalEvaluation: EvaluationPrint | null;
+  physicalEvaluation: PhysicalEvaluationPrint | null;
+  annexes: AnnexPrint[];
   epicrises: EpicrisisPrint[];
   generatedAt: Date;
   generatedByName: string;
@@ -49,6 +52,7 @@ export async function loadClinicalFolder(
   generatedAt: Date = new Date(),
 ): Promise<ClinicalFolder> {
   const guestId = guest.guest.id;
+  const admissionInterviewId = guest.guest.admissionInterviewId;
   const [
     interview,
     dailyEvolutions,
@@ -56,18 +60,23 @@ export async function loadClinicalFolder(
     physicalEvaluation,
     epicrises,
   ] = await Promise.all([
-    findLinkedInterview(access, guest.guest.admissionInterviewId),
+    findLinkedInterview(access, admissionInterviewId),
     listDailyEvolutionPrints(guestId),
     findCamEvaluationPrint(guestId),
     findPhysicalEvaluationPrint(guestId),
     listEpicrisisPrints(guestId),
   ]);
+  const annexes = await listAnnexPrints({
+    admissionInterviewId,
+    physicalEvaluationId: physicalEvaluation?.evaluationId ?? null,
+  });
   return {
     guest,
     interview,
     dailyEvolutions,
     camEvaluation,
     physicalEvaluation,
+    annexes,
     epicrises,
     generatedAt,
     generatedByName,
@@ -76,7 +85,11 @@ export async function loadClinicalFolder(
 
 export const FOLDER_PRINTED_ACTION = "guest.folder_printed";
 
-export type FolderPrintSummary = { pageCount: number };
+export type FolderPrintSummary = {
+  pageCount: number;
+  includedAttachmentCount: number;
+  unprintableAttachmentCount: number;
+};
 
 // RF-DOC-06 y R-10: cada generación de la carpeta queda en el registro de actividad.
 export function recordClinicalFolderPrint(

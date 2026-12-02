@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
 import {
   type DatabaseTransaction,
@@ -122,16 +122,30 @@ export function listActiveAttachmentTargets(): Promise<
     .where(isNull(attachments.removedAt));
 }
 
-export function listAttachmentRecordsOfTarget(
-  target: AttachmentTarget,
-): Promise<AttachmentRecord[]> {
+function isActiveAttachmentOf(target: AttachmentTarget) {
   const targetColumn =
     target.kind === "admissionInterview"
       ? attachments.admissionInterviewId
       : attachments.physicalEvaluationId;
+  return and(eq(targetColumn, target.id), isNull(attachments.removedAt));
+}
+
+export function listAttachmentRecordsOfTarget(
+  target: AttachmentTarget,
+): Promise<AttachmentRecord[]> {
   return getDatabase()
     .select()
     .from(attachments)
-    .where(and(eq(targetColumn, target.id), isNull(attachments.removedAt)))
+    .where(isActiveAttachmentOf(target))
     .orderBy(desc(attachments.uploadedAt), desc(attachments.id));
+}
+
+export function listAttachmentRecordsOfTargetOldestFirst(
+  target: AttachmentTarget,
+): Promise<AttachmentRecord[]> {
+  return getDatabase()
+    .select()
+    .from(attachments)
+    .where(isActiveAttachmentOf(target))
+    .orderBy(asc(attachments.uploadedAt), asc(attachments.id));
 }

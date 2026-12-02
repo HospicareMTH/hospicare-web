@@ -529,15 +529,21 @@ export async function findCamEvaluationPrint(
   };
 }
 
+// RF-DOC-05: la carpeta busca los adjuntos de la evaluación por su id.
+export type PhysicalEvaluationPrint = EvaluationPrint & {
+  evaluationId: string;
+};
+
 // RF-DOC-03: la carpeta imprime la evaluación física de ingreso como la pantalla.
 export async function findPhysicalEvaluationPrint(
   guestId: string,
-): Promise<EvaluationPrint | null> {
+): Promise<PhysicalEvaluationPrint | null> {
   const evaluation = await findPhysicalEvaluationOfGuest(guestId);
   if (!evaluation) {
     return null;
   }
   return {
+    evaluationId: evaluation.id,
     leadFields: buildPhysicalEvaluationLeadItems(evaluation),
     sections: buildPhysicalEvaluationBlocks(evaluation).map((block) => ({
       title: block.title,

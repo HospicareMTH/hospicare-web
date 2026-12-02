@@ -1,13 +1,21 @@
 // @vitest-environment node
 
+import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import type { AdmissionInterviewPrint } from "@/modules/admissions";
+import type { AnnexPrint } from "@/modules/attachments";
 import type { DailyEvolutionPrint } from "@/modules/daily-evolutions";
 import type { EpicrisisPrint } from "@/modules/epicrises";
-import type { EvaluationPrint } from "@/modules/evaluations";
+import type { PhysicalEvaluationPrint } from "@/modules/evaluations";
 import type { GuestPrint } from "@/modules/guests";
 
+import {
+  buildFictitiousPdf,
+  buildFictitiousPng,
+  buildProtectedPdf,
+  DAMAGED_FILE_BYTES,
+} from "../annex-test-files";
 import type { ClinicalFolder } from "../service";
 import {
   buildClinicalFolderFileName,
@@ -74,6 +82,7 @@ const FOLDER: ClinicalFolder = {
   dailyEvolutions: [],
   camEvaluation: null,
   physicalEvaluation: null,
+  annexes: [],
   epicrises: [],
   generatedAt: new Date("2026-12-02T17:30:00Z"),
   generatedByName: "Ana Prueba",
@@ -106,11 +115,30 @@ const ANNULLED_EVOLUTION: DailyEvolutionPrint = {
   clarifications: [],
 };
 
-const PHYSICAL_EVALUATION: EvaluationPrint = {
+const PHYSICAL_EVALUATION: PhysicalEvaluationPrint = {
+  evaluationId: "00000000-0000-4000-8000-000000000003",
   leadFields: [{ label: "Fecha de la evaluación", value: "12/11/2026" }],
   sections: [{ title: "Dolor", fields: [], notice: "Sin dolor en la ESAS." }],
   recordData: [{ label: "Creada", value: "12/11/2026 10:00 por Ana Prueba" }],
 };
+
+function buildAnnex(
+  fileName: string,
+  kind: AnnexPrint["kind"],
+  bytes: Uint8Array | null,
+): AnnexPrint {
+  return {
+    fileName,
+    caption: `${fileName} · Entrevista de admisión · Subido el 12/11/2026 por Ana Prueba`,
+    kind,
+    readFile: async () => {
+      if (!bytes) {
+        throw new Error("Archivo ficticio no disponible.");
+      }
+      return bytes;
+    },
+  };
+}
 
 function countPages(pdf: Buffer): number {
   return pdf.toString("latin1").match(/\/Type \/Page\b(?!s)/g)?.length ?? 0;
@@ -133,19 +161,20 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     expect(content.cover.isGuestAnnulled).toBe(false);
   });
 
-  it("RF-DOC-03: sigue el orden fijo de las partes", () => {
-    const content = buildClinicalFolderPdfContent({
-      ...FOLDER,
-      interview: INTERVIEW,
-    });
+  it("RF-DOC-03: sigue el orden fijo de las partes", async () => {
+    const folder = { ...FOLDER, interview: INTERVIEW };
 
-    expect(content.parts.map(({ title }) => title)).toEqual([
-      "Admisión",
-      "Internación",
-      "Evolución diaria",
-      "CAM",
-      "Evaluación física de ingreso",
-      "Epicrisis",
+    const content = buildClinicalFolderPdfContent(folder);
+    const { indexEntries } = await renderClinicalFolderPdf(folder);
+
+    expect(indexEntries).toEqual([
+      { title: "Admisión", pageNumber: 3 },
+      { title: "Internación", pageNumber: 4 },
+      { title: "Evolución diaria", pageNumber: 5 },
+      { title: "CAM", pageNumber: 6 },
+      { title: "Evaluación física de ingreso", pageNumber: 7 },
+      { title: "Anexos", pageNumber: 8 },
+      { title: "Epicrisis", pageNumber: 9 },
     ]);
     expect(content.parts[0]?.sections).toBe(INTERVIEW.sections);
     expect(content.parts[1]?.sections).toBe(GUEST_PRINT.sections);
@@ -167,15 +196,18 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
   });
 
   it("RF-DOC-03: las partes sin registros siguen presentes y lo indican", () => {
-    const [, , dailyEvolutions, camEvaluation, physicalEvaluation, epicrises] =
-      buildClinicalFolderPdfContent(FOLDER).parts;
+    const content = buildClinicalFolderPdfContent(FOLDER);
+    const [, , dailyEvolutions, camEvaluation, physicalEvaluation] =
+      content.parts;
 
     expect(dailyEvolutions?.notice).toBe("No hay evoluciones registradas.");
     expect(camEvaluation?.notice).toBe("No se registró la evaluación CAM.");
     expect(physicalEvaluation?.notice).toBe(
       "No se registró la evaluación física de ingreso.",
     );
-    expect(epicrises?.notice).toBe("No se emitió ninguna epicrisis.");
+    expect(content.epicrisesNotice?.notice).toBe(
+      "No se emitió ninguna epicrisis.",
+    );
   });
 
   it("RF-DOC-03: cada epicrisis se imprime como su documento, en hoja nueva y con su entrada en el índice", async () => {
@@ -183,12 +215,16 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     const folder = { ...FOLDER, epicrises };
 
     const content = buildClinicalFolderPdfContent(folder);
-    const { pdf, pageCount } = await renderClinicalFolderPdf(folder);
+    const { pdf, pageCount, indexEntries } =
+      await renderClinicalFolderPdf(folder);
 
-    expect(content.parts.map(({ title }) => title)).not.toContain("Epicrisis");
-    expect(content.epicrises).toBe(epicrises);
-    expect(pageCount).toBe(9);
-    expect(countPages(pdf)).toBe(9);
+    expect(content.epicrisesNotice).toBeNull();
+    expect(indexEntries.slice(-2)).toEqual([
+      { title: "Epicrisis emitida el 20/11/2026 · Anulada", pageNumber: 9 },
+      { title: "Epicrisis emitida el 22/11/2026", pageNumber: 10 },
+    ]);
+    expect(pageCount).toBe(10);
+    expect(countPages(pdf)).toBe(10);
   });
 
   it("RF-DOC-03, R-12: la evolución diaria incluye las anuladas y cada evaluación sale como la pantalla", () => {
@@ -272,8 +308,8 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     });
 
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(pageCount).toBe(8);
-    expect(countPages(pdf)).toBe(8);
+    expect(pageCount).toBe(9);
+    expect(countPages(pdf)).toBe(9);
   });
 
   it("CS-06: una evolución diaria larga sigue en hojas nuevas de la misma parte", async () => {
@@ -290,8 +326,104 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       dailyEvolutions: evolutions,
     });
 
-    expect(pageCount).toBeGreaterThan(8);
+    expect(pageCount).toBeGreaterThan(9);
     expect(countPages(pdf)).toBe(pageCount);
+  });
+
+  it("RF-DOC-05, CA-17: incluye los adjuntos en orden y lo no imprimible figura en el índice con su motivo", async () => {
+    const annexes = [
+      buildAnnex(
+        "estudio.pdf",
+        "pdf",
+        await buildFictitiousPdf({ pageCount: 2 }),
+      ),
+      buildAnnex("foto.png", "image", buildFictitiousPng(40, 30)),
+      buildAnnex("informe.docx", "word", null),
+      buildAnnex("planilla.xlsx", "excel", null),
+      buildAnnex("protegido.pdf", "pdf", await buildProtectedPdf()),
+      buildAnnex("dañado.pdf", "pdf", DAMAGED_FILE_BYTES),
+      buildAnnex("dañada.jpg", "image", DAMAGED_FILE_BYTES),
+      buildAnnex("faltante.pdf", "pdf", null),
+    ];
+
+    const result = await renderClinicalFolderPdf({ ...FOLDER, annexes });
+    const finalPdf = await PDFDocument.load(result.pdf, {
+      updateMetadata: false,
+    });
+
+    expect(result.indexEntries.slice(5)).toEqual([
+      { title: "Anexos", pageNumber: 8 },
+      { title: "estudio.pdf", pageNumber: 8, isNested: true },
+      { title: "foto.png", pageNumber: 10, isNested: true },
+      {
+        title: "informe.docx · No se imprime: es un archivo de Word",
+        pageNumber: null,
+        isNested: true,
+      },
+      {
+        title: "planilla.xlsx · No se imprime: es un archivo de Excel",
+        pageNumber: null,
+        isNested: true,
+      },
+      {
+        title: "protegido.pdf · No se imprime: es un PDF protegido",
+        pageNumber: null,
+        isNested: true,
+      },
+      {
+        title: "dañado.pdf · No se imprime: el PDF está dañado",
+        pageNumber: null,
+        isNested: true,
+      },
+      {
+        title: "dañada.jpg · No se imprime: la imagen está dañada",
+        pageNumber: null,
+        isNested: true,
+      },
+      {
+        title: "faltante.pdf · No se imprime: el archivo no está disponible",
+        pageNumber: null,
+        isNested: true,
+      },
+      { title: "Epicrisis", pageNumber: 11 },
+    ]);
+    expect(result.includedAttachmentCount).toBe(2);
+    expect(result.unprintableAttachmentCount).toBe(6);
+    expect(result.pageCount).toBe(11);
+    expect(finalPdf.getPageCount()).toBe(11);
+  });
+
+  it("RNF-07: al intercalar los PDF adjuntos, el documento sigue sin nombrar la librería", async () => {
+    const annexes = [
+      buildAnnex(
+        "estudio.pdf",
+        "pdf",
+        await buildFictitiousPdf({ pageCount: 1 }),
+      ),
+    ];
+
+    const { pdf } = await renderClinicalFolderPdf({ ...FOLDER, annexes });
+    const finalPdf = await PDFDocument.load(pdf, { updateMetadata: false });
+
+    expect(finalPdf.getProducer()).toBe("Hospice Madre Teresa");
+    expect(finalPdf.getCreator()).toBe("Hospice Madre Teresa");
+  });
+
+  it("RF-DOC-05: sin adjuntos imprimibles, Anexos lo indica en una hoja propia", async () => {
+    const { indexEntries, pageCount } = await renderClinicalFolderPdf({
+      ...FOLDER,
+      annexes: [buildAnnex("informe.docx", "word", null)],
+    });
+
+    expect(indexEntries.slice(5, 7)).toEqual([
+      { title: "Anexos", pageNumber: 8 },
+      {
+        title: "informe.docx · No se imprime: es un archivo de Word",
+        pageNumber: null,
+        isNested: true,
+      },
+    ]);
+    expect(pageCount).toBe(9);
   });
 
   it("nombra el archivo con el huésped y la fecha de generación", () => {

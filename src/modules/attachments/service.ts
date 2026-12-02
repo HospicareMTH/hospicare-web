@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { describeRecordAuthor } from "@/components/shared/record-author";
 import { findUserNames, type Permission } from "@/modules/access";
 import { recordDocumentAccess } from "@/modules/audit";
 import {
@@ -19,10 +20,12 @@ import {
   type DatabaseTransaction,
   runInTransactionAs,
 } from "@/platform/database/client";
+import { formatDate } from "@/platform/dates";
 import {
   createAttachmentDownloadUrl,
   createAttachmentUploadUrl,
   findAttachmentSize,
+  readAttachmentObject,
 } from "@/platform/object-storage";
 import {
   type OperationResult,
@@ -37,16 +40,20 @@ import {
   insertAttachmentUploads,
   listActiveAttachmentTargets,
   listAttachmentRecordsOfTarget,
+  listAttachmentRecordsOfTargetOldestFirst,
   lockAttachmentRecord,
   lockAttachmentUploadRecord,
   markAttachmentRemoved,
   registerUploadedAttachment,
 } from "./repository";
 import {
+  ATTACHMENT_TARGET_LABELS,
   type AttachmentFile,
   attachmentIdSchema,
+  type AttachmentPrintKind,
   type AttachmentTarget,
   type AttachmentTargetKind,
+  findPrintKind,
   formatFileSize,
   labelContentType,
   opensInBrowser,
@@ -282,6 +289,56 @@ export async function listAttachmentsOfTarget(
       : null,
     uploadedAt: record.uploadedAt,
   }));
+}
+
+export type AnnexPrint = {
+  fileName: string;
+  caption: string;
+  kind: AttachmentPrintKind;
+  readFile: () => Promise<Uint8Array>;
+};
+
+async function listAnnexPrintsOfTarget(
+  target: AttachmentTarget,
+): Promise<AnnexPrint[]> {
+  const records = await listAttachmentRecordsOfTargetOldestFirst(target);
+  const userNames = await findUserNames(
+    records.flatMap((record) =>
+      record.uploadedByUserId ? [record.uploadedByUserId] : [],
+    ),
+  );
+  return records.map((record) => {
+    const uploadedByName = record.uploadedByUserId
+      ? (userNames.get(record.uploadedByUserId) ?? null)
+      : null;
+    return {
+      fileName: record.fileName,
+      caption: `${record.fileName} · ${ATTACHMENT_TARGET_LABELS[target.kind]} · Subido el ${formatDate(record.uploadedAt)} por ${describeRecordAuthor(uploadedByName)}`,
+      kind: findPrintKind(record.contentType),
+      readFile: () => readAttachmentObject(record.objectKey),
+    };
+  });
+}
+
+// RF-DOC-05: solo los vigentes; primero los de la entrevista, después los de la evaluación física.
+export async function listAnnexPrints({
+  admissionInterviewId,
+  physicalEvaluationId,
+}: {
+  admissionInterviewId: string | null;
+  physicalEvaluationId: string | null;
+}): Promise<AnnexPrint[]> {
+  const targets: AttachmentTarget[] = [];
+  if (admissionInterviewId) {
+    targets.push({ kind: "admissionInterview", id: admissionInterviewId });
+  }
+  if (physicalEvaluationId) {
+    targets.push({ kind: "physicalEvaluation", id: physicalEvaluationId });
+  }
+  const annexesByTarget = await Promise.all(
+    targets.map(listAnnexPrintsOfTarget),
+  );
+  return annexesByTarget.flat();
 }
 
 export type AttachmentToOpen = {

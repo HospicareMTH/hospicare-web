@@ -44,7 +44,12 @@ export async function handleClinicalFolderPdfRequest(
   }
   try {
     const folder = await loadClinicalFolder(access, guest, name);
-    const { pdf, pageCount } = await renderClinicalFolderPdf(folder);
+    const {
+      pdf,
+      pageCount,
+      includedAttachmentCount,
+      unprintableAttachmentCount,
+    } = await renderClinicalFolderPdf(folder);
     await recordClinicalFolderPrint(
       access.userId,
       guest.guest.id,
@@ -52,12 +57,20 @@ export async function handleClinicalFolderPdfRequest(
         ipAddress: request.headers.get(CLIENT_IP_HEADER),
         userAgent: request.headers.get("user-agent"),
       },
-      { pageCount },
+      { pageCount, includedAttachmentCount, unprintableAttachmentCount },
     );
-    return new Response(new Uint8Array(pdf), {
+    // Se entrega sin copiarlo: con sus anexos puede pesar cientos de MB.
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(pdf);
+        controller.close();
+      },
+    });
+    return new Response(body, {
       headers: {
         ...PRIVATE_DOCUMENT_HEADERS,
         "Content-Type": "application/pdf",
+        "Content-Length": String(pdf.byteLength),
         "Content-Disposition": `inline; filename="${buildClinicalFolderFileName(folder)}"`,
       },
     });

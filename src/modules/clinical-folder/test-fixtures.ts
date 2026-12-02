@@ -1,6 +1,11 @@
+import { randomUUID } from "node:crypto";
+
 import { sql } from "drizzle-orm";
 
 import { getDatabase } from "@/platform/database/client";
+import { createAttachmentUploadUrl } from "@/platform/object-storage";
+
+const UPLOAD_LINK_SECONDS = 60;
 
 type Annulment = { annulledByUserId: string; reason: string };
 
@@ -77,4 +82,86 @@ export async function insertFictitiousGuestId({
     throw new Error("No se creó el huésped de prueba.");
   }
   return guest.id;
+}
+
+export async function insertFictitiousPhysicalEvaluationId(
+  guestId: string,
+): Promise<string> {
+  const result = await getDatabase().execute<{ id: string }>(
+    sql`insert into physical_admission_evaluations (
+          guest_id, evaluation_date, pain_score, tiredness_score, nausea_score,
+          depression_score, anxiety_score, drowsiness_score, appetite_score,
+          dyspnea_score, sleep_difficulty_score, wellbeing_score,
+          has_pressure_ulcers, has_edemas, has_ostomies
+        ) values (
+          ${guestId}, '2026-11-12', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          false, false, false
+        )
+        returning id`,
+  );
+  const [evaluation] = result.rows;
+  if (!evaluation) {
+    throw new Error("No se creó la evaluación física de prueba.");
+  }
+  return evaluation.id;
+}
+
+export async function storeFictitiousFile(
+  bytes: Uint8Array,
+  contentType: string,
+): Promise<string> {
+  const objectKey = `pruebas/${randomUUID()}`;
+  const uploadUrl = await createAttachmentUploadUrl({
+    objectKey,
+    contentType,
+    sizeBytes: bytes.byteLength,
+    expiresInSeconds: UPLOAD_LINK_SECONDS,
+  });
+  const upload = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": contentType },
+    body: new Blob([new Uint8Array(bytes)]),
+  });
+  if (!upload.ok) {
+    throw new Error(`El almacenamiento rechazó la carga (${upload.status}).`);
+  }
+  return objectKey;
+}
+
+export type FictitiousAttachment = {
+  target: { admissionInterviewId: string } | { physicalEvaluationId: string };
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  objectKey?: string;
+  minutesAgo?: number;
+  isRemoved?: boolean;
+};
+
+// Sin objectKey propio, el adjunto apunta a un archivo que no está en el almacenamiento.
+export async function insertFictitiousAttachment({
+  target,
+  fileName,
+  contentType,
+  sizeBytes,
+  objectKey = `pruebas/faltante-${randomUUID()}`,
+  minutesAgo = 0,
+  isRemoved = false,
+}: FictitiousAttachment): Promise<void> {
+  const admissionInterviewId =
+    "admissionInterviewId" in target ? target.admissionInterviewId : null;
+  const physicalEvaluationId =
+    "physicalEvaluationId" in target ? target.physicalEvaluationId : null;
+  await getDatabase().execute(
+    sql`insert into attachments (
+          object_key, file_name, content_type, size_bytes,
+          admission_interview_id, physical_evaluation_id, uploaded_at,
+          removed_at
+        ) values (
+          ${objectKey}, ${fileName}, ${contentType}, ${sizeBytes},
+          ${admissionInterviewId}, ${physicalEvaluationId},
+          now() - make_interval(mins => ${minutesAgo}),
+          ${isRemoved ? sql`now()` : null}
+        )`,
+  );
 }

@@ -18,12 +18,19 @@ import {
   insertAnnulledEpicrisis,
 } from "@/testing/epicrisis-closure";
 
-import { buildClinicalFolderPdfContent } from "./pdf/folder-pdf";
+import { buildFictitiousPdf } from "./annex-test-files";
+import {
+  buildClinicalFolderPdfContent,
+  renderClinicalFolderPdf,
+} from "./pdf/folder-pdf";
 import { handleClinicalFolderPdfRequest } from "./pdf-route";
 import { loadClinicalFolder } from "./service";
 import {
+  insertFictitiousAttachment,
   insertFictitiousGuestId,
   insertFictitiousInterviewId,
+  insertFictitiousPhysicalEvaluationId,
+  storeFictitiousFile,
 } from "./test-fixtures";
 
 vi.mock("next/headers", async () => {
@@ -38,6 +45,9 @@ vi.mock("@/modules/audit", async (importOriginal) => {
 const CLIENT_IP = "203.0.113.60";
 const UNKNOWN_GUEST_ID = "00000000-0000-4000-8000-000000000099";
 const ANNULMENT_REASON = "Se cargó dos veces por error.";
+const PDF_CONTENT_TYPE = "application/pdf";
+const WORD_CONTENT_TYPE =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 function buildRequest(guestId: string): Request {
   return new Request(`http://localhost/huespedes/${guestId}/carpeta`, {
@@ -100,7 +110,11 @@ describe("carpeta completa: impresión", () => {
         actor_user_id: actorUserId,
         ip_address: CLIENT_IP,
         user_agent: "Navegador de prueba",
-        details: { pageCount: 8 },
+        details: {
+          pageCount: 9,
+          includedAttachmentCount: 0,
+          unprintableAttachmentCount: 0,
+        },
       },
     ]);
   });
@@ -173,7 +187,98 @@ describe("carpeta completa: impresión", () => {
     ]);
     expect(response.status).toBe(200);
     await expect(listPrintEntries(guestId)).resolves.toMatchObject([
-      { details: { pageCount: 9 } },
+      { details: { pageCount: 10 } },
+    ]);
+  });
+
+  it("RF-DOC-05, RF-DOC-06, CA-17: incluye los adjuntos vigentes en orden y registra cuántos entraron y cuántos no", async () => {
+    await signInAsSuperUser();
+    const interviewId = await insertFictitiousInterviewId();
+    const guestId = await insertFictitiousGuestId({
+      admissionInterviewId: interviewId,
+    });
+    const evaluationId = await insertFictitiousPhysicalEvaluationId(guestId);
+    const onePagePdf = await buildFictitiousPdf({ pageCount: 1 });
+    const interview = { admissionInterviewId: interviewId };
+    await insertFictitiousAttachment({
+      target: { physicalEvaluationId: evaluationId },
+      fileName: "evaluacion.pdf",
+      contentType: PDF_CONTENT_TYPE,
+      sizeBytes: onePagePdf.byteLength,
+      objectKey: await storeFictitiousFile(onePagePdf, PDF_CONTENT_TYPE),
+      minutesAgo: 60,
+    });
+    await insertFictitiousAttachment({
+      target: interview,
+      fileName: "informe.docx",
+      contentType: WORD_CONTENT_TYPE,
+      sizeBytes: 2048,
+      minutesAgo: 30,
+    });
+    await insertFictitiousAttachment({
+      target: interview,
+      fileName: "estudio.pdf",
+      contentType: PDF_CONTENT_TYPE,
+      sizeBytes: onePagePdf.byteLength,
+      objectKey: await storeFictitiousFile(onePagePdf, PDF_CONTENT_TYPE),
+      minutesAgo: 20,
+    });
+    await insertFictitiousAttachment({
+      target: interview,
+      fileName: "eliminado.pdf",
+      contentType: PDF_CONTENT_TYPE,
+      sizeBytes: 2048,
+      minutesAgo: 15,
+      isRemoved: true,
+    });
+    await insertFictitiousAttachment({
+      target: interview,
+      fileName: "faltante.pdf",
+      contentType: PDF_CONTENT_TYPE,
+      sizeBytes: 2048,
+      minutesAgo: 10,
+    });
+    const guest = await findGuestPrint(guestId);
+    if (!guest) {
+      throw new Error("No se encontró el huésped de prueba.");
+    }
+    const { name, access } = await getCurrentUser();
+
+    const folder = await loadClinicalFolder(access, guest, name);
+    const { indexEntries, pageCount } = await renderClinicalFolderPdf(folder);
+    const response = await handleClinicalFolderPdfRequest(
+      buildRequest(guestId),
+      guestId,
+    );
+
+    expect(folder.annexes.map(({ fileName }) => fileName)).toEqual([
+      "informe.docx",
+      "estudio.pdf",
+      "faltante.pdf",
+      "evaluacion.pdf",
+    ]);
+    expect(folder.annexes[0]?.caption).toMatch(
+      /^informe\.docx · Entrevista de admisión · Subido el \d{2}\/\d{2}\/\d{4} por una persona que ya no tiene cuenta$/,
+    );
+    expect(indexEntries).toContainEqual({
+      title: "informe.docx · No se imprime: es un archivo de Word",
+      pageNumber: null,
+      isNested: true,
+    });
+    expect(indexEntries).toContainEqual({
+      title: "faltante.pdf · No se imprime: el archivo no está disponible",
+      pageNumber: null,
+      isNested: true,
+    });
+    expect(response.status).toBe(200);
+    await expect(listPrintEntries(guestId)).resolves.toMatchObject([
+      {
+        details: {
+          pageCount,
+          includedAttachmentCount: 2,
+          unprintableAttachmentCount: 2,
+        },
+      },
     ]);
   });
 

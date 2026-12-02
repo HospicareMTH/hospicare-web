@@ -1,3 +1,4 @@
+import type { AnnexPrint } from "@/modules/attachments";
 import type { DailyEvolutionPrint } from "@/modules/daily-evolutions";
 import { drawEpicrisis, type EpicrisisPrint } from "@/modules/epicrises";
 import type { EvaluationPrint } from "@/modules/evaluations";
@@ -22,6 +23,7 @@ import {
   drawSections,
   drawWatermark,
   ensureSpace,
+  findContentBoxBelow,
   PRINT_COLORS,
   PRINT_FONTS,
   PRINT_TEXT_SIZES,
@@ -35,6 +37,7 @@ import {
 } from "@/platform/print-document";
 
 import type { ClinicalFolder } from "../service";
+import { type AnnexPages, drawAnnexPages, embedPdfAnnexPages } from "./annexes";
 
 const COVER_LOGO_WIDTH = 170;
 const PART_LOGO_WIDTH = 110;
@@ -51,6 +54,10 @@ const WITHOUT_CAM_EVALUATION_NOTICE = "No se registró la evaluación CAM.";
 const WITHOUT_PHYSICAL_EVALUATION_NOTICE =
   "No se registró la evaluación física de ingreso.";
 const WITHOUT_EPICRISES_NOTICE = "No se emitió ninguna epicrisis.";
+const WITHOUT_ANNEXES_NOTICE = "No hay adjuntos.";
+const WITHOUT_PRINTABLE_ANNEXES_NOTICE =
+  "Ningún adjunto se puede imprimir. Figuran en el índice con su motivo.";
+const ANNEX_CAPTION_GAP = 8;
 const EVOLUTION_GAP = 9;
 const EVOLUTION_LINE_GAP = 3;
 // El encabezado de una evolución no queda solo al pie: se reservan tres renglones.
@@ -62,6 +69,7 @@ export const FOLDER_PART_TITLES = {
   dailyEvolutions: "Evolución diaria",
   camEvaluation: "CAM",
   physicalEvaluation: "Evaluación física de ingreso",
+  annexes: "Anexos",
   epicrises: "Epicrisis",
 } as const;
 
@@ -106,11 +114,19 @@ export type ClinicalFolderPdfContent = {
     generatedLine: string;
   };
   parts: FolderPartContent[];
+  annexes: AnnexPrint[];
   epicrises: EpicrisisPrint[];
+  epicrisesNotice: FolderPartContent | null;
   footer: string;
 };
 
-export type ClinicalFolderPdf = { pdf: Buffer; pageCount: number };
+export type ClinicalFolderPdf = {
+  pdf: Buffer;
+  pageCount: number;
+  indexEntries: PrintIndexEntry[];
+  includedAttachmentCount: number;
+  unprintableAttachmentCount: number;
+};
 
 type ReservedIndex = {
   firstPageIndex: number;
@@ -145,17 +161,15 @@ function buildAdmissionPart(folder: ClinicalFolder): FolderPartContent {
 }
 
 // Cada epicrisis se imprime como su propio documento; sin ninguna, la parte lo indica.
-function buildEpicrisesNoticeParts(
+function buildEpicrisesNotice(
   folder: ClinicalFolder,
-): FolderPartContent[] {
+): FolderPartContent | null {
   if (folder.epicrises.length > 0) {
-    return [];
+    return null;
   }
-  return [
-    buildPart(FOLDER_PART_TITLES.epicrises, {
-      notice: WITHOUT_EPICRISES_NOTICE,
-    }),
-  ];
+  return buildPart(FOLDER_PART_TITLES.epicrises, {
+    notice: WITHOUT_EPICRISES_NOTICE,
+  });
 }
 
 function buildHospitalizationPart(folder: ClinicalFolder): FolderPartContent {
@@ -183,7 +197,11 @@ function buildEvaluationPart(
   if (!evaluation) {
     return buildPart(title, { notice: withoutEvaluationNotice });
   }
-  return buildPart(title, evaluation);
+  return buildPart(title, {
+    leadFields: evaluation.leadFields,
+    sections: evaluation.sections,
+    recordData: evaluation.recordData,
+  });
 }
 
 export function buildClinicalFolderPdfContent(
@@ -224,9 +242,10 @@ export function buildClinicalFolderPdfContent(
         folder.physicalEvaluation,
         WITHOUT_PHYSICAL_EVALUATION_NOTICE,
       ),
-      ...buildEpicrisesNoticeParts(folder),
     ],
+    annexes: folder.annexes,
     epicrises: folder.epicrises,
+    epicrisesNotice: buildEpicrisesNotice(folder),
     footer: `Carpeta de ${guest.fullName}, DNI ${formatDni(guest.dni)}`,
   };
 }
@@ -427,6 +446,81 @@ function fillIndex(
   }
 }
 
+// RF-DOC-04: cada hoja de un anexo dice qué archivo es, de dónde viene y quién lo subió.
+function drawAnnexHeader(document: PDFKit.PDFDocument, caption: string): void {
+  drawPartHeader(document, FOLDER_PART_TITLES.annexes);
+  const captionBottom = drawCenteredText(document, caption, document.y, {
+    font: PRINT_FONTS.regular,
+    size: PRINT_TEXT_SIZES.small,
+    color: PRINT_COLORS.muted,
+  });
+  document.y = captionBottom + ANNEX_CAPTION_GAP;
+}
+
+// RF-DOC-05: sin hojas para imprimir, la parte Anexos lo indica en una hoja propia.
+async function drawAnnexesPart(
+  context: PrintContext,
+  annexes: readonly AnnexPrint[],
+): Promise<AnnexPages> {
+  const pages = await drawAnnexPages(context, annexes, {
+    startAnnexPage: (caption) => {
+      context.drawPageHeader = () => drawAnnexHeader(context.document, caption);
+      startNewPage(context);
+      return findContentBoxBelow(context.document.y);
+    },
+    currentPageNumber: () => currentPageNumber(context.document),
+  });
+  const firstAnnexPage =
+    pages.entries.find(({ pageNumber }) => pageNumber !== null)?.pageNumber ??
+    null;
+  const partPageNumber =
+    firstAnnexPage ??
+    drawPart(
+      context,
+      buildPart(FOLDER_PART_TITLES.annexes, {
+        notice:
+          annexes.length === 0
+            ? WITHOUT_ANNEXES_NOTICE
+            : WITHOUT_PRINTABLE_ANNEXES_NOTICE,
+      }),
+    );
+  return {
+    ...pages,
+    entries: [
+      { title: FOLDER_PART_TITLES.annexes, pageNumber: partPageNumber },
+      ...pages.entries,
+    ],
+  };
+}
+
+function drawEpicrisesPart(
+  context: PrintContext,
+  content: ClinicalFolderPdfContent,
+): PrintIndexEntry[] {
+  if (content.epicrisesNotice) {
+    return [
+      {
+        title: content.epicrisesNotice.title,
+        pageNumber: drawPart(context, content.epicrisesNotice),
+      },
+    ];
+  }
+  return content.epicrises.map((epicrisis) => ({
+    title: epicrisis.indexTitle,
+    pageNumber: drawFolderEpicrisis(context, epicrisis),
+  }));
+}
+
+function countIndexEntries(content: ClinicalFolderPdfContent): number {
+  const annexesPartEntry = 1;
+  return (
+    content.parts.length +
+    annexesPartEntry +
+    content.annexes.length +
+    Math.max(content.epicrises.length, 1)
+  );
+}
+
 // RF-DOC-03 y RF-DOC-04: portada, índice y cada parte en hoja nueva, todas identificadas.
 export async function renderClinicalFolderPdf(
   folder: ClinicalFolder,
@@ -441,28 +535,35 @@ export async function renderClinicalFolderPdf(
     document,
     drawPageHeader: () => drawCoverHeader(document),
   };
-  let pageCount = 0;
-  const pdf = await renderPrintDocument(document, () => {
+  const { pdf, drawn } = await renderPrintDocument(document, async () => {
     drawCover(context, content.cover);
-    const index = reserveIndexPages(
-      context,
-      content.parts.length + content.epicrises.length,
-    );
-    const entries = [
-      ...content.parts.map((part) => ({
-        title: part.title,
-        pageNumber: drawPart(context, part),
-      })),
-      ...content.epicrises.map((epicrisis) => ({
-        title: epicrisis.indexTitle,
-        pageNumber: drawFolderEpicrisis(context, epicrisis),
-      })),
+    const index = reserveIndexPages(context, countIndexEntries(content));
+    const partEntries = content.parts.map((part) => ({
+      title: part.title,
+      pageNumber: drawPart(context, part),
+    }));
+    const annexPages = await drawAnnexesPart(context, content.annexes);
+    const indexEntries = [
+      ...partEntries,
+      ...annexPages.entries,
+      ...drawEpicrisesPart(context, content),
     ];
-    fillIndex(document, index, entries);
+    fillIndex(document, index, indexEntries);
     drawFooters(document, content.footer);
-    pageCount = document.bufferedPageRange().count;
+    return {
+      annexPages,
+      indexEntries,
+      pageCount: document.bufferedPageRange().count,
+    };
   });
-  return { pdf, pageCount };
+  const { placements, includedCount, unprintableCount } = drawn.annexPages;
+  return {
+    pdf: await embedPdfAnnexPages(pdf, placements),
+    pageCount: drawn.pageCount,
+    indexEntries: drawn.indexEntries,
+    includedAttachmentCount: includedCount,
+    unprintableAttachmentCount: unprintableCount,
+  };
 }
 
 export function buildClinicalFolderFileName(folder: ClinicalFolder): string {

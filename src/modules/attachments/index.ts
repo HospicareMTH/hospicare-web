@@ -4,4 +4,9 @@ export {
 } from "./components/interview-attachments-tab";
 export { PhysicalEvaluationAttachmentsSection } from "./components/physical-evaluation-attachments-section";
 export { handleAttachmentOpenRequest } from "./open-route";
-export { type AttachmentsReport, getAttachmentsReport } from "./service";
+export {
+  type AnnexPrint,
+  type AttachmentsReport,
+  getAttachmentsReport,
+  listAnnexPrints,
+} from "./service";

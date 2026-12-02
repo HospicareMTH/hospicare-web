@@ -526,8 +526,15 @@ export function drawFooters(
 
 const INDEX_LINE_HEIGHT = 20;
 const INDEX_TEXT_OFFSET = 5;
+const INDEX_NESTED_INDENT = 14;
+const INDEX_PAGE_COLUMN_WIDTH = 60;
 
-export type PrintIndexEntry = { title: string; pageNumber: number };
+// Sin número de página, la entrada no tiene hojas propias y su título explica por qué.
+export type PrintIndexEntry = {
+  title: string;
+  pageNumber: number | null;
+  isNested?: boolean;
+};
 
 export function countIndexLinesThatFit(startY: number): number {
   return Math.floor((CONTENT_BOTTOM - startY) / INDEX_LINE_HEIGHT);
@@ -541,20 +548,23 @@ export function drawIndexLine(
 ): number {
   const textY = y + INDEX_TEXT_OFFSET;
   const textOptions = { height: INDEX_LINE_HEIGHT, lineBreak: false };
+  const indent = entry.isNested ? INDEX_NESTED_INDENT : 0;
   document
     .font(PRINT_FONTS.regular)
     .fontSize(PRINT_TEXT_SIZES.body)
     .fillColor(PRINT_COLORS.text)
-    .text(entry.title, PAGE.marginX, textY, {
-      width: CONTENT_WIDTH - 60,
+    .text(entry.title, PAGE.marginX + indent, textY, {
+      width: CONTENT_WIDTH - INDEX_PAGE_COLUMN_WIDTH - indent,
       ellipsis: true,
       ...textOptions,
-    })
-    .text(String(entry.pageNumber), PAGE.marginX, textY, {
+    });
+  if (entry.pageNumber !== null) {
+    document.text(String(entry.pageNumber), PAGE.marginX, textY, {
       align: "right",
       width: CONTENT_WIDTH,
       ...textOptions,
     });
+  }
   const nextY = y + INDEX_LINE_HEIGHT;
   drawRule(document, nextY);
   return nextY;
@@ -569,17 +579,32 @@ export function toFileNamePart(text: string): string {
     .toLowerCase();
 }
 
-export function renderPrintDocument(
+export type PrintBox = { x: number; y: number; width: number; height: number };
+
+export const PRINT_PAGE_HEIGHT = PAGE.height;
+
+// El lugar que queda para el contenido desde una altura hasta el pie.
+export function findContentBoxBelow(top: number): PrintBox {
+  return {
+    x: PAGE.marginX,
+    y: top,
+    width: CONTENT_WIDTH,
+    height: CONTENT_BOTTOM - top,
+  };
+}
+
+// Devuelve el PDF y lo que el dibujo informó, como la cantidad de páginas.
+export async function renderPrintDocument<Drawn>(
   document: PDFKit.PDFDocument,
-  draw: () => void,
-): Promise<Buffer> {
+  draw: () => Drawn | Promise<Drawn>,
+): Promise<{ pdf: Buffer; drawn: Drawn }> {
   const chunks: Buffer[] = [];
   const output = new Promise<Buffer>((resolve, reject) => {
     document.on("data", (chunk: Buffer) => chunks.push(chunk));
     document.on("end", () => resolve(Buffer.concat(chunks)));
     document.on("error", reject);
   });
-  draw();
+  const drawn = await draw();
   document.end();
-  return output;
+  return { pdf: await output, drawn };
 }

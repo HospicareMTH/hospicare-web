@@ -153,7 +153,9 @@ export function drawEpicrisis(
   drawRecordData(context, content.recordData);
 }
 
-export function renderEpicrisisPdf(epicrisis: EpicrisisView): Promise<Buffer> {
+export async function renderEpicrisisPdf(
+  epicrisis: EpicrisisView,
+): Promise<Buffer> {
   const content = buildEpicrisisPdfContent(epicrisis);
   const document = createPrintDocument({
     title: content.title,
@@ -164,10 +166,11 @@ export function renderEpicrisisPdf(epicrisis: EpicrisisView): Promise<Buffer> {
     document,
     drawPageHeader: () => drawPageHeader(document, content),
   };
-  return renderPrintDocument(document, () => {
+  const { pdf } = await renderPrintDocument(document, () => {
     drawEpicrisis(context, content);
     drawFooters(document, content.footer);
   });
+  return pdf;
 }
 
 export function buildEpicrisisPdfFileName(epicrisis: EpicrisisView): string {

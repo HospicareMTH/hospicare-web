@@ -11,4 +11,5 @@ export {
   findPhysicalEvaluationPrint,
   getEvaluationFindingsReport,
   listPhysicalEvaluationGuestIds,
+  type PhysicalEvaluationPrint,
 } from "./service";
