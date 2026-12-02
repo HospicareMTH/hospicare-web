@@ -445,13 +445,13 @@ Todas las ventanas temporales son de 7 días y se calculan en hora de Buenos Air
 
 | Reporte | Indicadores |
 | --- | --- |
-| Operación general | Huéspedes activos, admisiones pendientes, carga de 7 días |
+| Operación general | Huéspedes en internación: vigentes sin epicrisis activa; entrevistas pendientes de decisión: vigentes sin huésped vigente; carga de 7 días: altas de registros clínicos según el registro de actividad (entrevistas, huéspedes, evaluaciones, evoluciones, notas aclaratorias, adjuntos y epicrisis), incluidas las que después se anularon |
 | Admisiones | Entrevistas registradas en 7 días; conversión a huésped: porcentaje de entrevistas vigentes con huésped vigente; pendientes de decisión: entrevistas vigentes sin huésped vigente |
 | Huéspedes | Huéspedes vigentes; vigentes que ingresaron desde una entrevista; vigentes con obra social cargada, en cantidad y porcentaje; carpetas impresas en 7 días |
 | Epicrisis | Activas: no anuladas, incluidas las firmes, de huéspedes vigentes; emitidas en 7 días, por fecha de emisión; anuladas, en total acumulado |
-| Seguimiento clínico | Evaluaciones CAM con delirium probable y evaluaciones físicas de ingreso con úlceras, sobre huéspedes vigentes evaluados; promedio de cada síntoma de la ESAS, sobre huéspedes vigentes; evoluciones registradas en 7 días, sin anuladas ni de huéspedes anulados |
-| Calidad de datos | Completitud de cobertura; adjuntos clínicos: adjuntos vigentes de entrevistas y de evaluaciones físicas de ingreso, sin los eliminados ni los de entrevistas o huéspedes anulados; opciones activas por catálogo |
-| Accesos | Usuarios activos, multifactor activo, roles, invitaciones pendientes, actividad de 7 días |
+| Seguimiento clínico | Evaluaciones CAM con delirium probable y evaluaciones físicas de ingreso con úlceras, sobre huéspedes vigentes evaluados; promedio de cada síntoma de la ESAS, con un decimal, sobre los huéspedes vigentes con evaluación física de ingreso; evoluciones registradas en 7 días, sin anuladas ni de huéspedes anulados |
+| Calidad de datos | Completitud de cobertura: entrevistas vigentes y huéspedes vigentes con obra social cargada, en cantidad y porcentaje; adjuntos clínicos: adjuntos vigentes de entrevistas y de evaluaciones físicas de ingreso, sin los eliminados ni los de entrevistas o huéspedes anulados; opciones activas por catálogo |
+| Accesos | Usuarios activos: sin revocación vigente; usuarios activos con segundo factor, en cantidad y porcentaje; roles, incluidos los de sistema; invitaciones pendientes: sin aceptar, revocar ni vencer; actividad de 7 días |
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |

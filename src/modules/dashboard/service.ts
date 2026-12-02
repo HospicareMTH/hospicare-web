@@ -1,4 +1,10 @@
-import { hasPermission, type UserAccess } from "@/modules/access";
+import {
+  countActiveUsers,
+  countPendingInvitations,
+  countRoles,
+  hasPermission,
+  type UserAccess,
+} from "@/modules/access";
 import {
   type AdmissionsReport,
   getAdmissionsReport,
@@ -7,7 +13,7 @@ import {
   type AttachmentsReport,
   getAttachmentsReport,
 } from "@/modules/attachments";
-import { countAuditEntriesSince } from "@/modules/audit";
+import { countActionsSince, countAuditEntriesSince } from "@/modules/audit";
 import {
   buildCatalogHref,
   type CatalogGroup,
@@ -36,7 +42,13 @@ export type ActiveCatalogEntryRow = {
   href: string | null;
 };
 
+export type CoverageCount = {
+  withHealthInsuranceCount: number;
+  activeCount: number;
+};
+
 export type DataQualityReport = {
+  healthInsuranceCoverage: { interviews: CoverageCount; guests: CoverageCount };
   activeCatalogEntries: ActiveCatalogEntryRow[];
   attachments: AttachmentsReport;
 };
@@ -50,11 +62,27 @@ export async function getDataQualityReport(
   const visibleSlugs = new Set(
     listVisibleCatalogs(access).map((catalog) => catalog.slug),
   );
-  const [entries, attachments] = await Promise.all([
-    countActiveCatalogEntries(),
-    getAttachmentsReport(),
-  ]);
+  const [entries, attachments, admissionsReport, guestsReport] =
+    await Promise.all([
+      countActiveCatalogEntries(),
+      getAttachmentsReport(),
+      listAcceptedInterviewIds().then((acceptedInterviewIds) =>
+        getAdmissionsReport(acceptedInterviewIds),
+      ),
+      getGuestsReport(),
+    ]);
   return {
+    // 7.2: completitud de cobertura en entrevistas vigentes y huéspedes vigentes.
+    healthInsuranceCoverage: {
+      interviews: {
+        withHealthInsuranceCount: admissionsReport.withHealthInsuranceCount,
+        activeCount: admissionsReport.activeCount,
+      },
+      guests: {
+        withHealthInsuranceCount: guestsReport.withHealthInsuranceCount,
+        activeCount: guestsReport.activeCount,
+      },
+    },
     activeCatalogEntries: entries.map((entry) => ({
       ...entry,
       href: visibleSlugs.has(entry.slug) ? buildCatalogHref(entry.slug) : null,
@@ -65,6 +93,10 @@ export async function getDataQualityReport(
 
 export type AccessesReport = {
   windowDays: number;
+  activeUserCount: number;
+  withTwoFactorCount: number;
+  roleCount: number;
+  pendingInvitationCount: number;
   activityInWindowCount: number;
   canViewActivityLog: boolean;
 };
@@ -76,12 +108,67 @@ export async function getAccessesReportFor(
   if (!hasPermission(access, "dashboard.accesses.view")) {
     return null;
   }
+  const [users, roleCount, pendingInvitationCount, activityInWindowCount] =
+    await Promise.all([
+      countActiveUsers(now),
+      countRoles(),
+      countPendingInvitations(now),
+      countAuditEntriesSince(getReportWindowStart(now)),
+    ]);
   return {
     windowDays: REPORT_WINDOW_DAYS,
-    activityInWindowCount: await countAuditEntriesSince(
-      getReportWindowStart(now),
-    ),
+    activeUserCount: users.activeCount,
+    withTwoFactorCount: users.withTwoFactorCount,
+    roleCount,
+    pendingInvitationCount,
+    activityInWindowCount,
     canViewActivityLog: hasPermission(access, "admin.logs.view"),
+  };
+}
+
+// 7.2: las altas de registros clínicos, también las que después se anularon.
+const CLINICAL_RECORD_CREATED_ACTIONS = [
+  "admission_interview.created",
+  "guest.created_from_admission",
+  "guest.created_manually",
+  "cam_evaluation.created",
+  "physical_evaluation.created",
+  "daily_evolution.created",
+  "daily_evolution_clarification.created",
+  "attachment.uploaded",
+  "epicrisis.created",
+];
+
+export type GeneralOperationReport = {
+  windowDays: number;
+  guestsInCareCount: number;
+  pendingDecisionCount: number;
+  clinicalRecordsCreatedInWindowCount: number;
+};
+
+export async function getGeneralOperationReportFor(
+  access: UserAccess,
+  now: Date = new Date(),
+): Promise<GeneralOperationReport | null> {
+  if (!hasPermission(access, "dashboard.general_operation.view")) {
+    return null;
+  }
+  const [guestsReport, admissionsReport, clinicalRecordsCreatedInWindowCount] =
+    await Promise.all([
+      getGuestsReport(),
+      listAcceptedInterviewIds().then((acceptedInterviewIds) =>
+        getAdmissionsReport(acceptedInterviewIds, now),
+      ),
+      countActionsSince(
+        CLINICAL_RECORD_CREATED_ACTIONS,
+        getReportWindowStart(now),
+      ),
+    ]);
+  return {
+    windowDays: REPORT_WINDOW_DAYS,
+    guestsInCareCount: guestsReport.inCareCount,
+    pendingDecisionCount: admissionsReport.pendingDecisionCount,
+    clinicalRecordsCreatedInWindowCount,
   };
 }
 

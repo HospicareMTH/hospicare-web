@@ -14,6 +14,18 @@ import { getAccessesReportFor } from "./service";
 vi.mock("@/modules/audit", () => ({
   countAuditEntriesSince: vi.fn(async () => 12),
 }));
+vi.mock("@/modules/access", async (importOriginal) => {
+  const access = await importOriginal<typeof import("@/modules/access")>();
+  return {
+    ...access,
+    countActiveUsers: vi.fn(async () => ({
+      activeCount: 8,
+      withTwoFactorCount: 2,
+    })),
+    countRoles: vi.fn(async () => 4),
+    countPendingInvitations: vi.fn(async () => 1),
+  };
+});
 
 function createAccess(permissions: readonly Permission[]): UserAccess {
   return {
@@ -40,7 +52,7 @@ describe("inicio: reporte Accesos", () => {
     expect(countAuditEntriesSince).not.toHaveBeenCalled();
   });
 
-  it("RF-DAS-02, 7.2: cuenta la actividad de los últimos 7 días y dice si puede abrir el registro", async () => {
+  it("RF-DAS-02, 7.2: cuenta usuarios, segundo factor, roles, invitaciones y la actividad de 7 días, y dice si puede abrir el registro", async () => {
     const now = new Date("2026-11-17T12:00:00-03:00");
 
     await expect(
@@ -50,6 +62,10 @@ describe("inicio: reporte Accesos", () => {
       ),
     ).resolves.toEqual({
       windowDays: 7,
+      activeUserCount: 8,
+      withTwoFactorCount: 2,
+      roleCount: 4,
+      pendingInvitationCount: 1,
       activityInWindowCount: 12,
       canViewActivityLog: true,
     });

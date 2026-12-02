@@ -4,7 +4,7 @@ import {
   findAdmissionInterviewPrint,
 } from "@/modules/admissions";
 import { type AnnexPrint, listAnnexPrints } from "@/modules/attachments";
-import { countActionSince, recordDocumentAccess } from "@/modules/audit";
+import { countActionsSince, recordDocumentAccess } from "@/modules/audit";
 import {
   type DailyEvolutionPrint,
   listDailyEvolutionPrints,
@@ -90,7 +90,7 @@ export const FOLDER_PRINTED_ACTION = "guest.folder_printed";
 export function countRecentFolderPrints(
   now: Date = new Date(),
 ): Promise<number> {
-  return countActionSince(FOLDER_PRINTED_ACTION, getReportWindowStart(now));
+  return countActionsSince([FOLDER_PRINTED_ACTION], getReportWindowStart(now));
 }
 
 export type FolderPrintSummary = {

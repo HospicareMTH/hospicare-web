@@ -20,11 +20,11 @@ export function countAuditEntriesSince(windowStart: Date): Promise<number> {
   return countAuditEntryRecordsSince(windowStart);
 }
 
-export function countActionSince(
-  action: string,
+export function countActionsSince(
+  actions: readonly string[],
   windowStart: Date,
 ): Promise<number> {
-  return countActionRecordsSince(action, windowStart);
+  return countActionRecordsSince(actions, windowStart);
 }
 
 export function listAuditEntries(

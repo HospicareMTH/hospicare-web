@@ -1,6 +1,17 @@
 import { randomUUID } from "node:crypto";
 
-import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import {
   type DatabaseTransaction,
@@ -22,6 +33,39 @@ import {
 } from "../tables";
 
 const CREDENTIAL_PROVIDER_ID = "credential";
+
+export type ActiveUserCounts = {
+  activeCount: number;
+  withTwoFactorCount: number;
+};
+
+// Igual que isAccessRevoked: una revocación temporal vencida ya no cuenta.
+export async function countActiveUserRecords(
+  now: Date,
+): Promise<ActiveUserCounts> {
+  const [counts] = await getDatabase()
+    .select({
+      activeCount: count(),
+      withTwoFactorCount:
+        sql<number>`count(*) filter (where ${users.twoFactorEnabled})`.mapWith(
+          Number,
+        ),
+    })
+    .from(users)
+    .where(
+      or(
+        isNull(users.accessRevokedAt),
+        and(
+          isNotNull(users.accessRevokedUntil),
+          lte(users.accessRevokedUntil, now),
+        ),
+      ),
+    );
+  return {
+    activeCount: counts?.activeCount ?? 0,
+    withTwoFactorCount: counts?.withTwoFactorCount ?? 0,
+  };
+}
 
 export function findUserNamesByIds(
   userIds: readonly string[],

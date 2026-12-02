@@ -35,7 +35,7 @@ test("RF-DAS-02, 7.2: el reporte Calidad de datos muestra los adjuntos clínicos
   const report = page.getByRole("region", { name: "Calidad de datos" });
   await expect(
     report.getByText(
-      "Adjuntos clínicos vigentes y opciones activas por catálogo.",
+      "Obra social cargada, adjuntos clínicos vigentes y opciones activas por catálogo.",
     ),
   ).toBeVisible();
   await expect(
@@ -67,6 +67,9 @@ test("CA-20, RF-DAS-01: un rol sin permiso del reporte no lo ve", async ({
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Calidad de datos" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Operación general" }),
   ).toHaveCount(0);
 });
 

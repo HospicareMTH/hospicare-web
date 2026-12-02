@@ -38,6 +38,14 @@ test("RF-DAS-02, 7.2: el inicio muestra el reporte Seguimiento clínico", async 
       name: /Evoluciones registradas en los últimos 7 días \d+/,
     }),
   ).toBeVisible();
+  await expect(
+    report.getByRole("columnheader", { name: "Síntoma de la ESAS" }),
+  ).toBeVisible();
+  await expect(
+    report.getByRole("row", {
+      name: /^(Dolor \d+,\d|Sin evaluaciones)$/,
+    }),
+  ).toBeVisible();
 });
 
 test("RF-DAS-01, CA-20: un rol con solo este reporte no ve los demás", async ({

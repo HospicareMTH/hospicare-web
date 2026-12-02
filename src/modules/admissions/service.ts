@@ -731,6 +731,7 @@ export type AdmissionsReport = {
   activeCount: number;
   acceptedCount: number;
   pendingDecisionCount: number;
+  withHealthInsuranceCount: number;
 };
 
 export async function getAdmissionsReport(
@@ -747,6 +748,7 @@ export async function getAdmissionsReport(
     activeCount: counts.activeCount,
     acceptedCount: counts.acceptedCount,
     pendingDecisionCount: counts.activeCount - counts.acceptedCount,
+    withHealthInsuranceCount: counts.withHealthInsuranceCount,
   };
 }
 

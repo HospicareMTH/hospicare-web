@@ -367,6 +367,7 @@ export type AdmissionInterviewCounts = {
   createdSinceCount: number;
   activeCount: number;
   acceptedCount: number;
+  withHealthInsuranceCount: number;
 };
 
 export async function countAdmissionInterviewsForReport(
@@ -384,6 +385,9 @@ export async function countAdmissionInterviewsForReport(
         sql<number>`count(*) filter (where ${inArray(admissionInterviews.id, [...acceptedInterviewIds])})`.mapWith(
           Number,
         ),
+      withHealthInsuranceCount: count(
+        admissionInterviews.healthInsuranceOptionId,
+      ),
     })
     .from(admissionInterviews)
     .where(isNull(admissionInterviews.annulledAt));
@@ -391,5 +395,6 @@ export async function countAdmissionInterviewsForReport(
     createdSinceCount: counts?.createdSinceCount ?? 0,
     activeCount: counts?.activeCount ?? 0,
     acceptedCount: counts?.acceptedCount ?? 0,
+    withHealthInsuranceCount: counts?.withHealthInsuranceCount ?? 0,
   };
 }

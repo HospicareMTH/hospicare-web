@@ -82,6 +82,10 @@ export const PERMISSION_GROUPS = [
     key: "dashboard",
     label: "Reportes del inicio",
     permissions: [
+      {
+        key: "dashboard.general_operation.view",
+        label: "Operación general",
+      },
       { key: "dashboard.admissions.view", label: "Admisiones" },
       { key: "dashboard.guests.view", label: "Huéspedes" },
       { key: "dashboard.epicrises.view", label: "Epicrisis" },

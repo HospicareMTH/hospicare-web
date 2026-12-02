@@ -28,6 +28,15 @@ export function describeCountWithShare(
 
 export const NO_EVALUATIONS_LABEL = "Sin evaluaciones";
 
+const AVERAGE_FORMAT = new Intl.NumberFormat("es-AR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+export function formatAverage(average: number): string {
+  return AVERAGE_FORMAT.format(average);
+}
+
 export function describeEvaluatedShare(part: number, total: number): string {
   if (total === 0) {
     return NO_EVALUATIONS_LABEL;

@@ -114,6 +114,15 @@ describe("manual funcional", () => {
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "configuracion"]);
   });
 
+  it("RF-MAN-02, 7.2: Inicio se ve con el reporte Operación general", () => {
+    expect(
+      listSectionIds([
+        "documentation.app.view",
+        "dashboard.general_operation.view",
+      ]),
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
+  });
+
   it("RF-MAN-02: Inicio se ve con el reporte Huéspedes o con Seguimiento clínico", () => {
     expect(
       listSectionIds(["documentation.app.view", "dashboard.guests.view"]),

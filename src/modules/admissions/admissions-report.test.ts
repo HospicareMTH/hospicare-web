@@ -43,6 +43,7 @@ describe("admisiones: reporte del inicio", () => {
       activeCount: 2,
       acceptedCount: 0,
       pendingDecisionCount: 2,
+      withHealthInsuranceCount: 0,
     });
   });
 
@@ -57,6 +58,7 @@ describe("admisiones: reporte del inicio", () => {
       activeCount: 3,
       acceptedCount: 1,
       pendingDecisionCount: 2,
+      withHealthInsuranceCount: 0,
     });
   });
 
@@ -82,6 +84,7 @@ describe("admisiones: reporte del inicio", () => {
       activeCount: 0,
       acceptedCount: 0,
       pendingDecisionCount: 0,
+      withHealthInsuranceCount: 0,
     });
   });
 });

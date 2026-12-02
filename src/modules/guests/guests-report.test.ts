@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { resetTestDatabase } from "@/platform/database/test-database";
+import { closeGuestWithEpicrisis } from "@/testing/epicrisis-closure";
 
 import {
   getGuestsReport,
@@ -35,7 +36,7 @@ describe("huéspedes: reporte del inicio", () => {
     await resetTestDatabase();
   });
 
-  it("RF-DAS-02, 7.2: cuenta vigentes, los que ingresaron desde una entrevista y los que tienen obra social, sin anulados", async () => {
+  it("RF-DAS-02, 7.2: cuenta vigentes, en internación, los que ingresaron desde una entrevista y los que tienen obra social, sin anulados", async () => {
     const healthInsuranceOptionId = await findSeededOptionId(
       "health_insurance",
       "OSDE",
@@ -46,7 +47,9 @@ describe("huéspedes: reporte del inicio", () => {
       admissionInterviewId: await insertFictitiousInterviewId(),
       healthInsuranceOptionId,
     });
-    await insertGuest({ clinicalRecordNumber: 2, healthInsuranceOptionId });
+    await closeGuestWithEpicrisis(
+      await insertGuestId({ clinicalRecordNumber: 2, healthInsuranceOptionId }),
+    );
     await insertGuest({ clinicalRecordNumber: 3 });
     await insertGuest({
       clinicalRecordNumber: 4,
@@ -58,6 +61,7 @@ describe("huéspedes: reporte del inicio", () => {
 
     expect(await getGuestsReport()).toEqual({
       activeCount: 3,
+      inCareCount: 2,
       fromAdmissionCount: 1,
       withHealthInsuranceCount: 2,
     });
@@ -66,6 +70,7 @@ describe("huéspedes: reporte del inicio", () => {
   it("RF-DAS-02: sin huéspedes, los indicadores quedan en cero", async () => {
     expect(await getGuestsReport()).toEqual({
       activeCount: 0,
+      inCareCount: 0,
       fromAdmissionCount: 0,
       withHealthInsuranceCount: 0,
     });

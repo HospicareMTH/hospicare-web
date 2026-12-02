@@ -31,6 +31,7 @@ import type {
   ValidInvitationInput,
 } from "./schemas";
 import {
+  countPendingInvitationRecords,
   findInvitationByTokenHash,
   insertInvitation,
   type InvitationSummary,
@@ -295,4 +296,11 @@ export async function acceptInvitation(
     await markInvitationAccepted(transaction, invitation.id, userId);
     return SUCCESS;
   });
+}
+
+// 7.2: sin aceptar, revocar ni vencer.
+export function countPendingInvitations(
+  now: Date = new Date(),
+): Promise<number> {
+  return countPendingInvitationRecords(now);
 }

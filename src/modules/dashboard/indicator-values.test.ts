@@ -4,11 +4,18 @@ import {
   describeCountWithShare,
   describeEvaluatedShare,
   describeRate,
+  formatAverage,
 } from "./indicator-values";
 
 const NON_BREAKING_SPACE = " ";
 
 describe("inicio: valores de los indicadores", () => {
+  it("7.2: el promedio de la ESAS se muestra con un decimal y coma", () => {
+    expect(formatAverage(3.5)).toBe("3,5");
+    expect(formatAverage(5)).toBe("5,0");
+    expect(formatAverage(10 / 3)).toBe("3,3");
+  });
+
   it("7.2: la conversión muestra el porcentaje redondeado y la proporción", () => {
     expect(describeRate(4, 10, "Sin entrevistas")).toBe(
       `40${NON_BREAKING_SPACE}% (4 de 10)`,

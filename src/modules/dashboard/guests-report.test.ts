@@ -14,6 +14,7 @@ import { getGuestsReportFor } from "./service";
 vi.mock("@/modules/guests", () => ({
   getGuestsReport: vi.fn(async () => ({
     activeCount: 12,
+    inCareCount: 11,
     fromAdmissionCount: 9,
     withHealthInsuranceCount: 10,
   })),
@@ -54,6 +55,7 @@ describe("inicio: reporte Huéspedes", () => {
       ),
     ).resolves.toEqual({
       activeCount: 12,
+      inCareCount: 11,
       fromAdmissionCount: 9,
       withHealthInsuranceCount: 10,
       windowDays: 7,

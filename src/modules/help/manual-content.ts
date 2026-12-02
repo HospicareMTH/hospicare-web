@@ -206,6 +206,14 @@ export const HOME_SECTION: ManualSection = {
   audience: "Quienes tengan permiso para ver cada reporte.",
   topics: [
     {
+      title: "Operación general",
+      paragraphs: [
+        "Muestra cuántos huéspedes están en internación, es decir, vigentes y sin epicrisis activa, y cuántas entrevistas vigentes esperan una decisión sobre el ingreso.",
+        "También muestra cuántos registros clínicos se cargaron en los últimos 7 días: entrevistas, huéspedes, evaluaciones, evoluciones, notas aclaratorias, adjuntos y epicrisis. Cuenta también los que después se anularon, porque igual se cargaron.",
+      ],
+      steps: [],
+    },
+    {
       title: "Admisiones",
       paragraphs: [
         "Muestra cuántas entrevistas se cargaron en los últimos 7 días, qué parte de las entrevistas vigentes pasó a huésped y cuántas esperan una decisión sobre el ingreso. Una entrevista pasó a huésped cuando se aceptó y su huésped sigue vigente. Las anuladas no se cuentan.",
@@ -235,12 +243,14 @@ export const HOME_SECTION: ManualSection = {
       paragraphs: [
         "Entre los huéspedes vigentes que tienen evaluación CAM, muestra cuántos tienen delirium probable. Entre los que tienen evaluación física de ingreso, cuántos tienen úlceras por presión.",
         "También muestra cuántas evoluciones diarias se registraron en los últimos 7 días. Las evoluciones anuladas y las de huéspedes anulados no se cuentan.",
+        "La tabla de la ESAS muestra el promedio de cada síntoma, de 0 a 10, entre los huéspedes vigentes que tienen evaluación física de ingreso. Debajo dice sobre cuántos huéspedes se calculó.",
       ],
       steps: [],
     },
     {
       title: "Calidad de datos",
       paragraphs: [
+        "Muestra cuántas entrevistas vigentes y cuántos huéspedes vigentes tienen la obra social cargada, con su porcentaje, para ver dónde falta ese dato.",
         "Muestra cuántas opciones activas tiene cada catálogo de Admisiones y de Huéspedes. Si un catálogo tiene 0, ese campo de los formularios todavía no tiene opciones para elegir.",
         "También muestra cuántos adjuntos vigentes tienen las entrevistas y las evaluaciones físicas de ingreso. No cuenta los eliminados ni los de entrevistas o huéspedes anulados.",
         "Si tu rol puede ver un catálogo, tocá su nombre para abrirlo.",
@@ -250,7 +260,9 @@ export const HOME_SECTION: ManualSection = {
     {
       title: "Accesos",
       paragraphs: [
-        "Muestra cuántas entradas sumó el registro de actividad en los últimos 7 días: cambios de datos, ingresos y cierres de sesión, e intentos de ingreso fallidos.",
+        "Muestra cuántos usuarios activos hay y cuántos de ellos usan el segundo factor. Un usuario con el acceso revocado no cuenta hasta que se le restaura o vence la revocación.",
+        "También muestra cuántos roles hay, incluidos Super user y Usuario, y cuántas invitaciones esperan respuesta: las aceptadas, revocadas o vencidas no se cuentan.",
+        "Por último, cuántas entradas sumó el registro de actividad en los últimos 7 días: cambios de datos, ingresos y cierres de sesión, e intentos de ingreso fallidos.",
         "Si tu rol puede ver el registro, «Ver registro de actividad» lo abre.",
       ],
       steps: [],

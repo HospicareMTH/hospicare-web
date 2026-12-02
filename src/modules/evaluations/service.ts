@@ -48,6 +48,7 @@ import {
   type CamEvaluationDetails,
   type CamEvaluationInput,
   describeCamResult,
+  ESAS_SYMPTOMS,
   mapPhysicalEvaluationCatalogFields,
   NEUROLOGICAL_LESION_DETAIL_MISSING_MESSAGE,
   PHYSICAL_EVALUATION_CATALOG_FIELD_KEYS,
@@ -576,11 +577,14 @@ export async function loadPhysicalEvaluationCatalogs(
   return { fields, neurologicalLesionCauseOptionId };
 }
 
+export type EsasAverageRow = { label: string; average: number | null };
+
 export type EvaluationFindingsReport = {
   camEvaluatedCount: number;
   deliriumLikelyCount: number;
   physicalEvaluatedCount: number;
   pressureUlcerCount: number;
+  esasAverages: EsasAverageRow[];
 };
 
 export async function getEvaluationFindingsReport(): Promise<EvaluationFindingsReport> {
@@ -593,5 +597,10 @@ export async function getEvaluationFindingsReport(): Promise<EvaluationFindingsR
     deliriumLikelyCount: camCounts.deliriumLikelyCount,
     physicalEvaluatedCount: physicalCounts.evaluatedCount,
     pressureUlcerCount: physicalCounts.pressureUlcerCount,
+    // 7.2: en el orden de la evaluación, sobre los huéspedes vigentes evaluados.
+    esasAverages: ESAS_SYMPTOMS.map(({ key, label }) => ({
+      label,
+      average: physicalCounts.esasAverages[key],
+    })),
   };
 }
