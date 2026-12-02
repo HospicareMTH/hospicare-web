@@ -47,6 +47,26 @@ test("RF-DOC-02, RF-DOC-06, CA-18: imprime la carpeta desde la ficha y el regist
   ).toBeVisible();
 });
 
+test("RF-MAN-02: el manual explica la carpeta del huésped", async ({
+  page,
+}) => {
+  await page.goto("/documentacion");
+  await signIn(page);
+
+  await page
+    .getByRole("navigation", { name: "Secciones del manual" })
+    .getByRole("link", { name: "Carpeta del huésped" })
+    .click();
+
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Carpeta del huésped" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Imprimir la carpeta" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Anexos" })).toBeVisible();
+});
+
 test("RF-DOC-02: el listado ofrece imprimir la carpeta de cada huésped", async ({
   page,
 }) => {

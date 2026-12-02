@@ -24,7 +24,7 @@ import {
   renderClinicalFolderPdf,
 } from "./pdf/folder-pdf";
 import { handleClinicalFolderPdfRequest } from "./pdf-route";
-import { loadClinicalFolder } from "./service";
+import { countRecentFolderPrints, loadClinicalFolder } from "./service";
 import {
   insertFictitiousAttachment,
   insertFictitiousGuestId,
@@ -97,6 +97,7 @@ describe("carpeta completa: impresión", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/pdf");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(response.headers.get("content-disposition")).toMatch(
       /^inline; filename="carpeta-nunez-jose-maria-\d{8}\.pdf"$/,
     );
@@ -280,6 +281,24 @@ describe("carpeta completa: impresión", () => {
         },
       },
     ]);
+  });
+
+  it("RF-DAS-02, 7.2: cuenta cada carpeta impresa en los últimos 7 días, también las reimpresiones", async () => {
+    await signInAsSuperUser();
+    const guestId = await insertFictitiousGuestId();
+    await getDatabase().execute(
+      sql`insert into audit_log (
+            action, operation, resource, resource_id, status, occurred_at
+          ) values (
+            'guest.folder_printed', 'access', 'guest', ${guestId}, 'success',
+            now() - interval '8 days'
+          )`,
+    );
+
+    await handleClinicalFolderPdfRequest(buildRequest(guestId), guestId);
+    await handleClinicalFolderPdfRequest(buildRequest(guestId), guestId);
+
+    await expect(countRecentFolderPrints()).resolves.toBe(2);
   });
 
   it("RF-DOC-02, 8.2: la carpeta de un huésped anulado también se imprime, con su anulación en Internación", async () => {

@@ -121,6 +121,19 @@ export async function countAuditEntryRecordsSince(
   return result?.total ?? 0;
 }
 
+export async function countActionRecordsSince(
+  action: string,
+  windowStart: Date,
+): Promise<number> {
+  const [result] = await getDatabase()
+    .select({ total: count() })
+    .from(auditLog)
+    .where(
+      and(eq(auditLog.action, action), gte(auditLog.occurredAt, windowStart)),
+    );
+  return result?.total ?? 0;
+}
+
 export type ActionActorRecord = {
   resourceId: string | null;
   actorUserId: string | null;

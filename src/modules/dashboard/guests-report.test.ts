@@ -18,6 +18,9 @@ vi.mock("@/modules/guests", () => ({
     withHealthInsuranceCount: 10,
   })),
 }));
+vi.mock("@/modules/clinical-folder", () => ({
+  countRecentFolderPrints: vi.fn(async () => 3),
+}));
 
 function createAccess(permissions: readonly Permission[]): UserAccess {
   return {
@@ -44,7 +47,7 @@ describe("inicio: reporte Huéspedes", () => {
     expect(getGuestsReport).not.toHaveBeenCalled();
   });
 
-  it("RF-DAS-02: con su permiso devuelve los indicadores y si puede abrir el listado", async () => {
+  it("RF-DAS-02, 7.2: con su permiso devuelve los indicadores, las carpetas impresas en 7 días y si puede abrir el listado", async () => {
     await expect(
       getGuestsReportFor(
         createAccess(["dashboard.guests.view", "guests.records.view"]),
@@ -53,6 +56,8 @@ describe("inicio: reporte Huéspedes", () => {
       activeCount: 12,
       fromAdmissionCount: 9,
       withHealthInsuranceCount: 10,
+      windowDays: 7,
+      printedFolderInWindowCount: 3,
       canViewGuests: true,
     });
     await expect(

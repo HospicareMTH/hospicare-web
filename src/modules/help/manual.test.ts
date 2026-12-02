@@ -47,6 +47,7 @@ describe("manual funcional", () => {
       "evaluaciones",
       "evolucion-diaria",
       "epicrisis",
+      "carpeta-del-huesped",
       "usuarios",
       "roles",
       "invitaciones",
@@ -145,6 +146,25 @@ describe("manual funcional", () => {
       expect(section.topics.length).toBeGreaterThan(0);
       expect(section.rules.length).toBeGreaterThan(0);
     }
+  });
+
+  it("RF-MAN-02, RF-DOC-02: Carpeta del huésped se ve con permiso de ver huéspedes y de imprimir carpetas", () => {
+    expect(
+      listSectionIds([
+        "documentation.app.view",
+        "guests.records.view",
+        "guests.folders.print",
+      ]),
+    ).toEqual([
+      "como-se-usa",
+      "ingreso",
+      "mi-cuenta",
+      "huespedes",
+      "carpeta-del-huesped",
+    ]);
+    expect(
+      listSectionIds(["documentation.app.view", "guests.folders.print"]),
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta"]);
   });
 
   it("RF-MAN-02, RF-ADJ-01: Admisiones y Evaluaciones explican sus adjuntos", () => {

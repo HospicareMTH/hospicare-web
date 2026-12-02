@@ -15,6 +15,7 @@ import {
   ACTIVITY_LOG_SECTION,
   ADMISSIONS_SECTION,
   CATALOGS_SECTION,
+  CLINICAL_FOLDER_SECTION,
   DAILY_EVOLUTIONS_SECTION,
   EPICRISES_SECTION,
   EVALUATIONS_SECTION,
@@ -73,6 +74,12 @@ const MANUAL_ENTRIES: readonly ManualEntry[] = [
   {
     section: EPICRISES_SECTION,
     isVisibleTo: (access) => hasPermission(access, "epicrises.records.view"),
+  },
+  {
+    section: CLINICAL_FOLDER_SECTION,
+    isVisibleTo: (access) =>
+      hasPermission(access, "guests.records.view") &&
+      hasPermission(access, "guests.folders.print"),
   },
   {
     section: USERS_SECTION,

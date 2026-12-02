@@ -3,6 +3,7 @@ import type { DatabaseTransaction } from "@/platform/database/client";
 import {
   type AuditEntryRecord,
   type AuditEntrySearch,
+  countActionRecordsSince,
   countAuditEntryRecords,
   countAuditEntryRecordsSince,
   insertAuditEntry,
@@ -17,6 +18,13 @@ export function countAuditEntries(search: AuditEntrySearch): Promise<number> {
 
 export function countAuditEntriesSince(windowStart: Date): Promise<number> {
   return countAuditEntryRecordsSince(windowStart);
+}
+
+export function countActionSince(
+  action: string,
+  windowStart: Date,
+): Promise<number> {
+  return countActionRecordsSince(action, windowStart);
 }
 
 export function listAuditEntries(

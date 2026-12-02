@@ -14,6 +14,7 @@ import {
   countActiveCatalogEntries,
   listVisibleCatalogs,
 } from "@/modules/catalogs";
+import { countRecentFolderPrints } from "@/modules/clinical-folder";
 import { countRecentDailyEvolutions } from "@/modules/daily-evolutions";
 import { type EpicrisesReport, getEpicrisesReport } from "@/modules/epicrises";
 import {
@@ -101,17 +102,26 @@ export async function getAdmissionsReportFor(
 }
 
 export type GuestsReportView = GuestsReport & {
+  windowDays: number;
+  printedFolderInWindowCount: number;
   canViewGuests: boolean;
 };
 
 export async function getGuestsReportFor(
   access: UserAccess,
+  now: Date = new Date(),
 ): Promise<GuestsReportView | null> {
   if (!hasPermission(access, "dashboard.guests.view")) {
     return null;
   }
+  const [report, printedFolderInWindowCount] = await Promise.all([
+    getGuestsReport(),
+    countRecentFolderPrints(now),
+  ]);
   return {
-    ...(await getGuestsReport()),
+    ...report,
+    windowDays: REPORT_WINDOW_DAYS,
+    printedFolderInWindowCount,
     canViewGuests: hasPermission(access, "guests.records.view"),
   };
 }

@@ -28,6 +28,11 @@ test("RF-DAS-02, 7.2: el inicio muestra el reporte Huéspedes y lleva al listado
       name: /Con obra social cargada (\d+ de \d+ \(\d+\s%\)|Sin huéspedes)/,
     }),
   ).toBeVisible();
+  await expect(
+    report.getByRole("row", {
+      name: /Carpetas impresas en los últimos 7 días \d+/,
+    }),
+  ).toBeVisible();
 
   await report.getByRole("link", { name: "Ver huéspedes" }).click();
   await expect(page).toHaveURL("/huespedes");

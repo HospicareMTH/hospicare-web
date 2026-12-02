@@ -1,4 +1,5 @@
 export {
+  countActionSince,
   countAuditEntries,
   countAuditEntriesSince,
   FAILED_SIGN_IN_ACTION,

@@ -4,7 +4,7 @@ import {
   findAdmissionInterviewPrint,
 } from "@/modules/admissions";
 import { type AnnexPrint, listAnnexPrints } from "@/modules/attachments";
-import { recordDocumentAccess } from "@/modules/audit";
+import { countActionSince, recordDocumentAccess } from "@/modules/audit";
 import {
   type DailyEvolutionPrint,
   listDailyEvolutionPrints,
@@ -17,6 +17,7 @@ import {
   type PhysicalEvaluationPrint,
 } from "@/modules/evaluations";
 import type { GuestPrint } from "@/modules/guests";
+import { getReportWindowStart } from "@/platform/dates";
 
 export type ClinicalFolder = {
   guest: GuestPrint;
@@ -84,6 +85,13 @@ export async function loadClinicalFolder(
 }
 
 export const FOLDER_PRINTED_ACTION = "guest.folder_printed";
+
+// RF-DAS-02 y 7.2: cada generación cuenta, también las reimpresiones y las de huéspedes anulados.
+export function countRecentFolderPrints(
+  now: Date = new Date(),
+): Promise<number> {
+  return countActionSince(FOLDER_PRINTED_ACTION, getReportWindowStart(now));
+}
 
 export type FolderPrintSummary = {
   pageCount: number;

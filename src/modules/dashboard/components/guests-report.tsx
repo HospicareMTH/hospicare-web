@@ -24,6 +24,10 @@ function listIndicators(report: GuestsReportView): ReportIndicator[] {
         "Sin huéspedes",
       ),
     },
+    {
+      label: `Carpetas impresas en los últimos ${report.windowDays} días`,
+      value: report.printedFolderInWindowCount,
+    },
   ];
 }
 
@@ -32,7 +36,7 @@ export function GuestsReportSection({ report }: { report: GuestsReportView }) {
     <IndicatorReportSection
       titleId={REPORT_TITLE_ID}
       title="Huéspedes"
-      description="Huéspedes vigentes, cómo llegaron y si tienen la obra social cargada."
+      description={`Huéspedes vigentes, cómo llegaron, si tienen la obra social cargada y cuántas carpetas se imprimieron en los últimos ${report.windowDays} días.`}
       link={
         report.canViewGuests
           ? { href: GUESTS_DESTINATION.href, label: "Ver huéspedes" }
