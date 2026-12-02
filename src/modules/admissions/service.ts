@@ -39,6 +39,7 @@ import {
   listActiveInterviewIdsWithDni,
   listAdmissionInterviewRecords,
   listUsedFilterIds,
+  listActiveAdmissionInterviewIds,
   lockAdmissionInterviewAnnulment,
   lockAdmissionInterviewRecord,
   updateAdmissionInterviewRecord,
@@ -366,6 +367,13 @@ export async function lockInterviewToAccept(
 }
 
 export type InterviewForAttachment = { isAnnulled: boolean };
+
+// RF-DAS-02: de estas entrevistas, las que no están anuladas.
+export function filterActiveInterviewIds(
+  interviewIds: readonly string[],
+): Promise<string[]> {
+  return listActiveAdmissionInterviewIds(interviewIds);
+}
 
 // RF-ADJ-04: la entrevista sigue igual mientras se registra o se elimina un adjunto suyo.
 export async function lockInterviewForAttachment(

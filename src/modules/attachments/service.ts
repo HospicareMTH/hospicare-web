@@ -2,9 +2,16 @@ import { randomUUID } from "node:crypto";
 
 import { findUserNames, type Permission } from "@/modules/access";
 import { recordDocumentAccess } from "@/modules/audit";
-import { lockInterviewForAttachment } from "@/modules/admissions";
-import { findPhysicalEvaluationGuestId } from "@/modules/evaluations";
 import {
+  filterActiveInterviewIds,
+  lockInterviewForAttachment,
+} from "@/modules/admissions";
+import {
+  findPhysicalEvaluationGuestId,
+  listPhysicalEvaluationGuestIds,
+} from "@/modules/evaluations";
+import {
+  listActiveGuestIds,
   lockGuestForClinicalChange,
   lockInterviewGuestClosure,
 } from "@/modules/guests";
@@ -28,6 +35,7 @@ import {
   findAttachmentRecord,
   findAttachmentUploadRecord,
   insertAttachmentUploads,
+  listActiveAttachmentTargets,
   listAttachmentRecordsOfTarget,
   lockAttachmentRecord,
   lockAttachmentUploadRecord,
@@ -385,4 +393,39 @@ export function removeAttachment(
     );
     return SUCCESS;
   });
+}
+
+export type AttachmentsReport = {
+  interviewAttachmentCount: number;
+  physicalEvaluationAttachmentCount: number;
+};
+
+// RF-DAS-02 y 7.2: adjuntos vigentes, sin los de entrevistas anuladas ni los de huéspedes anulados.
+export async function getAttachmentsReport(): Promise<AttachmentsReport> {
+  const targets = await listActiveAttachmentTargets();
+  const interviewIds = targets.flatMap(({ admissionInterviewId }) =>
+    admissionInterviewId ? [admissionInterviewId] : [],
+  );
+  const evaluationIds = targets.flatMap(({ physicalEvaluationId }) =>
+    physicalEvaluationId ? [physicalEvaluationId] : [],
+  );
+  const [activeInterviewIds, evaluationGuestIds, activeGuestIds] =
+    await Promise.all([
+      filterActiveInterviewIds([...new Set(interviewIds)]),
+      listPhysicalEvaluationGuestIds([...new Set(evaluationIds)]),
+      listActiveGuestIds(),
+    ]);
+  const activeInterviews = new Set(activeInterviewIds);
+  const activeGuests = new Set(activeGuestIds);
+  const isOfActiveGuest = (evaluationId: string) => {
+    const guestId = evaluationGuestIds.get(evaluationId);
+    return guestId !== undefined && activeGuests.has(guestId);
+  };
+  return {
+    interviewAttachmentCount: interviewIds.filter((interviewId) =>
+      activeInterviews.has(interviewId),
+    ).length,
+    physicalEvaluationAttachmentCount:
+      evaluationIds.filter(isOfActiveGuest).length,
+  };
 }

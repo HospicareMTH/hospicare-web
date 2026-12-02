@@ -13,6 +13,7 @@ export {
 } from "./schemas";
 export {
   type AdmissionsReport,
+  filterActiveInterviewIds,
   findActiveInterviewIdsWithDni,
   findInterviewClinicalCondition,
   type InterviewClinicalCondition,

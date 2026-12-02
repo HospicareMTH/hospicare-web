@@ -27,6 +27,7 @@ import {
   countPhysicalEvaluationsForReport,
   findCamEvaluationRecordOfGuest,
   findPhysicalEvaluationGuestIdRecord,
+  listPhysicalEvaluationGuestIdRecords,
   findPhysicalEvaluationRecordOfGuest,
   insertCamEvaluation,
   insertPhysicalEvaluation,
@@ -451,6 +452,14 @@ export function findPhysicalEvaluationGuestId(
   evaluationId: string,
 ): Promise<string | null> {
   return findPhysicalEvaluationGuestIdRecord(transaction, evaluationId);
+}
+
+// RF-DAS-02: el huésped de cada evaluación física, para descartar las de huéspedes anulados.
+export async function listPhysicalEvaluationGuestIds(
+  evaluationIds: readonly string[],
+): Promise<Map<string, string>> {
+  const records = await listPhysicalEvaluationGuestIdRecords(evaluationIds);
+  return new Map(records.map(({ id, guestId }) => [id, guestId]));
 }
 
 export async function findPhysicalEvaluationOfGuest(

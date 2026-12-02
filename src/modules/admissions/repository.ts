@@ -141,6 +141,24 @@ export async function lockAdmissionInterviewRecord(
   };
 }
 
+export async function listActiveAdmissionInterviewIds(
+  interviewIds: readonly string[],
+): Promise<string[]> {
+  if (interviewIds.length === 0) {
+    return [];
+  }
+  const rows = await getDatabase()
+    .select({ id: admissionInterviews.id })
+    .from(admissionInterviews)
+    .where(
+      and(
+        inArray(admissionInterviews.id, [...interviewIds]),
+        isNull(admissionInterviews.annulledAt),
+      ),
+    );
+  return rows.map(({ id }) => id);
+}
+
 export async function lockAdmissionInterviewAnnulment(
   transaction: DatabaseTransaction,
   interviewId: string,

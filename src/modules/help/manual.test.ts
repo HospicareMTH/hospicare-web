@@ -147,6 +147,19 @@ describe("manual funcional", () => {
     }
   });
 
+  it("RF-MAN-02, RF-ADJ-01: Admisiones y Evaluaciones explican sus adjuntos", () => {
+    const sections = listVisibleManualSections(createAccess(ALL_PERMISSIONS));
+    const topicTitles = (sectionId: string) =>
+      sections
+        .find((section) => section.id === sectionId)
+        ?.topics.map((topic) => topic.title);
+
+    expect(topicTitles("admisiones")).toContain("Adjuntos de una entrevista");
+    expect(topicTitles("evaluaciones")).toContain(
+      "Adjuntos de la evaluación física de ingreso",
+    );
+  });
+
   it("RF-MAN-01: abre una sección visible por su dirección", () => {
     const lookup = findVisibleManualSection(
       createAccess(["documentation.app.view"]),

@@ -110,6 +110,18 @@ export async function markAttachmentRemoved(
     .where(eq(attachments.id, attachmentId));
 }
 
+export function listActiveAttachmentTargets(): Promise<
+  AttachmentTargetColumns[]
+> {
+  return getDatabase()
+    .select({
+      admissionInterviewId: attachments.admissionInterviewId,
+      physicalEvaluationId: attachments.physicalEvaluationId,
+    })
+    .from(attachments)
+    .where(isNull(attachments.removedAt));
+}
+
 export function listAttachmentRecordsOfTarget(
   target: AttachmentTarget,
 ): Promise<AttachmentRecord[]> {

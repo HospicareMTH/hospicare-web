@@ -241,6 +241,7 @@ export const HOME_SECTION: ManualSection = {
       title: "Calidad de datos",
       paragraphs: [
         "Muestra cuántas opciones activas tiene cada catálogo de Admisiones y de Huéspedes. Si un catálogo tiene 0, ese campo de los formularios todavía no tiene opciones para elegir.",
+        "También muestra cuántos adjuntos vigentes tienen las entrevistas y las evaluaciones físicas de ingreso. No cuenta los eliminados ni los de entrevistas o huéspedes anulados.",
         "Si tu rol puede ver un catálogo, tocá su nombre para abrirlo.",
       ],
       steps: [],
@@ -592,6 +593,19 @@ export const ADMISSIONS_SECTION: ManualSection = {
       ],
       steps: [],
     },
+    {
+      title: "Adjuntos de una entrevista",
+      paragraphs: [
+        "Están en la pestaña Adjuntos del detalle, con quién subió cada archivo y cuándo. Tocá el nombre de un archivo para abrirlo en una pestaña nueva: los PDF y las imágenes se ven en el navegador, y los de Word o Excel se descargan.",
+        "Se pueden subir PDF de hasta 16 MB, imágenes JPG o PNG de hasta 8 MB, y archivos de Word o Excel de hasta 16 MB. Por vez, hasta 4 PDF, 4 imágenes y 2 archivos de Word o Excel. Antes de subirlos, el sistema te muestra qué archivo no se puede subir y por qué.",
+        "«Eliminar» pide confirmación. El adjunto deja de verse en la entrevista, pero el archivo se conserva guardado y la eliminación queda en el registro de actividad.",
+      ],
+      steps: [
+        "En la pestaña Adjuntos, tocá «Subir adjuntos».",
+        "Elegí los archivos y revisá la lista.",
+        "Tocá «Subir». Un aviso te dice cuántos se subieron y, si alguno falló, cuál.",
+      ],
+    },
   ],
   states: [
     {
@@ -617,10 +631,13 @@ export const ADMISSIONS_SECTION: ManualSection = {
     "Una entrevista tiene como máximo un huésped vigente. Solo se puede aceptar de nuevo si ese huésped se anuló.",
     "En una entrevista nueva no se pueden elegir opciones desactivadas.",
     "Cada alta, cambio y anulación queda en el registro de actividad, con el dato anterior y el nuevo.",
+    "Ver, subir y eliminar adjuntos piden permisos propios. Con la entrevista anulada o con una epicrisis activa, los adjuntos se pueden ver y abrir, pero no subir ni eliminar.",
+    "Cada adjunto que se sube, se abre o se elimina queda en el registro de actividad.",
   ],
   decisions: [
     "El aviso de DNI repetido no bloquea el guardado porque una misma persona puede tener más de una entrevista, por ejemplo si vuelve a ingresar.",
     "Las entrevistas se anulan en lugar de borrarse para no perder lo que se registró.",
+    "Eliminar un adjunto no borra el archivo: la documentación clínica se conserva aunque deje de verse.",
     "Los cambios en una entrevista aceptada no se pasan al huésped: la entrevista es el registro de la admisión y el huésped tiene sus propios datos.",
   ],
 };
@@ -765,12 +782,22 @@ export const EVALUATIONS_SECTION: ManualSection = {
       ],
       steps: [],
     },
+    {
+      title: "Adjuntos de la evaluación física de ingreso",
+      paragraphs: [
+        "Están al final de la pantalla de la evaluación física de ingreso. Primero hay que guardar la evaluación: recién después se pueden adjuntar documentos.",
+        "Se pueden subir PDF de hasta 16 MB, imágenes JPG o PNG de hasta 8 MB, y archivos de Word o Excel de hasta 16 MB. Por vez, hasta 4 PDF, 4 imágenes y 2 archivos de Word o Excel.",
+        "Se abren, se suben y se eliminan igual que los adjuntos de una entrevista. Eliminar pide confirmación y no borra el archivo.",
+      ],
+      steps: [],
+    },
   ],
   states: [],
   rules: [
     "Cada huésped tiene una sola evaluación CAM y una sola evaluación física de ingreso.",
     "Ver, cargar y modificar piden permisos distintos para cada evaluación. Si tu rol no los tiene, no ves esos botones y el sistema rechaza la acción.",
     "A un huésped anulado o con una epicrisis activa no se le pueden cargar ni modificar evaluaciones. Las que ya tenía se siguen viendo.",
+    "Ver, subir y eliminar adjuntos de la evaluación física piden permisos propios. Con el huésped anulado o con una epicrisis activa, los adjuntos se pueden ver y abrir, pero no subir ni eliminar.",
     "Cada carga y cada cambio quedan en el registro de actividad, con el dato anterior y el nuevo.",
   ],
   decisions: [

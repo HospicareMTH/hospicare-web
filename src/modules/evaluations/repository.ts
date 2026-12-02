@@ -133,6 +133,21 @@ export async function findPhysicalEvaluationRecordOfGuest(
   return { ...evaluation, ...(await listSelections(database, guestId)) };
 }
 
+export async function listPhysicalEvaluationGuestIdRecords(
+  evaluationIds: readonly string[],
+): Promise<{ id: string; guestId: string }[]> {
+  if (evaluationIds.length === 0) {
+    return [];
+  }
+  return getDatabase()
+    .select({
+      id: physicalAdmissionEvaluations.id,
+      guestId: physicalAdmissionEvaluations.guestId,
+    })
+    .from(physicalAdmissionEvaluations)
+    .where(inArray(physicalAdmissionEvaluations.id, [...evaluationIds]));
+}
+
 export async function findPhysicalEvaluationGuestIdRecord(
   transaction: DatabaseTransaction,
   evaluationId: string,

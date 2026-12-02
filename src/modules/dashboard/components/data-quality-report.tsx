@@ -4,10 +4,12 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { AttachmentsReport } from "@/modules/attachments";
 import { CATALOG_GROUP_LABELS, type CatalogGroup } from "@/modules/catalogs";
 
 import type { ActiveCatalogEntryRow, DataQualityReport } from "../service";
@@ -15,6 +17,12 @@ import type { ActiveCatalogEntryRow, DataQualityReport } from "../service";
 const REPORT_TITLE_ID = "data-quality-report-title";
 
 const REPORTED_GROUPS: CatalogGroup[] = ["admissions", "guests"];
+
+function countClassName(count: number): string {
+  return count === 0
+    ? "text-right text-muted-foreground tabular-nums"
+    : "text-right font-medium tabular-nums";
+}
 
 function ActiveCatalogEntriesTable({
   group,
@@ -52,18 +60,59 @@ function ActiveCatalogEntriesTable({
                   entry.label
                 )}
               </TableCell>
-              <TableCell
-                className={
-                  entry.activeCount === 0
-                    ? "text-right text-muted-foreground tabular-nums"
-                    : "text-right font-medium tabular-nums"
-                }
-              >
+              <TableCell className={countClassName(entry.activeCount)}>
                 {entry.activeCount}
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+// RF-DAS-02 y 7.2: adjuntos clínicos vigentes de entrevistas y evaluaciones físicas de ingreso.
+function ClinicalAttachmentsTable({ report }: { report: AttachmentsReport }) {
+  const rows = [
+    { label: "Entrevistas", count: report.interviewAttachmentCount },
+    {
+      label: "Evaluaciones físicas de ingreso",
+      count: report.physicalEvaluationAttachmentCount,
+    },
+  ];
+  const total =
+    report.interviewAttachmentCount + report.physicalEvaluationAttachmentCount;
+  return (
+    <div className="overflow-hidden rounded-xl border">
+      <Table className="text-base">
+        <TableHeader className="bg-muted/60">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="font-semibold text-foreground">
+              Adjuntos clínicos
+            </TableHead>
+            <TableHead className="w-24 text-right font-semibold text-foreground">
+              Vigentes
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.label} className="h-11">
+              <TableCell className="whitespace-normal">{row.label}</TableCell>
+              <TableCell className={countClassName(row.count)}>
+                {row.count}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+        <TableFooter>
+          <TableRow className="h-11 hover:bg-transparent">
+            <TableCell className="font-semibold">Total</TableCell>
+            <TableCell className="text-right font-semibold tabular-nums">
+              {total}
+            </TableCell>
+          </TableRow>
+        </TableFooter>
       </Table>
     </div>
   );
@@ -81,10 +130,11 @@ export function DataQualityReportSection({
           Calidad de datos
         </h2>
         <p className="text-base text-muted-foreground">
-          Opciones activas por catálogo.
+          Adjuntos clínicos vigentes y opciones activas por catálogo.
         </p>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
+        <ClinicalAttachmentsTable report={report.attachments} />
         {REPORTED_GROUPS.map((group) => (
           <ActiveCatalogEntriesTable
             key={group}

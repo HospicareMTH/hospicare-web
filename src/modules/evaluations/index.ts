@@ -7,4 +7,5 @@ export {
   type EvaluationFindingsReport,
   findPhysicalEvaluationGuestId,
   getEvaluationFindingsReport,
+  listPhysicalEvaluationGuestIds,
 } from "./service";
