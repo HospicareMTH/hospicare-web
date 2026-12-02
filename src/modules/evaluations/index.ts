@@ -5,7 +5,10 @@ export {
 } from "./components/physical-evaluation-screen";
 export {
   type EvaluationFindingsReport,
+  type EvaluationPrint,
+  findCamEvaluationPrint,
   findPhysicalEvaluationGuestId,
+  findPhysicalEvaluationPrint,
   getEvaluationFindingsReport,
   listPhysicalEvaluationGuestIds,
 } from "./service";

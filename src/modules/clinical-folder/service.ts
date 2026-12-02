@@ -4,11 +4,23 @@ import {
   findAdmissionInterviewPrint,
 } from "@/modules/admissions";
 import { recordDocumentAccess } from "@/modules/audit";
+import {
+  type DailyEvolutionPrint,
+  listDailyEvolutionPrints,
+} from "@/modules/daily-evolutions";
+import {
+  type EvaluationPrint,
+  findCamEvaluationPrint,
+  findPhysicalEvaluationPrint,
+} from "@/modules/evaluations";
 import type { GuestPrint } from "@/modules/guests";
 
 export type ClinicalFolder = {
   guest: GuestPrint;
   interview: AdmissionInterviewPrint | null;
+  dailyEvolutions: DailyEvolutionPrint[];
+  camEvaluation: EvaluationPrint | null;
+  physicalEvaluation: EvaluationPrint | null;
   generatedAt: Date;
   generatedByName: string;
 };
@@ -34,12 +46,20 @@ export async function loadClinicalFolder(
   generatedByName: string,
   generatedAt: Date = new Date(),
 ): Promise<ClinicalFolder> {
+  const guestId = guest.guest.id;
+  const [interview, dailyEvolutions, camEvaluation, physicalEvaluation] =
+    await Promise.all([
+      findLinkedInterview(access, guest.guest.admissionInterviewId),
+      listDailyEvolutionPrints(guestId),
+      findCamEvaluationPrint(guestId),
+      findPhysicalEvaluationPrint(guestId),
+    ]);
   return {
     guest,
-    interview: await findLinkedInterview(
-      access,
-      guest.guest.admissionInterviewId,
-    ),
+    interview,
+    dailyEvolutions,
+    camEvaluation,
+    physicalEvaluation,
     generatedAt,
     generatedByName,
   };

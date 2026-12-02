@@ -1,3 +1,5 @@
+import type { DailyEvolutionPrint } from "@/modules/daily-evolutions";
+import type { EvaluationPrint } from "@/modules/evaluations";
 import {
   formatDateTime,
   formatIsoDate,
@@ -18,6 +20,7 @@ import {
   drawRule,
   drawSections,
   drawWatermark,
+  ensureSpace,
   PRINT_COLORS,
   PRINT_FONTS,
   PRINT_TEXT_SIZES,
@@ -42,10 +45,21 @@ const GUEST_ANNULLED_BAND_TEXT = "HUÉSPED ANULADO";
 const INTERVIEW_ANNULLED_BAND_TEXT = "ENTREVISTA ANULADA";
 const WITHOUT_INTERVIEW_NOTICE =
   "Este huésped se registró sin entrevista de admisión.";
+const WITHOUT_DAILY_EVOLUTIONS_NOTICE = "No hay evoluciones registradas.";
+const WITHOUT_CAM_EVALUATION_NOTICE = "No se registró la evaluación CAM.";
+const WITHOUT_PHYSICAL_EVALUATION_NOTICE =
+  "No se registró la evaluación física de ingreso.";
+const EVOLUTION_GAP = 9;
+const EVOLUTION_LINE_GAP = 3;
+// El encabezado de una evolución no queda solo al pie: se reservan tres renglones.
+const EVOLUTION_HEADING_RESERVE = 44;
 
 export const FOLDER_PART_TITLES = {
   admission: "Admisión",
   hospitalization: "Internación",
+  dailyEvolutions: "Evolución diaria",
+  camEvaluation: "CAM",
+  physicalEvaluation: "Evaluación física de ingreso",
 } as const;
 
 const GUEST_STATUS_LABELS = {
@@ -58,9 +72,27 @@ type FolderPartContent = {
   title: string;
   bandText: string | null;
   notice: string | null;
+  leadFields: PrintField[];
   sections: PrintSection[];
+  dailyEvolutions: DailyEvolutionPrint[];
   recordData: PrintField[];
 };
+
+function buildPart(
+  title: string,
+  body: Partial<Omit<FolderPartContent, "title">>,
+): FolderPartContent {
+  return {
+    title,
+    bandText: null,
+    notice: null,
+    leadFields: [],
+    sections: [],
+    dailyEvolutions: [],
+    recordData: [],
+    ...body,
+  };
+}
 
 export type ClinicalFolderPdfContent = {
   title: string;
@@ -97,31 +129,43 @@ function describeGuestStatus(folder: ClinicalFolder): string {
 function buildAdmissionPart(folder: ClinicalFolder): FolderPartContent {
   const { interview } = folder;
   if (!interview) {
-    return {
-      title: FOLDER_PART_TITLES.admission,
-      bandText: null,
+    return buildPart(FOLDER_PART_TITLES.admission, {
       notice: WITHOUT_INTERVIEW_NOTICE,
-      sections: [],
-      recordData: [],
-    };
+    });
   }
-  return {
-    title: FOLDER_PART_TITLES.admission,
+  return buildPart(FOLDER_PART_TITLES.admission, {
     bandText: interview.annulment ? INTERVIEW_ANNULLED_BAND_TEXT : null,
-    notice: null,
     sections: interview.sections,
     recordData: interview.recordData,
-  };
+  });
 }
 
 function buildHospitalizationPart(folder: ClinicalFolder): FolderPartContent {
-  return {
-    title: FOLDER_PART_TITLES.hospitalization,
-    bandText: null,
-    notice: null,
+  return buildPart(FOLDER_PART_TITLES.hospitalization, {
     sections: folder.guest.sections,
     recordData: folder.guest.recordData,
-  };
+  });
+}
+
+function buildDailyEvolutionsPart(folder: ClinicalFolder): FolderPartContent {
+  return buildPart(FOLDER_PART_TITLES.dailyEvolutions, {
+    notice:
+      folder.dailyEvolutions.length === 0
+        ? WITHOUT_DAILY_EVOLUTIONS_NOTICE
+        : null,
+    dailyEvolutions: folder.dailyEvolutions,
+  });
+}
+
+function buildEvaluationPart(
+  title: string,
+  evaluation: EvaluationPrint | null,
+  withoutEvaluationNotice: string,
+): FolderPartContent {
+  if (!evaluation) {
+    return buildPart(title, { notice: withoutEvaluationNotice });
+  }
+  return buildPart(title, evaluation);
 }
 
 export function buildClinicalFolderPdfContent(
@@ -148,7 +192,21 @@ export function buildClinicalFolderPdfContent(
       ],
       generatedLine: `Generada el ${formatDateTime(folder.generatedAt)} por ${folder.generatedByName}`,
     },
-    parts: [buildAdmissionPart(folder), buildHospitalizationPart(folder)],
+    parts: [
+      buildAdmissionPart(folder),
+      buildHospitalizationPart(folder),
+      buildDailyEvolutionsPart(folder),
+      buildEvaluationPart(
+        FOLDER_PART_TITLES.camEvaluation,
+        folder.camEvaluation,
+        WITHOUT_CAM_EVALUATION_NOTICE,
+      ),
+      buildEvaluationPart(
+        FOLDER_PART_TITLES.physicalEvaluation,
+        folder.physicalEvaluation,
+        WITHOUT_PHYSICAL_EVALUATION_NOTICE,
+      ),
+    ],
     footer: `Carpeta de ${guest.fullName}, DNI ${formatDni(guest.dni)}`,
   };
 }
@@ -237,6 +295,63 @@ function reserveIndexPages(
   return { firstPageIndex, top, linesPerPage, pageCount };
 }
 
+function drawEvolutionSeparator(context: PrintContext): void {
+  ensureSpace(context, EVOLUTION_GAP * 2 + EVOLUTION_HEADING_RESERVE);
+  const y = context.document.y + EVOLUTION_GAP;
+  drawRule(context.document, y);
+  context.document.y = y + EVOLUTION_GAP;
+}
+
+function drawSemiBoldLine(
+  context: PrintContext,
+  text: string,
+  style: { size: number; color: string },
+): void {
+  drawParagraph(context, text, { ...style, font: PRINT_FONTS.semiBold });
+  context.document.y += EVOLUTION_LINE_GAP;
+}
+
+// RF-DOC-03 y R-12: una evolución anulada queda en su lugar, con quién la anuló, cuándo y por qué.
+function drawDailyEvolution(
+  context: PrintContext,
+  evolution: DailyEvolutionPrint,
+): void {
+  ensureSpace(context, EVOLUTION_HEADING_RESERVE);
+  drawSemiBoldLine(context, evolution.heading, {
+    size: PRINT_TEXT_SIZES.body,
+    color: PRINT_COLORS.text,
+  });
+  if (evolution.annulmentLine) {
+    drawSemiBoldLine(context, evolution.annulmentLine, {
+      size: PRINT_TEXT_SIZES.body,
+      color: PRINT_COLORS.annulled,
+    });
+  }
+  drawParagraph(context, evolution.text, {
+    size: PRINT_TEXT_SIZES.body,
+    color: PRINT_COLORS.text,
+  });
+  if (evolution.modifiedLine) {
+    context.document.y += EVOLUTION_LINE_GAP;
+    drawParagraph(context, evolution.modifiedLine, {
+      size: PRINT_TEXT_SIZES.small,
+      color: PRINT_COLORS.muted,
+    });
+  }
+  for (const clarification of evolution.clarifications) {
+    context.document.y += EVOLUTION_GAP;
+    ensureSpace(context, EVOLUTION_HEADING_RESERVE);
+    drawSemiBoldLine(context, clarification.heading, {
+      size: PRINT_TEXT_SIZES.small,
+      color: PRINT_COLORS.muted,
+    });
+    drawParagraph(context, clarification.text, {
+      size: PRINT_TEXT_SIZES.body,
+      color: PRINT_COLORS.text,
+    });
+  }
+}
+
 function drawPart(context: PrintContext, part: FolderPartContent): number {
   context.drawPageHeader = () => drawPartHeader(context.document, part.title);
   startNewPage(context);
@@ -250,7 +365,14 @@ function drawPart(context: PrintContext, part: FolderPartContent): number {
       color: PRINT_COLORS.text,
     });
   }
+  drawFields(context, part.leadFields);
   drawSections(context, part.sections);
+  part.dailyEvolutions.forEach((evolution, position) => {
+    if (position > 0) {
+      drawEvolutionSeparator(context);
+    }
+    drawDailyEvolution(context, evolution);
+  });
   if (part.recordData.length > 0) {
     drawRecordData(context, part.recordData);
   }

@@ -96,7 +96,7 @@ describe("carpeta completa: impresión", () => {
         actor_user_id: actorUserId,
         ip_address: CLIENT_IP,
         user_agent: "Navegador de prueba",
-        details: { pageCount: 4 },
+        details: { pageCount: 7 },
       },
     ]);
   });

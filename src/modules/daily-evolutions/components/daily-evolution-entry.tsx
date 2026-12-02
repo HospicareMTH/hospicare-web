@@ -18,6 +18,7 @@ import {
   annulDailyEvolutionAction,
   updateDailyEvolutionAction,
 } from "../actions";
+import { CLARIFICATION_LABEL } from "../schemas";
 import { EvolutionTextForm } from "./evolution-text-form";
 
 const ACTION_BUTTON_CLASS_NAME = "h-9 px-2 text-sm";
@@ -133,7 +134,7 @@ export function DailyEvolutionEntry({
           {evolution.clarifications.map((clarification) => (
             <li key={clarification.id} className="flex flex-col gap-1">
               <p className="text-sm text-muted-foreground">
-                <Byline byline={clarification} prefix="Nota aclaratoria" />
+                <Byline byline={clarification} prefix={CLARIFICATION_LABEL} />
               </p>
               <p className="max-w-prose text-base whitespace-pre-line">
                 {clarification.text}

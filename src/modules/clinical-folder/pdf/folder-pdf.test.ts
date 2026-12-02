@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { AdmissionInterviewPrint } from "@/modules/admissions";
+import type { DailyEvolutionPrint } from "@/modules/daily-evolutions";
+import type { EvaluationPrint } from "@/modules/evaluations";
 import type { GuestPrint } from "@/modules/guests";
 
 import type { ClinicalFolder } from "../service";
@@ -68,8 +70,26 @@ const INTERVIEW: AdmissionInterviewPrint = {
 const FOLDER: ClinicalFolder = {
   guest: GUEST_PRINT,
   interview: null,
+  dailyEvolutions: [],
+  camEvaluation: null,
+  physicalEvaluation: null,
   generatedAt: new Date("2026-12-02T17:30:00Z"),
   generatedByName: "Ana Prueba",
+};
+
+const ANNULLED_EVOLUTION: DailyEvolutionPrint = {
+  heading: "12/11/2026 10:00 · Ana Prueba · Medicina",
+  text: "Texto ficticio de una evolución.",
+  modifiedLine: null,
+  annulmentLine:
+    "Anulada el 12/11/2026 11:00 por Ana Prueba. Motivo: Se cargó dos veces.",
+  clarifications: [],
+};
+
+const PHYSICAL_EVALUATION: EvaluationPrint = {
+  leadFields: [{ label: "Fecha de la evaluación", value: "12/11/2026" }],
+  sections: [{ title: "Dolor", fields: [], notice: "Sin dolor en la ESAS." }],
+  recordData: [{ label: "Creada", value: "12/11/2026 10:00 por Ana Prueba" }],
 };
 
 function countPages(pdf: Buffer): number {
@@ -102,6 +122,9 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     expect(content.parts.map(({ title }) => title)).toEqual([
       "Admisión",
       "Internación",
+      "Evolución diaria",
+      "CAM",
+      "Evaluación física de ingreso",
     ]);
     expect(content.parts[0]?.sections).toBe(INTERVIEW.sections);
     expect(content.parts[1]?.sections).toBe(GUEST_PRINT.sections);
@@ -115,8 +138,40 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       title: "Admisión",
       bandText: null,
       notice: "Este huésped se registró sin entrevista de admisión.",
+      leadFields: [],
       sections: [],
+      dailyEvolutions: [],
       recordData: [],
+    });
+  });
+
+  it("RF-DOC-03: las partes sin registros siguen presentes y lo indican", () => {
+    const [, , dailyEvolutions, camEvaluation, physicalEvaluation] =
+      buildClinicalFolderPdfContent(FOLDER).parts;
+
+    expect(dailyEvolutions?.notice).toBe("No hay evoluciones registradas.");
+    expect(camEvaluation?.notice).toBe("No se registró la evaluación CAM.");
+    expect(physicalEvaluation?.notice).toBe(
+      "No se registró la evaluación física de ingreso.",
+    );
+  });
+
+  it("RF-DOC-03, R-12: la evolución diaria incluye las anuladas y cada evaluación sale como la pantalla", () => {
+    const [, , dailyEvolutions, camEvaluation, physicalEvaluation] =
+      buildClinicalFolderPdfContent({
+        ...FOLDER,
+        dailyEvolutions: [ANNULLED_EVOLUTION],
+        physicalEvaluation: PHYSICAL_EVALUATION,
+      }).parts;
+
+    expect(dailyEvolutions?.notice).toBeNull();
+    expect(dailyEvolutions?.dailyEvolutions).toEqual([ANNULLED_EVOLUTION]);
+    expect(camEvaluation?.notice).toBe("No se registró la evaluación CAM.");
+    expect(physicalEvaluation).toMatchObject({
+      notice: null,
+      leadFields: PHYSICAL_EVALUATION.leadFields,
+      sections: PHYSICAL_EVALUATION.sections,
+      recordData: PHYSICAL_EVALUATION.recordData,
     });
   });
 
@@ -182,8 +237,26 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     });
 
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(pageCount).toBe(4);
-    expect(countPages(pdf)).toBe(4);
+    expect(pageCount).toBe(7);
+    expect(countPages(pdf)).toBe(7);
+  });
+
+  it("CS-06: una evolución diaria larga sigue en hojas nuevas de la misma parte", async () => {
+    const evolutions = Array.from({ length: 30 }, () => ({
+      ...ANNULLED_EVOLUTION,
+      text: "Texto ficticio de una evolución larga. ".repeat(50),
+      clarifications: [
+        { heading: "Nota aclaratoria · 12/11/2026 12:00", text: "Nota." },
+      ],
+    }));
+
+    const { pdf, pageCount } = await renderClinicalFolderPdf({
+      ...FOLDER,
+      dailyEvolutions: evolutions,
+    });
+
+    expect(pageCount).toBeGreaterThan(7);
+    expect(countPages(pdf)).toBe(pageCount);
   });
 
   it("nombra el archivo con el huésped y la fecha de generación", () => {

@@ -1,5 +1,5 @@
-import { describeRecordAuthor } from "@/components/shared/record-author";
-import { formatDateTime, formatIsoDate } from "@/platform/dates";
+import { describeRecordEvent } from "@/components/shared/record-author";
+import { formatIsoDate } from "@/platform/dates";
 import { formatDni } from "@/platform/dni";
 
 import type { GuestView } from "./service";
@@ -58,13 +58,6 @@ export function buildGuestHospitalizationItems<OriginValue>(
       isWide: true,
     },
   ];
-}
-
-function describeRecordEvent(
-  occurredAt: Date,
-  actorName: string | null,
-): string {
-  return `${formatDateTime(occurredAt)} por ${describeRecordAuthor(actorName)}`;
 }
 
 export function buildGuestRecordItems(guest: GuestView): GuestItem[] {

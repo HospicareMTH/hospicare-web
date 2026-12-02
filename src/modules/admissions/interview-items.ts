@@ -1,6 +1,6 @@
-import { describeRecordAuthor } from "@/components/shared/record-author";
+import { describeRecordEvent } from "@/components/shared/record-author";
 import type { CatalogFieldData } from "@/modules/catalogs";
-import { formatDateTime, formatIsoDate } from "@/platform/dates";
+import { formatIsoDate } from "@/platform/dates";
 import { formatDni } from "@/platform/dni";
 
 import {
@@ -195,13 +195,6 @@ export function buildInterviewSectionItems(
       },
     ],
   };
-}
-
-function describeRecordEvent(
-  occurredAt: Date,
-  actorName: string | null,
-): string {
-  return `${formatDateTime(occurredAt)} por ${describeRecordAuthor(actorName)}`;
 }
 
 export function buildInterviewRecordItems(

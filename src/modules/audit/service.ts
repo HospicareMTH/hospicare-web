@@ -7,6 +7,7 @@ import {
   countAuditEntryRecordsSince,
   insertAuditEntry,
   insertAuditEntryInTransaction,
+  listActionActorRecords,
   listAuditEntryRecords,
 } from "./repository";
 
@@ -23,6 +24,22 @@ export function listAuditEntries(
   window: { offset: number; limit: number },
 ): Promise<AuditEntryRecord[]> {
   return listAuditEntryRecords(search, window);
+}
+
+// R-12: algunas tablas no guardan quién hizo un cambio; lo sabe el registro de actividad.
+// Sin entrada, el registro no figura; con responsable null, la persona ya no tiene cuenta.
+export async function findLatestActionActors(
+  action: string,
+  resourceIds: readonly string[],
+): Promise<Map<string, string | null>> {
+  const records = await listActionActorRecords(action, resourceIds);
+  const actors = new Map<string, string | null>();
+  for (const { resourceId, actorUserId } of records) {
+    if (resourceId) {
+      actors.set(resourceId, actorUserId);
+    }
+  }
+  return actors;
 }
 
 export const FAILED_SIGN_IN_ACTION = "session.sign_in_failed";

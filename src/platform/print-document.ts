@@ -7,7 +7,12 @@ import { EMPTY_VALUE_LABEL } from "@/components/shared/detail-list";
 
 export type PrintField = { label: string; value: string; isWide?: boolean };
 
-export type PrintSection = { title: string; fields: PrintField[] };
+// Una sección sin datos puede explicar por qué, en lugar de mostrar campos vacíos.
+export type PrintSection = {
+  title: string;
+  fields: PrintField[];
+  notice?: string | null;
+};
 
 export type PrintContext = {
   document: PDFKit.PDFDocument;
@@ -298,12 +303,12 @@ function drawField(
 export function drawParagraph(
   context: PrintContext,
   text: string,
-  style: { size: number; color: string },
+  style: { size: number; color: string; font?: string },
 ): void {
   const { document } = context;
   const applyStyle = () =>
     document
-      .font(PRINT_FONTS.regular)
+      .font(style.font ?? PRINT_FONTS.regular)
       .fontSize(style.size)
       .fillColor(style.color);
   ensureSpace(context, applyStyle().currentLineHeight(true) * 2);
@@ -434,6 +439,12 @@ export function drawSections(
 ): void {
   for (const section of sections) {
     drawSectionTitle(context, section.title);
+    if (section.notice) {
+      drawParagraph(context, section.notice, {
+        size: PRINT_TEXT_SIZES.body,
+        color: PRINT_COLORS.muted,
+      });
+    }
     drawFields(context, section.fields);
   }
 }

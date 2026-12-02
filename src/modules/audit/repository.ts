@@ -121,6 +121,33 @@ export async function countAuditEntryRecordsSince(
   return result?.total ?? 0;
 }
 
+export type ActionActorRecord = {
+  resourceId: string | null;
+  actorUserId: string | null;
+};
+
+export function listActionActorRecords(
+  action: string,
+  resourceIds: readonly string[],
+): Promise<ActionActorRecord[]> {
+  if (resourceIds.length === 0) {
+    return Promise.resolve([]);
+  }
+  return getDatabase()
+    .select({
+      resourceId: auditLog.resourceId,
+      actorUserId: auditLog.actorUserId,
+    })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.action, action),
+        inArray(auditLog.resourceId, [...resourceIds]),
+      ),
+    )
+    .orderBy(asc(auditLog.occurredAt), asc(auditLog.id));
+}
+
 export function listAuditEntryRecords(
   search: AuditEntrySearch,
   { offset, limit }: { offset: number; limit: number },
