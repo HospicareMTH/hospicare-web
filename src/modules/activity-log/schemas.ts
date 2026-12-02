@@ -67,6 +67,7 @@ export const RESOURCE_PARAMETERS: Record<AuditResource, string> = {
   epicrisis: "epicrisis",
   epicrisis_sedation_medication: "medicacion-de-sedacion",
   epicrisis_sedation_reason: "motivo-de-sedacion",
+  attachment: "adjunto",
   system_setting: "configuracion",
 };
 

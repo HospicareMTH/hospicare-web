@@ -408,6 +408,22 @@ export async function listInterviewIdsWithActiveGuest(
   return rows.flatMap(({ id }) => (id ? [id] : []));
 }
 
+export async function lockOpenGuestsOfInterview(
+  transaction: DatabaseTransaction,
+  admissionInterviewId: string,
+): Promise<{ activeEpicrisisId: string | null }[]> {
+  return transaction
+    .select({ activeEpicrisisId: guests.activeEpicrisisId })
+    .from(guests)
+    .where(
+      and(
+        eq(guests.admissionInterviewId, admissionInterviewId),
+        isNull(guests.annulledAt),
+      ),
+    )
+    .for("share");
+}
+
 export async function listInterviewIdsWithClosedGuestRecord(
   admissionInterviewIds: readonly string[],
 ): Promise<string[]> {

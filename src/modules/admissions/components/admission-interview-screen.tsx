@@ -22,7 +22,10 @@ import {
   type FindInterviewIdsWithClosedGuest,
   loadInterviewFormOptions,
 } from "../service";
-import { AdmissionInterviewDetail } from "./admission-interview-detail";
+import {
+  type AdditionalDetailTab,
+  AdmissionInterviewDetail,
+} from "./admission-interview-detail";
 import { AnnulInterviewButton } from "./annul-interview-button";
 
 const INTERVIEW_TITLE = "Entrevista de admisión";
@@ -46,16 +49,25 @@ export type InterviewAcceptanceSlot = {
   guestDni: string;
 };
 
+export type InterviewAttachmentsSlot = {
+  interviewId: string;
+  canChangeAttachments: boolean;
+};
+
 type AdmissionInterviewScreenProps = {
   params: Promise<{ id: string }>;
   renderAcceptance: (interview: InterviewAcceptanceSlot) => ReactNode;
   findInterviewIdsWithClosedGuest: FindInterviewIdsWithClosedGuest;
+  loadAttachmentsTab: (
+    interview: InterviewAttachmentsSlot,
+  ) => Promise<AdditionalDetailTab | null>;
 };
 
 async function AdmissionInterviewContent({
   params,
   renderAcceptance,
   findInterviewIdsWithClosedGuest,
+  loadAttachmentsTab,
 }: AdmissionInterviewScreenProps) {
   const { access } = await requirePermission("admissions.interviews.view");
   const { id } = await params;
@@ -74,6 +86,10 @@ async function AdmissionInterviewContent({
     canChange && hasPermission(access, "admissions.interviews.update");
   const canAnnul =
     canChange && hasPermission(access, "admissions.interviews.annul");
+  const attachmentsTab = await loadAttachmentsTab({
+    interviewId: interview.id,
+    canChangeAttachments: canChange,
+  });
   const { guestFirstName, guestLastName } = interview.details;
   const guestFullName = `${guestFirstName} ${guestLastName}`;
 
@@ -142,6 +158,7 @@ async function AdmissionInterviewContent({
         interview={interview.details}
         catalogFields={catalogFields}
         religionOtherOptionId={religionOtherOptionId}
+        additionalTab={attachmentsTab}
       />
     </SectionSheet>
   );

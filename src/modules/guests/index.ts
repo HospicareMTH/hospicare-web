@@ -25,6 +25,7 @@ export {
   listGuestsWithoutActiveEpicrisis,
   listInterviewIdsWithClosedGuest,
   lockGuestForClinicalChange,
+  lockInterviewGuestClosure,
   lockGuestToClose,
   saveGuestClosure,
 } from "./service";

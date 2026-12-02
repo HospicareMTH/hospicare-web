@@ -26,6 +26,30 @@ test("RF-DAS-02: el reporte Calidad de datos muestra las opciones activas y enla
   await expect(page).toHaveURL(/catalogo=religion/);
 });
 
+test("RF-DAS-02, 7.2: el reporte Calidad de datos muestra los adjuntos clínicos vigentes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await signIn(page);
+
+  const report = page.getByRole("region", { name: "Calidad de datos" });
+  await expect(
+    report.getByText(
+      "Adjuntos clínicos vigentes y opciones activas por catálogo.",
+    ),
+  ).toBeVisible();
+  await expect(
+    report.getByRole("columnheader", { name: "Adjuntos clínicos" }),
+  ).toBeVisible();
+  await expect(
+    report.getByRole("row", { name: /^Entrevistas \d+$/ }),
+  ).toBeVisible();
+  await expect(
+    report.getByRole("row", { name: /^Evaluaciones físicas de ingreso \d+$/ }),
+  ).toBeVisible();
+  await expect(report.getByRole("row", { name: /^Total \d+$/ })).toBeVisible();
+});
+
 test("CA-20, RF-DAS-01: un rol sin permiso del reporte no lo ve", async ({
   page,
 }) => {

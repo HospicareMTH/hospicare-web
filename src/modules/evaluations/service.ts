@@ -26,6 +26,8 @@ import {
   countCamEvaluationsForReport,
   countPhysicalEvaluationsForReport,
   findCamEvaluationRecordOfGuest,
+  findPhysicalEvaluationGuestIdRecord,
+  listPhysicalEvaluationGuestIdRecords,
   findPhysicalEvaluationRecordOfGuest,
   insertCamEvaluation,
   insertPhysicalEvaluation,
@@ -433,6 +435,7 @@ function findOptionLabels(
 }
 
 export type PhysicalEvaluationView = {
+  id: string;
   version: string;
   input: PhysicalEvaluationInput;
   savedSelections: PhysicalEvaluationSavedSelections;
@@ -442,6 +445,22 @@ export type PhysicalEvaluationView = {
   updatedAt: Date;
   updatedByName: string | null;
 };
+
+// RF-ADJ-04: el huésped de la evaluación física, cuyo bloqueo decide si sus adjuntos se pueden cambiar.
+export function findPhysicalEvaluationGuestId(
+  transaction: DatabaseTransaction,
+  evaluationId: string,
+): Promise<string | null> {
+  return findPhysicalEvaluationGuestIdRecord(transaction, evaluationId);
+}
+
+// RF-DAS-02: el huésped de cada evaluación física, para descartar las de huéspedes anulados.
+export async function listPhysicalEvaluationGuestIds(
+  evaluationIds: readonly string[],
+): Promise<Map<string, string>> {
+  const records = await listPhysicalEvaluationGuestIdRecords(evaluationIds);
+  return new Map(records.map(({ id, guestId }) => [id, guestId]));
+}
 
 export async function findPhysicalEvaluationOfGuest(
   candidateGuestId: string,
@@ -466,6 +485,7 @@ export async function findPhysicalEvaluationOfGuest(
   const nameOf = (userId: string | null) =>
     userId ? (userNames.get(userId) ?? null) : null;
   return {
+    id: record.id,
     version: toVersion(record.updatedAt),
     input: toPhysicalEvaluationInput(record),
     savedSelections,

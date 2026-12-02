@@ -81,6 +81,15 @@ describe("inicio: reporte Calidad de datos", () => {
     expect(entries.every((entry) => entry.href === null)).toBe(true);
   });
 
+  it("RF-DAS-02, 7.2: suma los adjuntos clínicos vigentes de entrevistas y evaluaciones físicas", async () => {
+    const report = await getDataQualityReport(REPORT_READER);
+
+    expect(report?.attachments).toEqual({
+      interviewAttachmentCount: 0,
+      physicalEvaluationAttachmentCount: 0,
+    });
+  });
+
   it("enlaza solo los catálogos que el rol puede ver", async () => {
     const report = await getDataQualityReport(
       createAccess([

@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { type DetailItem, DetailList } from "@/components/shared/detail-list";
-import { SectionTabPanel, SectionTabs } from "@/components/shared/section-tabs";
+import {
+  type SectionTab,
+  SectionTabPanel,
+  SectionTabs,
+} from "@/components/shared/section-tabs";
 import { formatIsoDate } from "@/platform/dates";
 import { formatDni } from "@/platform/dni";
 
@@ -20,6 +24,11 @@ import {
 } from "./interview-sections";
 
 const DETAIL_ID_PREFIX = "admission-interview-detail";
+const ADDITIONAL_TAB_ID = "additional";
+
+export type AdditionalDetailTab = { label: string; content: ReactNode };
+
+type DetailTabId = InterviewSectionId | typeof ADDITIONAL_TAB_ID;
 const YES_LABEL = "Sí";
 const NO_LABEL = "No";
 
@@ -206,13 +215,14 @@ export function AdmissionInterviewDetail({
   interview,
   catalogFields,
   religionOtherOptionId,
+  additionalTab,
 }: {
   interview: AdmissionInterviewDetailsInput;
   catalogFields: InterviewCatalogFields;
   religionOtherOptionId: string | null;
+  additionalTab: AdditionalDetailTab | null;
 }) {
-  const [activeSectionId, setActiveSectionId] =
-    useState<InterviewSectionId>("guest");
+  const [activeSectionId, setActiveSectionId] = useState<DetailTabId>("guest");
   const sectionItems = buildSectionItems(
     interview,
     catalogFields,
@@ -220,16 +230,24 @@ export function AdmissionInterviewDetail({
       interview.religionOptionId === religionOtherOptionId,
   );
 
+  const sectionTabs: SectionTab<DetailTabId>[] = INTERVIEW_SECTION_IDS.map(
+    (sectionId) => ({
+      id: sectionId,
+      label: INTERVIEW_SECTION_LABELS[sectionId],
+      hasErrors: false,
+    }),
+  );
+  const additionalTabs: SectionTab<DetailTabId>[] = additionalTab
+    ? [{ id: ADDITIONAL_TAB_ID, label: additionalTab.label, hasErrors: false }]
+    : [];
+  const tabs = [...sectionTabs, ...additionalTabs];
+
   return (
     <div className="flex flex-col gap-6">
       <SectionTabs
         idPrefix={DETAIL_ID_PREFIX}
         label={INTERVIEW_SECTIONS_LABEL}
-        tabs={INTERVIEW_SECTION_IDS.map((sectionId) => ({
-          id: sectionId,
-          label: INTERVIEW_SECTION_LABELS[sectionId],
-          hasErrors: false,
-        }))}
+        tabs={tabs}
         activeTabId={activeSectionId}
         onActiveTabChange={setActiveSectionId}
       />
@@ -243,6 +261,15 @@ export function AdmissionInterviewDetail({
           <DetailList items={sectionItems[sectionId]} />
         </SectionTabPanel>
       ))}
+      {additionalTab && (
+        <SectionTabPanel
+          idPrefix={DETAIL_ID_PREFIX}
+          tabId={ADDITIONAL_TAB_ID}
+          activeTabId={activeSectionId}
+        >
+          {additionalTab.content}
+        </SectionTabPanel>
+      )}
     </div>
   );
 }

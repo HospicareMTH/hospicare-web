@@ -189,7 +189,7 @@ El control de acceso se basa en roles dinámicos sobre un catálogo fijo de 94 p
 | Dashboard | 7 | Ver cada reporte |
 | Documentación | 1 | Ver |
 | Admisiones | 7 | Entrevistas: ver, crear, modificar y anular. Adjuntos: ver, crear y eliminar |
-| Huéspedes | 20 | Registros (5), CAM (3: ver, crear y modificar), evaluación física (3: ver, crear y modificar), adjuntos físicos (4), evoluciones (4) e imprimir carpeta (1) |
+| Huéspedes | 19 | Registros (5), CAM (3: ver, crear y modificar), evaluación física (3: ver, crear y modificar), adjuntos de la evaluación física (3: ver, crear y eliminar), evoluciones (4) e imprimir carpeta (1) |
 | Epicrisis | 4 | Ver, crear, modificar y anular |
 | Configuración | 2 | Ver y modificar |
 | Registro de actividad | 1 | Ver |
@@ -349,10 +349,11 @@ La evaluación tiene dos partes: la Escala de síntomas (ESAS) y la Evaluación 
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
-| RF-ADJ-01 | Debe poder adjuntarse documentación a entrevistas y a la evaluación física de ingreso. | PDF hasta 16 MB (4 por carga), imágenes hasta 8 MB (4 por carga), otros hasta 16 MB (2 por carga). |
+| RF-ADJ-01 | Debe poder adjuntarse documentación a entrevistas y a la evaluación física de ingreso. | PDF hasta 16 MB (4 por carga), imágenes JPG y PNG hasta 8 MB (4 por carga), otros (Word y Excel) hasta 16 MB (2 por carga). Los límites se cuentan por tipo dentro de una misma carga. Cualquier otro tipo se rechaza. Se adjunta desde el detalle de la entrevista y desde la pantalla de la evaluación física, que debe existir antes. |
 | RF-ADJ-02 | Cada adjunto debe registrar quién lo subió y cuándo. | Nombre, tipo y tamaño. |
-| RF-ADJ-03 | Debe poder eliminarse un adjunto. | Baja lógica del vínculo. Bloqueado con epicrisis activa. Permiso propio. |
-| RF-ADJ-04 | Subir un adjunto debe validar sesión, permiso y existencia del registro. | Antes de aceptar el archivo. |
+| RF-ADJ-03 | Debe poder eliminarse un adjunto. | Baja lógica del vínculo: el archivo se conserva (SA-02). Con confirmación y sin motivo; registra quién y cuándo. Puede eliminarlo cualquiera con el permiso. Bloqueado con epicrisis activa. Permiso propio. |
+| RF-ADJ-04 | Subir un adjunto debe validar sesión, permiso y existencia del registro. | Antes de aceptar el archivo, y otra vez al registrarlo, comprobando que el archivo recibido tiene el tamaño declarado (SA-04). Se rechaza con la entrevista o el huésped anulados, o con epicrisis activa: los adjuntos quedan de solo lectura. |
+| RF-ADJ-05 | El personal debe poder abrir un adjunto. | Con permiso de ver adjuntos del registro, por un enlace firmado breve (SA-03). PDF e imágenes se abren en el navegador; el resto se descarga con su nombre original. Cada apertura queda en el registro de actividad. |
 
 ### 6.7 Epicrisis
 
@@ -449,7 +450,7 @@ Todas las ventanas temporales son de 7 días y se calculan en hora de Buenos Air
 | Huéspedes | Huéspedes vigentes; vigentes que ingresaron desde una entrevista; vigentes con obra social cargada, en cantidad y porcentaje; carpetas impresas |
 | Epicrisis | Activas: no anuladas, incluidas las firmes, de huéspedes vigentes; emitidas en 7 días, por fecha de emisión; anuladas, en total acumulado |
 | Seguimiento clínico | Evaluaciones CAM con delirium probable y evaluaciones físicas de ingreso con úlceras, sobre huéspedes vigentes evaluados; promedio de cada síntoma de la ESAS, sobre huéspedes vigentes; evoluciones registradas en 7 días, sin anuladas ni de huéspedes anulados |
-| Calidad de datos | Completitud de cobertura, adjuntos clínicos, opciones activas por catálogo |
+| Calidad de datos | Completitud de cobertura; adjuntos clínicos: adjuntos vigentes de entrevistas y de evaluaciones físicas de ingreso, sin los eliminados ni los de entrevistas o huéspedes anulados; opciones activas por catálogo |
 | Accesos | Usuarios activos, multifactor activo, roles, invitaciones pendientes, actividad de 7 días |
 
 | ID | Requisito | Reglas |
@@ -601,8 +602,8 @@ Un huésped puede existir sin entrevista cuando nace de un alta manual.
 | Evaluación CAM | Delirium, una por huésped | Fecha, 4 criterios, resultado, criterio de corte, observaciones de hasta 100 caracteres | Se modifica; no se anula |
 | Evaluación física de ingreso | Estado físico, una por huésped | Fecha, 10 puntajes, signos, opciones clínicas, piel, plan de cuidados | Se modifica; no se anula |
 | Epicrisis | Cierre médico-legal | Copia de identidad y de los datos precargados, emisor, cierre, asistencia, sedación, estado, límite de edición | Estado anulada, con motivo |
-| Archivo | Documento almacenado | Clave del proveedor, nombre, tipo, tamaño, enlace, quién lo subió | Lógica, con borrado en el proveedor |
-| Vínculo de archivo | Asocia archivos a registros | Archivo, tipo de entidad, id, etiqueta | Lógica |
+| Archivo adjunto | Documento almacenado y vinculado a una entrevista o a una evaluación física de ingreso | Clave aleatoria del objeto, sin el nombre del archivo; nombre de hasta 255 caracteres, tipo, tamaño, registro de destino, quién lo subió y cuándo | Lógica, con quién y cuándo: el objeto se conserva bloqueado (SA-02) |
+| Carga pendiente | Archivo autorizado a subir y todavía no registrado | Clave del objeto, registro de destino, nombre, tipo y tamaño declarados, quién la pidió, vencimiento a los 10 minutos | No se borra: se marca completada al registrarse el adjunto |
 | Opción de catálogo | Listas de formularios | Etiqueta, descripción, activa, de sistema, orden, autor | Desactivación |
 | Profesional de salud | Catálogo de personas | Nombre, especialidad, matrícula, teléfono, correo, activo | Desactivación |
 
@@ -633,7 +634,7 @@ Estas reglas aplican a todos los módulos y deben resolverse en un único lugar 
 
 | ID | Regla |
 | --- | --- |
-| RN-20 | Todo cambio de datos debe generar una entrada en el registro de actividad. |
+| RN-20 | Todo cambio de datos debe generar una entrada en el registro de actividad. Las cargas pendientes de adjuntos no son datos clínicos y no se registran: consta el adjunto subido. |
 | RN-21 | Cada entrada registra acción, operación, recurso, id afectado, responsable, usuario destino, estado, datos adicionales y fecha. |
 | RN-22 | Operaciones válidas: alta, actualización, baja, acceso, sesión y seguridad. La baja abarca eliminar, anular y desactivar; la acción indica cuál fue. |
 | RN-23 | Los eventos de autenticación guardan además IP y navegador. |
@@ -647,9 +648,9 @@ Estas reglas aplican a todos los módulos y deben resolverse en un único lugar 
 | Invitaciones | Creada, actualizada, aceptada, revocada, eliminada |
 | Roles | Creado, actualizado, eliminado con sus permisos, permisos actualizados; rol asignado o quitado a un usuario |
 | Catálogos | Opción creada, actualizada, desactivada, reactivada, reordenada; profesional de salud creado, actualizado, desactivado, reactivado |
-| Admisiones | Entrevista creada, actualizada, anulada; cirugía de la entrevista agregada, actualizada o quitada; adjunto subido, eliminado |
+| Admisiones | Entrevista creada, actualizada, anulada; cirugía de la entrevista agregada, actualizada o quitada; adjunto subido, abierto, eliminado |
 | Huéspedes | Creado desde admisión, creado manualmente, actualizado, anulado, carpeta impresa |
-| Evaluaciones | CAM creada, actualizada; evaluación física de ingreso creada, actualizada; adjunto subido, eliminado |
+| Evaluaciones | CAM creada, actualizada; evaluación física de ingreso creada, actualizada; adjunto subido, abierto, eliminado |
 | Evoluciones | Creada, actualizada, anulada; nota aclaratoria creada |
 | Epicrisis | Emitida, actualizada, anulada, impresa |
 | Configuración | Parámetros actualizados |
@@ -775,8 +776,8 @@ Hay 8 riesgos de prioridad alta en el sistema actual que conviene resolver o ace
 | R-01 | Alta | Quien puede modificar usuarios se puede asignar a sí mismo el rol Super user. Quien invita o crea usuarios también puede otorgarlo. | Un permiso operativo termina en acceso total. | `src/lib/auth/permissions.ts:475` |
 | R-02 | Alta | Editar una evolución, epicrisis, entrevista u huésped sobrescribe el dato; el registro de actividad no guarda el valor anterior. | No se puede reconstruir qué decía el registro, pese a la inviolabilidad pedida por el hospice. | `src/lib/daily-evolutions/service.ts:158` |
 | R-03 | Alta | Cualquiera con permiso puede editar o anular evoluciones de otra persona, y la firma original se mantiene. | Un texto puede quedar firmado por quien no lo escribió. Se resuelve: solo el autor edita y anula (RF-EVO-04, RF-EVO-06). | `src/lib/daily-evolutions/actions.ts:75` |
-| R-04 | Alta | Los adjuntos clínicos se abren con un enlace directo al proveedor, sin pasar por la sesión del sistema. | Confirmar la privacidad configurada: quien tenga el enlace podría abrir el archivo. | `src/components/admissions/admission-attachments-panel.tsx:244` |
-| R-05 | Alta | Eliminar un adjunto borra el archivo físicamente en el proveedor. | Se pierde documentación clínica de forma irreversible. | `src/lib/admissions/service.ts:1857` |
+| R-04 | Alta | Los adjuntos clínicos se abren con un enlace directo al proveedor, sin pasar por la sesión del sistema. | Confirmar la privacidad configurada: quien tenga el enlace podría abrir el archivo. Se resuelve: buckets privados y enlace firmado de 60 segundos tras validar sesión y permiso, con la apertura auditada (RF-ADJ-05, SA-03). | `src/components/admissions/admission-attachments-panel.tsx:244` |
+| R-05 | Alta | Eliminar un adjunto borra el archivo físicamente en el proveedor. | Se pierde documentación clínica de forma irreversible. Se resuelve: eliminar solo desvincula y el objeto queda bloqueado contra borrado (RF-ADJ-03, SA-02). | `src/lib/admissions/service.ts:1857` |
 | R-06 | Alta | No hay mecanismo para crear el primer Super user. | Debe hacerse a mano sobre la base antes de operar. | `drizzle/`, `scripts/` |
 | R-07 | Alta | La publicación se dispara tanto desde `main` como desde `development`, con entorno `production` por defecto. | Verificar variables: un cambio en desarrollo podría publicarse en producción. | `.github/workflows/railway-deploy.yml` |
 | R-08 | Alta | No hay respaldos ni plazo de conservación definidos en el proyecto. | Riesgo de pérdida o incumplimiento sobre historias clínicas. | Sin definición |
@@ -789,7 +790,7 @@ Hay 8 riesgos de prioridad alta en el sistema actual que conviene resolver o ace
 | R-15 | Media | Pasada la ventana, una epicrisis no se puede corregir ni anular por ningún medio. | Un error queda firme y el huésped, bloqueado para siempre. Se acepta por ahora, hasta responder la pregunta de 14.4: el margen de corrección es la ventana configurable (RF-CFG-01). | `src/lib/epicrises/service.ts:564` |
 | R-16 | Media | Una epicrisis por alta bloquea al huésped sin circuito de reingreso. | Un reingreso exige crear otro registro de la misma persona. Se acepta por ahora, hasta responder la pregunta de 14.4: un reingreso es una entrevista nueva que, al aceptarse, crea otro huésped con número nuevo. | `src/lib/epicrises/lock.ts:29` |
 | R-17 | Media | La aplicación no define cabeceras de seguridad como CSP, HSTS o protección de marcos. | Verificar si las agrega la plataforma. | `next.config.ts` |
-| R-18 | Baja | Existen 5 permisos sin función: editar y anular CAM, editar y anular evaluación física, modificar adjuntos físicos. | Administración asigna permisos que no hacen nada. Hoy esos registros no se pueden corregir. Para CAM y evaluación física de ingreso se resuelve en la 5.1: ver, crear y modificar. | `src/lib/auth/permission-catalog.ts:98` |
+| R-18 | Baja | Existen 5 permisos sin función: editar y anular CAM, editar y anular evaluación física, modificar adjuntos físicos. | Administración asigna permisos que no hacen nada. Hoy esos registros no se pueden corregir. Para CAM y evaluación física de ingreso se resuelve en la 5.1: ver, crear y modificar. Los adjuntos de la evaluación física no tienen modificar: ver, crear y eliminar. | `src/lib/auth/permission-catalog.ts:98` |
 | R-19 | Baja | La exportación a Excel incluye solo la página visible, y los listados clínicos cargan toda la tabla en memoria. | Reportes incompletos; degradación al crecer el volumen. | `src/components/admin/base-data-table.tsx:192` |
 | R-20 | Baja | Anular exige criterios distintos: 4 caracteres en entrevista y epicrisis, 10 en evolución, ninguno en huésped. | Trazabilidad despareja. Se resuelve: entrevista, huésped, evolución y epicrisis usan de 10 a 500 caracteres. | `src/lib/guests/service.ts:795` |
 | R-21 | Baja | Si se anula una entrevista con huésped, la carpeta informa que se registró sin entrevista. | Dato impreso incorrecto. | `src/lib/guests/folder/service.ts:62` |
@@ -868,12 +869,12 @@ La reconstrucción se mantiene como un monolito modular sobre PostgreSQL, desple
 | Búsqueda y listados | `pg_trgm`, `unaccent` y paginación en SQL | Reemplaza el filtrado en memoria | R-19 |
 | Autenticación | Better Auth | Segundo factor obligatorio por rol | R-09 |
 | Permisos | Catálogo propio en código | Bloqueo de autoasignación de Super user | R-01 |
-| Archivos | Cloudflare R2 privado, con Bucket Locks | Reemplaza UploadThing | R-04, R-05 |
+| Archivos | Backblaze B2 privado, con Object Lock, por su API compatible con S3 (AWS SDK v3) | Reemplaza UploadThing | R-04, R-05 |
 | Documentos | pdfkit, que dibuja también los trazos del logo; @fontsource/ibm-plex-sans para la tipografía | El folio persistente, el hash y pdf-lib quedan pendientes | B-04 |
 | Excel | ExcelJS en el servidor | Reemplaza `xlsx` | R-10, R-19, B-06 |
 | Correo | Resend | Se mantiene | Solo avisos de acceso, sin datos clínicos |
 | Interfaz | shadcn/ui (estilo radix-nova) como base obligatoria, con Tailwind; @dnd-kit para arrastrar y reordenar filas | Única base de UI y una sola librería de primitivas | RNF-25 a RNF-27; hoy conviven Radix y Base UI |
-| Pruebas | Vitest y Playwright, contra PostgreSQL real | Agrega Playwright | Escenarios de la sección 13 |
+| Pruebas | Vitest y Playwright, contra PostgreSQL real y, para adjuntos, SeaweedFS en Docker como almacenamiento compatible con S3 | Agrega Playwright | Escenarios de la sección 13 |
 | Monitoreo | Sentry con datos personales filtrados | Nuevo | Detección de fallas |
 | Integración y publicación | GitHub Actions, con staging y producción separados | Se corrige el flujo | R-07 |
 
@@ -882,9 +883,9 @@ La reconstrucción se mantiene como un monolito modular sobre PostgreSQL, desple
 | Decisión | Motivo |
 | --- | --- |
 | Entrada por Cloudflare Tunnel, sin dominio público en Railway | Railway no admite el modo Full (strict) en dominios propios detrás del proxy de Cloudflare. Con Tunnel no existe una dirección de origen a la que se pueda llegar salteándose Cloudflare. |
-| Archivos en R2 y no en buckets de Railway | Los buckets de Railway no ofrecen versionado ni bloqueo de objetos, y una historia clínica no puede perder adjuntos. |
+| Archivos en Backblaze B2 y no en buckets de Railway | Los buckets de Railway no ofrecen versionado ni bloqueo de objetos, y una historia clínica no puede perder adjuntos. B2 ofrece Object Lock y una API compatible con S3, con enlaces firmados de carga y descarga. No admite cargas por formulario (`POST`): cada archivo se sube con un enlace firmado `PUT`. |
 | Copia de la base fuera de Railway | Los respaldos nativos viven en el mismo proyecto. Un segundo proveedor protege ante pérdida de la cuenta o del entorno. |
-| Una sola región: US East | Railway ofrece cuatro regiones, ninguna en Sudamérica. Aplicación y base deben quedar juntas, y R2 usa la indicación `enam`. |
+| Una sola región: US East | Railway ofrece cuatro regiones, ninguna en Sudamérica. Aplicación y base deben quedar juntas, y los buckets de B2 se crean en su región US East. |
 | Nodo único de PostgreSQL al inicio | La recuperación se cubre con restauración. Alta disponibilidad con conmutación automática se decide cuando exista el objetivo de disponibilidad (sección 14.4). |
 
 ### 15.3 Tecnologías descartadas
@@ -898,15 +899,15 @@ La reconstrucción se mantiene como un monolito modular sobre PostgreSQL, desple
 ```mermaid
 flowchart TD
   P[Personal del hospice] --> CF[Cloudflare: TLS, WAF, DDoS, filtro de país y límites de intentos]
-  P -->|Enlace firmado de 60 segundos| R2[Cloudflare R2: adjuntos, PDF emitidos y copias de la base, con bloqueo contra borrado]
+  P -->|Enlaces firmados: carga de un archivo y apertura de 60 segundos| B2[Backblaze B2: adjuntos, PDF emitidos y copias de la base, con bloqueo contra borrado]
   subgraph Railway [Railway: producción, sin dominios públicos]
     T[cloudflared: dos réplicas, conexión saliente] --> APP[Aplicación: valida sesión y permisos, registro de actividad de cada cambio]
     APP --> PG[PostgreSQL: recuperación y respaldos, sin acceso público]
     PG --> BK[Copia externa: diaria y cifrada]
   end
   CF -->|Túnel cifrado| T
-  APP -->|Credenciales solo en el servidor| R2
-  BK --> R2
+  APP -->|Credenciales solo en el servidor| B2
+  BK --> B2
 ```
 
 Staging replica este esquema en un entorno separado, con datos ficticios y acceso restringido. Resend y Sentry quedan fuera del dibujo porque no reciben tráfico de usuarios.
@@ -962,6 +963,7 @@ Un dominio grande se divide en subdominios dentro de su carpeta. Cada subdominio
 | Transacciones | Una operación entre módulos la coordina un servicio, que comparte la misma transacción. |
 | Ciclos | Si dos módulos se necesitan mutuamente, la regla compartida se extrae a un módulo propio. Vale también entre subdominios. |
 | Bloqueo por epicrisis | El huésped guarda su cierre. `epicrises` lo activa y lo libera por la API de `guests`, en la misma transacción que emite o anula. `guests`, `evaluations` y `daily-evolutions` lo verifican en un único punto de `guests`; la entrevista, con una regla de PostgreSQL, porque `admissions` no puede usar `guests`. |
+| Adjuntos | `attachments` usa las API de `admissions`, `evaluations` y `guests` para validar el registro y el bloqueo por epicrisis, en la misma transacción que registra o elimina el adjunto. Esos módulos no usan `attachments`: la ruta compone el panel de adjuntos en sus pantallas. El acceso al almacenamiento vive en `platform`. |
 | Control automático | `no-restricted-imports` de ESLint hace cumplir estos límites en integración continua. |
 
 ## 16. Estándares de seguridad del despliegue
@@ -1018,22 +1020,22 @@ La aplicabilidad concreta de estas normas al hospice debe confirmarla asesoría 
 | --- | --- | --- |
 | SB-01 | Recuperación a un momento dado | Activa antes de cargar datos reales, porque no alcanza momentos previos a su activación. Ventana aproximada: 4 semanas. Imagen por versión mayor. |
 | SB-02 | Respaldos nativos | Diario, semanal y mensual, con retención de 6, 27 y 89 días. |
-| SB-03 | Copia externa | `pg_dump` diario, cifrado con clave guardada fuera de Railway, en un bucket R2 bloqueado. Retención propuesta: 35 copias diarias y 12 mensuales. |
+| SB-03 | Copia externa | `pg_dump` diario, cifrado con clave guardada fuera de Railway, en un bucket de B2 bloqueado. Retención propuesta: 35 copias diarias y 12 mensuales. |
 | SB-04 | Alertas | Avisar si falla el archivado o la copia externa. Si la cola de archivado llega a 5 GiB, se pierde continuidad de recuperación. |
 | SB-05 | Mínimo privilegio | Rol de aplicación sin cambios de esquema. Rol separado para migraciones. El registro de actividad y las versiones solo admiten insertar y leer. |
 | SB-06 | Migraciones | Respaldo manual antes de cada migración; cambios compatibles con la versión anterior. |
 | SB-07 | Simulacro | Restauración completa cada trimestre en un entorno aislado, con resultado registrado. |
 | SB-08 | Objetivos | Propuestos: pérdida máxima de 15 minutos de datos y recuperación en 4 horas. Railway no publica un compromiso de disponibilidad y el cambio a la base restaurada es manual. |
-| SB-09 | Cifrado | AES-256 en reposo en Railway y R2. Tráfico interno por WireGuard. |
+| SB-09 | Cifrado | AES-256 en reposo en Railway y B2. Tráfico interno por WireGuard. |
 
 ### 16.5 Archivos clínicos
 
 | ID | Control | Requisito |
 | --- | --- | --- |
 | SA-01 | Privacidad | Buckets privados, separados por entorno y por uso. Sin acceso público ni dominio propio. |
-| SA-02 | Conservación | Bucket Lock sobre adjuntos, documentos emitidos y copias. Eliminar un adjunto solo lo desvincula. |
+| SA-02 | Conservación | Object Lock sobre adjuntos, documentos emitidos y copias. La aplicación nunca borra objetos: eliminar un adjunto solo lo desvincula. El plazo de retención se configura en el bucket cuando se responda la pregunta de conservación de 14.4. |
 | SA-03 | Descarga | Enlace firmado de hasta 60 segundos, emitido tras validar sesión y permiso, y anotado en el registro de actividad. |
-| SA-04 | Carga | Enlace firmado de un solo archivo, validando tipo y tamaño según RF-ADJ-01. |
+| SA-04 | Carga | Enlace firmado de un solo archivo, validando tipo y tamaño según RF-ADJ-01, con tipo y tamaño fijados en la firma. La clave del objeto la genera el servidor, es aleatoria y no incluye el nombre del archivo. El adjunto se registra recién cuando el servidor comprueba que el objeto existe con el tamaño declarado. El bucket solo admite cargas del navegador desde el dominio de su entorno (CORS). |
 | SA-05 | Credenciales | Tokens limitados a cada bucket y solo disponibles en el servidor. |
 
 ### 16.6 Publicación y operación
@@ -1053,7 +1055,7 @@ La aplicabilidad concreta de estas normas al hospice debe confirmarla asesoría 
 
 ### 16.7 Datos fuera de Argentina
 
-Railway no tiene región en Sudamérica, R2 tampoco ofrece esa ubicación, y Cloudflare descifra el tráfico en su red para aplicar el WAF. Esto implica tratamiento de datos de salud en el exterior, por lo que asesoría legal debe validar el esquema antes de cargar datos reales.
+Railway no tiene región en Sudamérica, Backblaze B2 tampoco ofrece esa ubicación, y Cloudflare descifra el tráfico en su red para aplicar el WAF. Esto implica tratamiento de datos de salud en el exterior, por lo que asesoría legal debe validar el esquema antes de cargar datos reales.
 
 ### 16.8 Verificación del despliegue
 
@@ -1067,7 +1069,7 @@ Railway no tiene región en Sudamérica, R2 tampoco ofrece esa ubicación, y Clo
 | CS-06 | Generar la carpeta más grande disponible | Termina antes de 125 segundos | SC-10 |
 | CS-07 | Inspeccionar el historial de la imagen | No aparece ningún secreto | SR-05 |
 | CS-08 | Restaurar a un momento dado y desde la copia externa | Datos íntegros dentro del objetivo | SB-01, SB-03, SB-07 |
-| CS-09 | Intentar borrar un objeto bloqueado | R2 lo rechaza | SA-02 |
+| CS-09 | Intentar borrar un objeto bloqueado | B2 lo rechaza | SA-02 |
 | CS-10 | Usar un enlace firmado vencido | Acceso denegado | SA-03 |
 | CS-11 | Intentar modificar el registro de actividad con el rol de aplicación | La base lo rechaza | SB-05 |
 | CS-12 | Publicar en `development` | Producción no cambia | SP-01 |
@@ -1079,4 +1081,5 @@ Railway no tiene región en Sudamérica, R2 tampoco ofrece esa ubicación, y Clo
 Consultadas el 9 de noviembre de 2026.
 
 - Railway: [regiones](https://docs.railway.com/deployments/regions), [respaldos](https://docs.railway.com/reference/backups), [recuperación a un momento dado](https://docs.railway.com/volumes/point-in-time-recovery), [PostgreSQL](https://docs.railway.com/databases/postgresql), [red privada](https://docs.railway.com/networking/private-networking/how-it-works), [dominios y Cloudflare](https://docs.railway.com/networking/domains/working-with-domains), [buckets](https://docs.railway.com/storage-buckets), [seguridad](https://docs.railway.com/enterprise/security) y [verificación de salud](https://docs.railway.com/reference/healthchecks).
-- Cloudflare: [Tunnel](https://developers.cloudflare.com/tunnel/concepts/routing/), [cabeceras HTTP](https://developers.cloudflare.com/fundamentals/reference/http-headers/), [reglas gestionadas del WAF](https://developers.cloudflare.com/waf/managed-rules/), [límites de intentos](https://developers.cloudflare.com/waf/rate-limiting-rules/), [error 524](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/), [Bucket Locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/), [ubicación de R2](https://developers.cloudflare.com/r2/reference/data-location/), [enlaces firmados](https://developers.cloudflare.com/r2/api/s3/presigned-urls/) y [seguridad de R2](https://developers.cloudflare.com/r2/reference/data-security/).
+- Cloudflare: [Tunnel](https://developers.cloudflare.com/tunnel/concepts/routing/), [cabeceras HTTP](https://developers.cloudflare.com/fundamentals/reference/http-headers/), [reglas gestionadas del WAF](https://developers.cloudflare.com/waf/managed-rules/), [límites de intentos](https://developers.cloudflare.com/waf/rate-limiting-rules/) y [error 524](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/).
+- Backblaze B2: [API compatible con S3](https://www.backblaze.com/docs/cloud-storage-s3-compatible-api), [Object Lock](https://www.backblaze.com/docs/cloud-storage-object-lock), [reglas CORS](https://www.backblaze.com/docs/cloud-storage-cross-origin-resource-sharing-rules) y [claves de aplicación](https://www.backblaze.com/docs/cloud-storage-create-and-manage-app-keys).

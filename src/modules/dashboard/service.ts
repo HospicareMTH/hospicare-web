@@ -3,6 +3,10 @@ import {
   type AdmissionsReport,
   getAdmissionsReport,
 } from "@/modules/admissions";
+import {
+  type AttachmentsReport,
+  getAttachmentsReport,
+} from "@/modules/attachments";
 import { countAuditEntriesSince } from "@/modules/audit";
 import {
   buildCatalogHref,
@@ -33,6 +37,7 @@ export type ActiveCatalogEntryRow = {
 
 export type DataQualityReport = {
   activeCatalogEntries: ActiveCatalogEntryRow[];
+  attachments: AttachmentsReport;
 };
 
 export async function getDataQualityReport(
@@ -44,12 +49,16 @@ export async function getDataQualityReport(
   const visibleSlugs = new Set(
     listVisibleCatalogs(access).map((catalog) => catalog.slug),
   );
-  const entries = await countActiveCatalogEntries();
+  const [entries, attachments] = await Promise.all([
+    countActiveCatalogEntries(),
+    getAttachmentsReport(),
+  ]);
   return {
     activeCatalogEntries: entries.map((entry) => ({
       ...entry,
       href: visibleSlugs.has(entry.slug) ? buildCatalogHref(entry.slug) : null,
     })),
+    attachments,
   };
 }
 
