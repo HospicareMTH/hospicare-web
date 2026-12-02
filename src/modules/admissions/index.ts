@@ -12,9 +12,11 @@ export {
   buildAdmissionInterviewSearchPath,
 } from "./schemas";
 export {
+  type AdmissionInterviewPrint,
   type AdmissionsReport,
   filterActiveInterviewIds,
   findActiveInterviewIdsWithDni,
+  findAdmissionInterviewPrint,
   findInterviewClinicalCondition,
   type InterviewClinicalCondition,
   getAdmissionsReport,

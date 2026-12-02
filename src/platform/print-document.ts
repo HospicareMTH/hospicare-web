@@ -7,7 +7,12 @@ import { EMPTY_VALUE_LABEL } from "@/components/shared/detail-list";
 
 export type PrintField = { label: string; value: string; isWide?: boolean };
 
-export type PrintSection = { title: string; fields: PrintField[] };
+// Una sección sin datos puede explicar por qué, en lugar de mostrar campos vacíos.
+export type PrintSection = {
+  title: string;
+  fields: PrintField[];
+  notice?: string | null;
+};
 
 export type PrintContext = {
   document: PDFKit.PDFDocument;
@@ -298,12 +303,12 @@ function drawField(
 export function drawParagraph(
   context: PrintContext,
   text: string,
-  style: { size: number; color: string },
+  style: { size: number; color: string; font?: string },
 ): void {
   const { document } = context;
   const applyStyle = () =>
     document
-      .font(PRINT_FONTS.regular)
+      .font(style.font ?? PRINT_FONTS.regular)
       .fontSize(style.size)
       .fillColor(style.color);
   ensureSpace(context, applyStyle().currentLineHeight(true) * 2);
@@ -434,6 +439,12 @@ export function drawSections(
 ): void {
   for (const section of sections) {
     drawSectionTitle(context, section.title);
+    if (section.notice) {
+      drawParagraph(context, section.notice, {
+        size: PRINT_TEXT_SIZES.body,
+        color: PRINT_COLORS.muted,
+      });
+    }
     drawFields(context, section.fields);
   }
 }
@@ -513,17 +524,87 @@ export function drawFooters(
   }
 }
 
-export function renderPrintDocument(
+const INDEX_LINE_HEIGHT = 20;
+const INDEX_TEXT_OFFSET = 5;
+const INDEX_NESTED_INDENT = 14;
+const INDEX_PAGE_COLUMN_WIDTH = 60;
+
+// Sin número de página, la entrada no tiene hojas propias y su título explica por qué.
+export type PrintIndexEntry = {
+  title: string;
+  pageNumber: number | null;
+  isNested?: boolean;
+};
+
+export function countIndexLinesThatFit(startY: number): number {
+  return Math.floor((CONTENT_BOTTOM - startY) / INDEX_LINE_HEIGHT);
+}
+
+// Una entrada del índice: el título a la izquierda y su página a la derecha.
+export function drawIndexLine(
   document: PDFKit.PDFDocument,
-  draw: () => void,
-): Promise<Buffer> {
+  entry: PrintIndexEntry,
+  y: number,
+): number {
+  const textY = y + INDEX_TEXT_OFFSET;
+  const textOptions = { height: INDEX_LINE_HEIGHT, lineBreak: false };
+  const indent = entry.isNested ? INDEX_NESTED_INDENT : 0;
+  document
+    .font(PRINT_FONTS.regular)
+    .fontSize(PRINT_TEXT_SIZES.body)
+    .fillColor(PRINT_COLORS.text)
+    .text(entry.title, PAGE.marginX + indent, textY, {
+      width: CONTENT_WIDTH - INDEX_PAGE_COLUMN_WIDTH - indent,
+      ellipsis: true,
+      ...textOptions,
+    });
+  if (entry.pageNumber !== null) {
+    document.text(String(entry.pageNumber), PAGE.marginX, textY, {
+      align: "right",
+      width: CONTENT_WIDTH,
+      ...textOptions,
+    });
+  }
+  const nextY = y + INDEX_LINE_HEIGHT;
+  drawRule(document, nextY);
+  return nextY;
+}
+
+export function toFileNamePart(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase();
+}
+
+export type PrintBox = { x: number; y: number; width: number; height: number };
+
+export const PRINT_PAGE_HEIGHT = PAGE.height;
+
+// El lugar que queda para el contenido desde una altura hasta el pie.
+export function findContentBoxBelow(top: number): PrintBox {
+  return {
+    x: PAGE.marginX,
+    y: top,
+    width: CONTENT_WIDTH,
+    height: CONTENT_BOTTOM - top,
+  };
+}
+
+// Devuelve el PDF y lo que el dibujo informó, como la cantidad de páginas.
+export async function renderPrintDocument<Drawn>(
+  document: PDFKit.PDFDocument,
+  draw: () => Drawn | Promise<Drawn>,
+): Promise<{ pdf: Buffer; drawn: Drawn }> {
   const chunks: Buffer[] = [];
   const output = new Promise<Buffer>((resolve, reject) => {
     document.on("data", (chunk: Buffer) => chunks.push(chunk));
     document.on("end", () => resolve(Buffer.concat(chunks)));
     document.on("error", reject);
   });
-  draw();
+  const drawn = await draw();
   document.end();
-  return output;
+  return { pdf: await output, drawn };
 }

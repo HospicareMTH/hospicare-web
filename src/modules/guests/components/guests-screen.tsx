@@ -34,6 +34,7 @@ async function GuestsContent({
       canCreateManually={hasPermission(access, "guests.records.manual_create")}
       canUpdate={hasPermission(access, "guests.records.update")}
       canAnnul={hasPermission(access, "guests.records.annul")}
+      canPrintFolder={hasPermission(access, "guests.folders.print")}
     />
   );
 }

@@ -105,6 +105,20 @@ export async function findAttachmentSize(
   }
 }
 
+// RF-DOC-05: el servidor lee el archivo para incorporarlo a la carpeta.
+export async function readAttachmentObject(
+  objectKey: string,
+): Promise<Uint8Array> {
+  const { client, attachmentsBucket } = getObjectStorage();
+  const object = await client.send(
+    new GetObjectCommand({ Bucket: attachmentsBucket, Key: objectKey }),
+  );
+  if (!object.Body) {
+    throw new Error("El almacenamiento devolvió un archivo sin contenido.");
+  }
+  return object.Body.transformToByteArray();
+}
+
 const NON_ASCII_OR_QUOTE_PATTERN = /[^\x20-\x7e]|["\\]/g;
 const RFC_5987_RESERVED_PATTERN = /['()*]/g;
 

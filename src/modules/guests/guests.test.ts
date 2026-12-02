@@ -271,7 +271,7 @@ describe("huéspedes: base", () => {
     ]);
   });
 
-  it("RF-ROL-08, R-18: declara los permisos de huéspedes, sus evaluaciones, los adjuntos de la física y sus evoluciones", () => {
+  it("RF-ROL-08, R-18, RF-DOC-02: declara los permisos de huéspedes, sus evaluaciones, los adjuntos de la física, sus evoluciones y la carpeta", () => {
     const guestsGroup = PERMISSION_GROUPS.find(
       (group) => group.key === "guests",
     );
@@ -297,6 +297,7 @@ describe("huéspedes: base", () => {
       "guests.daily_evolutions.create",
       "guests.daily_evolutions.update",
       "guests.daily_evolutions.annul",
+      "guests.folders.print",
     ]);
   });
 });

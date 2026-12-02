@@ -49,6 +49,16 @@ export function listActiveDailyEvolutionRecords(
     .orderBy(desc(dailyEvolutions.createdAt), desc(dailyEvolutions.id));
 }
 
+export function listAllDailyEvolutionRecordsOldestFirst(
+  guestId: string,
+): Promise<DailyEvolutionRecord[]> {
+  return getDatabase()
+    .select()
+    .from(dailyEvolutions)
+    .where(eq(dailyEvolutions.guestId, guestId))
+    .orderBy(asc(dailyEvolutions.createdAt), asc(dailyEvolutions.id));
+}
+
 export async function findDailyEvolutionGuestId(
   evolutionId: string,
 ): Promise<string | null> {

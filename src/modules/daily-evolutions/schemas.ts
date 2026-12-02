@@ -17,3 +17,5 @@ export const clarificationSchema = z.object({
 export type ClarificationInput = z.input<typeof clarificationSchema>;
 
 export const dailyEvolutionIdSchema = z.uuid();
+
+export const CLARIFICATION_LABEL = "Nota aclaratoria";

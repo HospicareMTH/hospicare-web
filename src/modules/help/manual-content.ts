@@ -217,6 +217,7 @@ export const HOME_SECTION: ManualSection = {
       title: "Huéspedes",
       paragraphs: [
         "Muestra cuántos huéspedes vigentes hay, cuántos de ellos ingresaron desde una entrevista de admisión y cuántos tienen la obra social cargada, con su porcentaje. Los huéspedes anulados no se cuentan.",
+        "También muestra cuántas carpetas se imprimieron en los últimos 7 días. Cuenta cada impresión, aunque sea de nuevo la del mismo huésped o la de un huésped anulado.",
         "Si tu rol puede ver huéspedes, «Ver huéspedes» abre el listado.",
       ],
       steps: [],
@@ -491,6 +492,7 @@ export const ACTIVITY_LOG_SECTION: ManualSection = {
       title: "Qué se registra",
       paragraphs: [
         "Cada alta, cambio o baja de datos, cada ingreso y cierre de sesión, los intentos de ingreso fallidos y los cambios de seguridad de una cuenta, como la contraseña o el segundo factor.",
+        "También queda cada impresión de una epicrisis o de una carpeta, y cada apertura de un adjunto.",
       ],
       steps: [],
     },
@@ -685,6 +687,7 @@ export const GUESTS_SECTION: ManualSection = {
         "El origen dice «Admisión» o «Sin entrevista». Si vino de una entrevista y tu rol puede ver entrevistas, «Ver la entrevista» la abre.",
         "Según tus permisos, también ves las pestañas Evolución diaria y Evaluaciones.",
         "Si el huésped tiene una epicrisis activa, la ficha avisa que el registro está cerrado y, si tu rol puede ver epicrisis, «Ver la epicrisis» la abre. Si no la tiene y tu rol puede emitirla, aparece «Emitir epicrisis».",
+        "Si tu rol puede imprimir carpetas, «Imprimir carpeta» abre todo lo registrado del huésped en un solo PDF. Está explicado en Carpeta del huésped.",
       ],
       steps: [],
     },
@@ -728,6 +731,7 @@ export const GUESTS_SECTION: ManualSection = {
     "Ver, crear desde una entrevista, crear sin entrevista, editar y anular piden permisos distintos. Si tu rol no los tiene, no ves esos botones y el sistema rechaza la acción.",
     "En un huésped no se pueden elegir opciones desactivadas. Si una opción ya elegida se desactiva después, se conserva.",
     "Cada alta, cambio y anulación queda en el registro de actividad, con el dato anterior y el nuevo.",
+    "La carpeta completa se puede imprimir en cualquier estado, también con el huésped anulado. Está explicada en Carpeta del huésped.",
   ],
   decisions: [
     "El aviso de DNI repetido no bloquea el guardado: lo revisa quien carga.",
@@ -983,6 +987,56 @@ export const EPICRISES_SECTION: ManualSection = {
     "Solo corrige quien la emitió, porque el documento se imprime con su firma.",
     "El nombre, el DNI y la fecha de nacimiento se copian al emitir, para que el documento no cambie si después se corrigen los datos del huésped.",
     "Las epicrisis se anulan en lugar de borrarse para no perder lo que se registró.",
+  ],
+};
+
+export const CLINICAL_FOLDER_SECTION: ManualSection = {
+  id: "carpeta-del-huesped",
+  title: "Carpeta del huésped",
+  summary:
+    "Cómo imprimir la carpeta completa de un huésped y qué contiene: todo lo registrado, en un solo PDF.",
+  audience:
+    "Quienes tengan permiso para ver huéspedes y para imprimir carpetas completas.",
+  topics: [
+    {
+      title: "Imprimir la carpeta",
+      paragraphs: [
+        "«Imprimir carpeta», en la ficha del huésped o en el menú de la fila del listado, abre la carpeta en PDF en otra pestaña, lista para imprimir o guardar. Una carpeta con muchos adjuntos puede tardar unos segundos.",
+        "Se puede imprimir en cualquier momento, también con una epicrisis activa o con el huésped anulado. El huésped anulado no está en el listado: su carpeta se imprime desde su ficha.",
+        "La carpeta muestra lo registrado en el momento de imprimirla. Si después cambia algo, imprimila de nuevo.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Qué contiene",
+      paragraphs: [
+        "Empieza con una portada con el nombre, el DNI, el número de historia clínica, la fecha de internación, el estado del huésped y quién generó la carpeta y cuándo. En la hoja siguiente, el índice da la página de cada parte y de cada adjunto.",
+        "Después siguen, siempre en este orden y cada una en hoja nueva: Admisión, Internación, Evolución diaria, CAM, Evaluación física de ingreso, Anexos y Epicrisis. Si una parte no tiene registros, lo dice.",
+        "Los registros van del más antiguo al más reciente. Las evoluciones anuladas se imprimen en su lugar, con quién las anuló, cuándo y por qué, y las notas aclaratorias van debajo de su evolución. Una entrevista anulada se imprime con la marca «ENTREVISTA ANULADA» y su motivo.",
+        "Cada epicrisis se imprime igual que su PDF propio, con su firma y su estado, también las anuladas.",
+        "Todas las hojas llevan la marca de agua, el nombre y el DNI del huésped, y «Página X de Y», incluidas las de los adjuntos.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Anexos",
+      paragraphs: [
+        "Entran los adjuntos vigentes: primero los de la entrevista y después los de la evaluación física de ingreso, cada grupo del más antiguo al más reciente. Los adjuntos eliminados no entran.",
+        "Cada imagen va en su propia hoja y cada PDF, hoja por hoja. Se ajustan a una hoja A4 vertical sin recortarse. Arriba de cada hoja figuran el nombre del archivo, de dónde viene y quién lo subió.",
+        "Los archivos de Word o Excel no se pueden imprimir en la carpeta. Tampoco un PDF protegido o dañado, una imagen dañada o un archivo que no está disponible. Igual figuran en el índice con el motivo, y la carpeta se genera con el resto. Para verlos, abrilos desde la entrevista o la evaluación física.",
+      ],
+      steps: [],
+    },
+  ],
+  states: [],
+  rules: [
+    "Imprimir la carpeta pide dos permisos: ver huéspedes e imprimir carpetas completas.",
+    "La carpeta sale completa aunque tu rol no pueda ver alguna de sus partes, como las evoluciones o los adjuntos.",
+    "Cada carpeta impresa queda en el registro de actividad con quién la generó, cuándo, cuántas páginas tiene y cuántos adjuntos se incluyeron o no se pudieron imprimir. Si no se puede registrar, la carpeta no se entrega.",
+  ],
+  decisions: [
+    "Las evoluciones y entrevistas anuladas se imprimen marcadas, para que la carpeta muestre todo lo que pasó.",
+    "Solo entran los adjuntos vigentes: un adjunto eliminado deja de formar parte del registro del huésped.",
   ],
 };
 

@@ -125,6 +125,26 @@ export function labelContentType(contentType: AttachmentContentType): string {
   return FILE_TYPES[contentType].label;
 }
 
+// RF-DOC-05: cómo entra cada tipo de archivo en la carpeta impresa.
+export type AttachmentPrintKind = "pdf" | "image" | "word" | "excel";
+
+const PRINT_KINDS: Record<AttachmentContentType, AttachmentPrintKind> = {
+  "application/pdf": "pdf",
+  "image/jpeg": "image",
+  "image/png": "image",
+  "application/msword": "word",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+    "word",
+  "application/vnd.ms-excel": "excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "excel",
+};
+
+export function findPrintKind(
+  contentType: AttachmentContentType,
+): AttachmentPrintKind {
+  return PRINT_KINDS[contentType];
+}
+
 export function formatFileSize(sizeBytes: number): string {
   if (sizeBytes < BYTES_PER_MEGABYTE) {
     return `${Math.max(1, Math.round(sizeBytes / BYTES_PER_KILOBYTE))} KB`;
@@ -225,6 +245,11 @@ export const ATTACHMENT_TARGET_KINDS = [
 export type AttachmentTargetKind = (typeof ATTACHMENT_TARGET_KINDS)[number];
 
 export type AttachmentTarget = { kind: AttachmentTargetKind; id: string };
+
+export const ATTACHMENT_TARGET_LABELS: Record<AttachmentTargetKind, string> = {
+  admissionInterview: "Entrevista de admisión",
+  physicalEvaluation: "Evaluación física de ingreso",
+};
 
 export const attachmentTargetSchema = z.object({
   kind: z.enum(ATTACHMENT_TARGET_KINDS),

@@ -1,14 +1,6 @@
 import { describeRecordAuthor } from "@/components/shared/record-author";
 import { formatDateTime, getBusinessDate } from "@/platform/dates";
 import { formatDni } from "@/platform/dni";
-
-import {
-  EPICRISIS_SECTION_IDS,
-  EPICRISIS_SECTION_LABELS,
-} from "../components/epicrisis-sections";
-import { buildClosureItems, buildSectionItems } from "../epicrisis-items";
-import { EPICRISIS_STATUS_LABELS } from "../schemas";
-import type { EpicrisisView } from "../service";
 import {
   createPrintDocument,
   drawBand,
@@ -29,7 +21,16 @@ import {
   type PrintSection,
   renderPrintDocument,
   startNewPage,
-} from "./print-document";
+  toFileNamePart,
+} from "@/platform/print-document";
+
+import {
+  EPICRISIS_SECTION_IDS,
+  EPICRISIS_SECTION_LABELS,
+} from "../components/epicrisis-sections";
+import { buildClosureItems, buildSectionItems } from "../epicrisis-items";
+import { EPICRISIS_STATUS_LABELS } from "../schemas";
+import type { EpicrisisView } from "../service";
 
 const HEADER_LOGO_WIDTH = 150;
 const DOCUMENT_TITLE = "EPICRISIS";
@@ -139,7 +140,22 @@ function drawPageHeader(
   document.y = y + 12;
 }
 
-export function renderEpicrisisPdf(epicrisis: EpicrisisView): Promise<Buffer> {
+// RF-DOC-01 y RF-DOC-03: la epicrisis suelta y la de la carpeta son el mismo documento.
+export function drawEpicrisis(
+  context: PrintContext,
+  content: EpicrisisPdfContent,
+): void {
+  context.drawPageHeader = () => drawPageHeader(context.document, content);
+  startNewPage(context);
+  drawFields(context, content.patient);
+  drawSections(context, content.sections);
+  drawSignature(context, content.signatureLines);
+  drawRecordData(context, content.recordData);
+}
+
+export async function renderEpicrisisPdf(
+  epicrisis: EpicrisisView,
+): Promise<Buffer> {
   const content = buildEpicrisisPdfContent(epicrisis);
   const document = createPrintDocument({
     title: content.title,
@@ -150,23 +166,11 @@ export function renderEpicrisisPdf(epicrisis: EpicrisisView): Promise<Buffer> {
     document,
     drawPageHeader: () => drawPageHeader(document, content),
   };
-  return renderPrintDocument(document, () => {
-    startNewPage(context);
-    drawFields(context, content.patient);
-    drawSections(context, content.sections);
-    drawSignature(context, content.signatureLines);
-    drawRecordData(context, content.recordData);
+  const { pdf } = await renderPrintDocument(document, () => {
+    drawEpicrisis(context, content);
     drawFooters(document, content.footer);
   });
-}
-
-function toFileNamePart(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase();
+  return pdf;
 }
 
 export function buildEpicrisisPdfFileName(epicrisis: EpicrisisView): string {

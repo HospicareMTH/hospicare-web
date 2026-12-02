@@ -32,6 +32,13 @@ export function buildEditGuestPath(guestId: string): string {
   return `${buildGuestPath(guestId)}/editar`;
 }
 
+export const PRINT_FOLDER_LABEL = "Imprimir carpeta";
+
+// RF-DOC-02: la carpeta completa del huésped, en PDF.
+export function buildGuestFolderPath(guestId: string): string {
+  return `${buildGuestPath(guestId)}/carpeta`;
+}
+
 export const guestIdSchema = z.uuid();
 
 export const GUEST_TAB_PARAMETER = "pestana";

@@ -21,7 +21,14 @@ import {
   reject,
   SUCCESS,
 } from "@/platform/operation-result";
+import type { PrintField, PrintSection } from "@/platform/print-document";
 
+import {
+  buildCamEvaluationItems,
+  buildEvaluationRecordItems,
+  buildPhysicalEvaluationBlocks,
+  buildPhysicalEvaluationLeadItems,
+} from "./evaluation-items";
 import {
   countCamEvaluationsForReport,
   countPhysicalEvaluationsForReport,
@@ -40,6 +47,7 @@ import {
 import {
   type CamEvaluationDetails,
   type CamEvaluationInput,
+  describeCamResult,
   mapPhysicalEvaluationCatalogFields,
   NEUROLOGICAL_LESION_DETAIL_MISSING_MESSAGE,
   PHYSICAL_EVALUATION_CATALOG_FIELD_KEYS,
@@ -494,6 +502,55 @@ export async function findPhysicalEvaluationOfGuest(
     createdByName: nameOf(record.createdByUserId),
     updatedAt: record.updatedAt,
     updatedByName: nameOf(record.updatedByUserId),
+  };
+}
+
+export type EvaluationPrint = {
+  leadFields: PrintField[];
+  sections: PrintSection[];
+  recordData: PrintField[];
+};
+
+// RF-DOC-03: la carpeta imprime la CAM como la pantalla.
+export async function findCamEvaluationPrint(
+  guestId: string,
+): Promise<EvaluationPrint | null> {
+  const evaluation = await findCamEvaluationOfGuest(guestId);
+  if (!evaluation) {
+    return null;
+  }
+  return {
+    leadFields: buildCamEvaluationItems(
+      evaluation,
+      describeCamResult(evaluation.isDeliriumLikely),
+    ),
+    sections: [],
+    recordData: buildEvaluationRecordItems(evaluation),
+  };
+}
+
+// RF-DOC-05: la carpeta busca los adjuntos de la evaluación por su id.
+export type PhysicalEvaluationPrint = EvaluationPrint & {
+  evaluationId: string;
+};
+
+// RF-DOC-03: la carpeta imprime la evaluación física de ingreso como la pantalla.
+export async function findPhysicalEvaluationPrint(
+  guestId: string,
+): Promise<PhysicalEvaluationPrint | null> {
+  const evaluation = await findPhysicalEvaluationOfGuest(guestId);
+  if (!evaluation) {
+    return null;
+  }
+  return {
+    evaluationId: evaluation.id,
+    leadFields: buildPhysicalEvaluationLeadItems(evaluation),
+    sections: buildPhysicalEvaluationBlocks(evaluation).map((block) => ({
+      title: block.title,
+      fields: block.items,
+      notice: block.notice,
+    })),
+    recordData: buildEvaluationRecordItems(evaluation),
   };
 }
 

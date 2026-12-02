@@ -1,4 +1,8 @@
-import { AlertCircleIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import {
+  AlertCircleIcon,
+  PencilEdit02Icon,
+  PrinterIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,8 +22,10 @@ import type { SearchParams } from "@/platform/list-query";
 
 import {
   buildEditGuestPath,
+  buildGuestFolderPath,
   DEFAULT_GUEST_TAB,
   GUESTS_PATH,
+  PRINT_FOLDER_LABEL,
   parseGuestTab,
 } from "../schemas";
 import { findGuest, type GuestView } from "../service";
@@ -78,6 +84,8 @@ async function GuestContent({
       ? buildAdmissionInterviewPath(guest.admissionInterviewId)
       : null;
   const canChange = !guest.annulment && !guest.isClosed;
+  // RF-DOC-02: la carpeta se imprime también con el huésped anulado o con epicrisis activa.
+  const canPrintFolder = hasPermission(access, "guests.folders.print");
   const canEdit = canChange && hasPermission(access, "guests.records.update");
   const canAnnul = canChange && hasPermission(access, "guests.records.annul");
   const tabSlot: GuestTabSlot = {
@@ -127,6 +135,26 @@ async function GuestContent({
           >
             <Link href={GUESTS_PATH}>Volver a Huéspedes</Link>
           </Button>
+          {canPrintFolder && (
+            <Button
+              asChild
+              variant="outline"
+              className={DIALOG_BUTTON_CLASS_NAME}
+            >
+              <a
+                href={buildGuestFolderPath(guest.id)}
+                target="_blank"
+                rel="noopener"
+              >
+                <HugeiconsIcon
+                  icon={PrinterIcon}
+                  data-icon="inline-start"
+                  aria-hidden="true"
+                />
+                {PRINT_FOLDER_LABEL}
+              </a>
+            </Button>
+          )}
           {canAnnul && (
             <AnnulGuestButton
               guest={{

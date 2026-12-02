@@ -3,6 +3,7 @@
 import {
   Cancel01Icon,
   PencilEdit02Icon,
+  PrinterIcon,
   UserAdd01Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
@@ -29,6 +30,7 @@ import type { ListPage } from "@/platform/list-query";
 
 import {
   buildEditGuestPath,
+  buildGuestFolderPath,
   buildGuestPath,
   DEFAULT_GUEST_SORT,
   GUEST_ORIGIN_LABELS,
@@ -38,6 +40,7 @@ import {
   NEW_GUEST_PATH,
   ORIGIN_FILTER_OPTIONS,
   ORIGIN_FILTER_PARAMETER,
+  PRINT_FOLDER_LABEL,
   toOriginFilterValue,
 } from "../schemas";
 import { AnnulGuestDialog } from "./annul-guest-dialog";
@@ -131,6 +134,7 @@ export function GuestsTable({
   canCreateManually,
   canUpdate,
   canAnnul,
+  canPrintFolder,
 }: {
   page: ListPage<GuestListItem>;
   query: GuestListQuery;
@@ -139,6 +143,7 @@ export function GuestsTable({
   canCreateManually: boolean;
   canUpdate: boolean;
   canAnnul: boolean;
+  canPrintFolder: boolean;
 }) {
   const router = useRouter();
   const [guestToAnnul, setGuestToAnnul] = useState<GuestListItem | null>(null);
@@ -156,6 +161,16 @@ export function GuestsTable({
         open: () => openGuest(guest),
       },
     ];
+    // RF-DOC-02: la carpeta se imprime también con epicrisis activa.
+    if (canPrintFolder) {
+      actions.push({
+        label: PRINT_FOLDER_LABEL,
+        icon: PrinterIcon,
+        isDestructive: false,
+        open: () =>
+          window.open(buildGuestFolderPath(guest.id), "_blank", "noopener"),
+      });
+    }
     if (guest.isClosed) {
       return actions;
     }

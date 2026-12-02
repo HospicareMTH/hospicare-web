@@ -31,7 +31,14 @@ import {
   reject,
   SUCCESS,
 } from "@/platform/operation-result";
+import type { PrintField, PrintSection } from "@/platform/print-document";
 
+import {
+  buildGuestHospitalizationItems,
+  buildGuestPersonalItems,
+  buildGuestRecordItems,
+  GUEST_DETAIL_SECTION_LABELS,
+} from "./guest-items";
 import {
   annulGuestRecord,
   countGuestRecords,
@@ -57,6 +64,7 @@ import {
   updateGuestRecord,
 } from "./repository";
 import {
+  GUEST_ORIGIN_LABELS,
   type GuestDetails,
   type GuestDetailsInput,
   type GuestField,
@@ -809,4 +817,37 @@ export async function lockInterviewGuestClosure(
 ): Promise<boolean> {
   const openGuests = await lockOpenGuestsOfInterview(transaction, interviewId);
   return openGuests.some((guest) => guest.activeEpicrisisId !== null);
+}
+
+export type GuestPrint = {
+  guest: GuestView;
+  sections: PrintSection[];
+  recordData: PrintField[];
+};
+
+// RF-DOC-02: la carpeta se imprime también con el huésped anulado o con epicrisis activa.
+export async function findGuestPrint(
+  guestId: string,
+): Promise<GuestPrint | null> {
+  const guest = await findGuest(guestId);
+  if (!guest) {
+    return null;
+  }
+  return {
+    guest,
+    sections: [
+      {
+        title: GUEST_DETAIL_SECTION_LABELS.personal,
+        fields: buildGuestPersonalItems(guest),
+      },
+      {
+        title: GUEST_DETAIL_SECTION_LABELS.hospitalization,
+        fields: buildGuestHospitalizationItems(
+          guest,
+          GUEST_ORIGIN_LABELS[guest.origin],
+        ),
+      },
+    ],
+    recordData: buildGuestRecordItems(guest),
+  };
 }

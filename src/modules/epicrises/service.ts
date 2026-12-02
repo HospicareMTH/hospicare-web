@@ -37,6 +37,7 @@ import {
 import {
   computeAgeOn,
   countDaysBetween,
+  formatDate,
   getBusinessDate,
   getReportWindowStart,
   REPORT_WINDOW_DAYS,
@@ -63,6 +64,7 @@ import {
   insertEpicrisisRecord,
   insertSedationSelections,
   listEpicrisisRecords,
+  listEpicrisisRecordsOfGuestOldestFirst,
   lockEpicrisisRecord,
   removeSedationSelections,
   type SedationOptions,
@@ -71,7 +73,12 @@ import {
   updateEpicrisisRecord,
 } from "./repository";
 import {
+  buildEpicrisisPdfContent,
+  type EpicrisisPdfContent,
+} from "./pdf/epicrisis-pdf";
+import {
   EPICRISIS_DEPENDENT_FIELD_MESSAGES,
+  EPICRISIS_STATUS_LABELS,
   type EpicrisisDetails,
   type EpicrisisField,
   type EpicrisisInput,
@@ -250,17 +257,9 @@ function toRecordEvent(
   };
 }
 
-export async function findEpicrisis(
-  candidateId: string,
-): Promise<EpicrisisView | null> {
-  const parsedId = epicrisisIdSchema.safeParse(candidateId);
-  if (!parsedId.success) {
-    return null;
-  }
-  const record = await findEpicrisisRecord(parsedId.data);
-  if (!record) {
-    return null;
-  }
+async function toEpicrisisView(
+  record: EpicrisisRecord,
+): Promise<EpicrisisView> {
   const {
     updatedByUserId,
     annulledByUserId,
@@ -290,6 +289,41 @@ export async function findEpicrisis(
           }
         : null,
   };
+}
+
+export async function findEpicrisis(
+  candidateId: string,
+): Promise<EpicrisisView | null> {
+  const parsedId = epicrisisIdSchema.safeParse(candidateId);
+  if (!parsedId.success) {
+    return null;
+  }
+  const record = await findEpicrisisRecord(parsedId.data);
+  return record ? toEpicrisisView(record) : null;
+}
+
+export type EpicrisisPrint = {
+  indexTitle: string;
+  content: EpicrisisPdfContent;
+};
+
+function describeEpicrisisIndexTitle(epicrisis: EpicrisisView): string {
+  const title = `Epicrisis emitida el ${formatDate(epicrisis.createdAt)}`;
+  return epicrisis.annulment
+    ? `${title} · ${EPICRISIS_STATUS_LABELS.annulled}`
+    : title;
+}
+
+// RF-DOC-03: todas las epicrisis del huésped, también las anuladas, de la más antigua a la más reciente.
+export async function listEpicrisisPrints(
+  guestId: string,
+): Promise<EpicrisisPrint[]> {
+  const records = await listEpicrisisRecordsOfGuestOldestFirst(guestId);
+  const views = await Promise.all(records.map(toEpicrisisView));
+  return views.map((epicrisis) => ({
+    indexTitle: describeEpicrisisIndexTitle(epicrisis),
+    content: buildEpicrisisPdfContent(epicrisis),
+  }));
 }
 
 export type ActiveEpicrisisSummary = {

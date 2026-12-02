@@ -1,0 +1,574 @@
+import type { AnnexPrint } from "@/modules/attachments";
+import type { DailyEvolutionPrint } from "@/modules/daily-evolutions";
+import { drawEpicrisis, type EpicrisisPrint } from "@/modules/epicrises";
+import type { EvaluationPrint } from "@/modules/evaluations";
+import {
+  formatDateTime,
+  formatIsoDate,
+  getBusinessDate,
+} from "@/platform/dates";
+import { formatDni } from "@/platform/dni";
+import {
+  countIndexLinesThatFit,
+  createPrintDocument,
+  drawBand,
+  drawCenteredText,
+  drawFields,
+  drawFooters,
+  drawHeaderLogo,
+  drawIndexLine,
+  drawParagraph,
+  drawRecordData,
+  drawRule,
+  drawSections,
+  drawWatermark,
+  ensureSpace,
+  findContentBoxBelow,
+  PRINT_COLORS,
+  PRINT_FONTS,
+  PRINT_TEXT_SIZES,
+  type PrintContext,
+  type PrintField,
+  type PrintIndexEntry,
+  type PrintSection,
+  renderPrintDocument,
+  startNewPage,
+  toFileNamePart,
+} from "@/platform/print-document";
+
+import type { ClinicalFolder } from "../service";
+import { type AnnexPages, drawAnnexPages, embedPdfAnnexPages } from "./annexes";
+
+const COVER_LOGO_WIDTH = 170;
+const PART_LOGO_WIDTH = 110;
+const PART_TITLE_SIZE = 13;
+const DOCUMENT_TITLE = "CARPETA DEL HUÉSPED";
+const DOCUMENT_SUBJECT = "Carpeta del huésped";
+const INDEX_TITLE = "Índice";
+const GUEST_ANNULLED_BAND_TEXT = "HUÉSPED ANULADO";
+const INTERVIEW_ANNULLED_BAND_TEXT = "ENTREVISTA ANULADA";
+const WITHOUT_INTERVIEW_NOTICE =
+  "Este huésped se registró sin entrevista de admisión.";
+const WITHOUT_DAILY_EVOLUTIONS_NOTICE = "No hay evoluciones registradas.";
+const WITHOUT_CAM_EVALUATION_NOTICE = "No se registró la evaluación CAM.";
+const WITHOUT_PHYSICAL_EVALUATION_NOTICE =
+  "No se registró la evaluación física de ingreso.";
+const WITHOUT_EPICRISES_NOTICE = "No se emitió ninguna epicrisis.";
+const WITHOUT_ANNEXES_NOTICE = "No hay adjuntos.";
+const WITHOUT_PRINTABLE_ANNEXES_NOTICE =
+  "Ningún adjunto se puede imprimir. Figuran en el índice con su motivo.";
+const ANNEX_CAPTION_GAP = 8;
+const EVOLUTION_GAP = 9;
+const EVOLUTION_LINE_GAP = 3;
+// El encabezado de una evolución no queda solo al pie: se reservan tres renglones.
+const EVOLUTION_HEADING_RESERVE = 44;
+
+export const FOLDER_PART_TITLES = {
+  admission: "Admisión",
+  hospitalization: "Internación",
+  dailyEvolutions: "Evolución diaria",
+  camEvaluation: "CAM",
+  physicalEvaluation: "Evaluación física de ingreso",
+  annexes: "Anexos",
+  epicrises: "Epicrisis",
+} as const;
+
+const GUEST_STATUS_LABELS = {
+  active: "Vigente",
+  closed: "Con epicrisis activa",
+  annulled: "Anulado",
+} as const;
+
+type FolderPartContent = {
+  title: string;
+  bandText: string | null;
+  notice: string | null;
+  leadFields: PrintField[];
+  sections: PrintSection[];
+  dailyEvolutions: DailyEvolutionPrint[];
+  recordData: PrintField[];
+};
+
+function buildPart(
+  title: string,
+  body: Partial<Omit<FolderPartContent, "title">>,
+): FolderPartContent {
+  return {
+    title,
+    bandText: null,
+    notice: null,
+    leadFields: [],
+    sections: [],
+    dailyEvolutions: [],
+    recordData: [],
+    ...body,
+  };
+}
+
+export type ClinicalFolderPdfContent = {
+  title: string;
+  author: string;
+  cover: {
+    isGuestAnnulled: boolean;
+    fields: PrintField[];
+    generatedLine: string;
+  };
+  parts: FolderPartContent[];
+  annexes: AnnexPrint[];
+  epicrises: EpicrisisPrint[];
+  epicrisesNotice: FolderPartContent | null;
+  footer: string;
+};
+
+export type ClinicalFolderPdf = {
+  pdf: Buffer;
+  pageCount: number;
+  indexEntries: PrintIndexEntry[];
+  includedAttachmentCount: number;
+  unprintableAttachmentCount: number;
+};
+
+type ReservedIndex = {
+  firstPageIndex: number;
+  top: number;
+  linesPerPage: number;
+  pageCount: number;
+};
+
+function describeGuestStatus(folder: ClinicalFolder): string {
+  const { guest } = folder.guest;
+  if (guest.annulment) {
+    return GUEST_STATUS_LABELS.annulled;
+  }
+  return guest.isClosed
+    ? GUEST_STATUS_LABELS.closed
+    : GUEST_STATUS_LABELS.active;
+}
+
+// RF-DOC-03 y R-21: sin entrevista lo indica; una entrevista anulada se imprime marcada.
+function buildAdmissionPart(folder: ClinicalFolder): FolderPartContent {
+  const { interview } = folder;
+  if (!interview) {
+    return buildPart(FOLDER_PART_TITLES.admission, {
+      notice: WITHOUT_INTERVIEW_NOTICE,
+    });
+  }
+  return buildPart(FOLDER_PART_TITLES.admission, {
+    bandText: interview.annulment ? INTERVIEW_ANNULLED_BAND_TEXT : null,
+    sections: interview.sections,
+    recordData: interview.recordData,
+  });
+}
+
+// Cada epicrisis se imprime como su propio documento; sin ninguna, la parte lo indica.
+function buildEpicrisesNotice(
+  folder: ClinicalFolder,
+): FolderPartContent | null {
+  if (folder.epicrises.length > 0) {
+    return null;
+  }
+  return buildPart(FOLDER_PART_TITLES.epicrises, {
+    notice: WITHOUT_EPICRISES_NOTICE,
+  });
+}
+
+function buildHospitalizationPart(folder: ClinicalFolder): FolderPartContent {
+  return buildPart(FOLDER_PART_TITLES.hospitalization, {
+    sections: folder.guest.sections,
+    recordData: folder.guest.recordData,
+  });
+}
+
+function buildDailyEvolutionsPart(folder: ClinicalFolder): FolderPartContent {
+  return buildPart(FOLDER_PART_TITLES.dailyEvolutions, {
+    notice:
+      folder.dailyEvolutions.length === 0
+        ? WITHOUT_DAILY_EVOLUTIONS_NOTICE
+        : null,
+    dailyEvolutions: folder.dailyEvolutions,
+  });
+}
+
+function buildEvaluationPart(
+  title: string,
+  evaluation: EvaluationPrint | null,
+  withoutEvaluationNotice: string,
+): FolderPartContent {
+  if (!evaluation) {
+    return buildPart(title, { notice: withoutEvaluationNotice });
+  }
+  return buildPart(title, {
+    leadFields: evaluation.leadFields,
+    sections: evaluation.sections,
+    recordData: evaluation.recordData,
+  });
+}
+
+export function buildClinicalFolderPdfContent(
+  folder: ClinicalFolder,
+): ClinicalFolderPdfContent {
+  const { guest } = folder.guest;
+  return {
+    title: `Carpeta de ${guest.fullName}`,
+    author: folder.generatedByName,
+    cover: {
+      isGuestAnnulled: guest.annulment !== null,
+      fields: [
+        { label: "Huésped", value: guest.fullName, isWide: true },
+        { label: "DNI", value: formatDni(guest.dni) },
+        {
+          label: "Número de historia clínica",
+          value: String(guest.clinicalRecordNumber),
+        },
+        {
+          label: "Fecha de internación",
+          value: formatIsoDate(guest.hospitalizationDate),
+        },
+        { label: "Estado", value: describeGuestStatus(folder) },
+      ],
+      generatedLine: `Generada el ${formatDateTime(folder.generatedAt)} por ${folder.generatedByName}`,
+    },
+    parts: [
+      buildAdmissionPart(folder),
+      buildHospitalizationPart(folder),
+      buildDailyEvolutionsPart(folder),
+      buildEvaluationPart(
+        FOLDER_PART_TITLES.camEvaluation,
+        folder.camEvaluation,
+        WITHOUT_CAM_EVALUATION_NOTICE,
+      ),
+      buildEvaluationPart(
+        FOLDER_PART_TITLES.physicalEvaluation,
+        folder.physicalEvaluation,
+        WITHOUT_PHYSICAL_EVALUATION_NOTICE,
+      ),
+    ],
+    annexes: folder.annexes,
+    epicrises: folder.epicrises,
+    epicrisesNotice: buildEpicrisesNotice(folder),
+    footer: `Carpeta de ${guest.fullName}, DNI ${formatDni(guest.dni)}`,
+  };
+}
+
+function drawCoverHeader(document: PDFKit.PDFDocument): void {
+  drawWatermark(document);
+  const y = drawHeaderLogo(document, COVER_LOGO_WIDTH) + 14;
+  const titleBottom = drawCenteredText(document, DOCUMENT_TITLE, y, {
+    font: PRINT_FONTS.semiBold,
+    size: PRINT_TEXT_SIZES.documentTitle,
+    color: PRINT_COLORS.brand,
+    characterSpacing: 3,
+  });
+  drawRule(document, titleBottom + 2, { color: PRINT_COLORS.brand, width: 1 });
+  document.y = titleBottom + 16;
+}
+
+// Cada hoja de una parte repite el logo y el nombre de la parte.
+function drawPartHeader(document: PDFKit.PDFDocument, title: string): void {
+  drawWatermark(document);
+  const y = drawHeaderLogo(document, PART_LOGO_WIDTH) + 6;
+  const titleBottom = drawCenteredText(
+    document,
+    title.toLocaleUpperCase("es-AR"),
+    y,
+    {
+      font: PRINT_FONTS.semiBold,
+      size: PART_TITLE_SIZE,
+      color: PRINT_COLORS.brand,
+      characterSpacing: 2,
+    },
+  );
+  drawRule(document, titleBottom + 2, { color: PRINT_COLORS.brand, width: 1 });
+  document.y = titleBottom + 12;
+}
+
+function currentPageNumber(document: PDFKit.PDFDocument): number {
+  const range = document.bufferedPageRange();
+  return range.start + range.count;
+}
+
+function drawAnnulledBand(context: PrintContext, text: string): void {
+  const bottom = drawBand(context.document, text, context.document.y, {
+    background: PRINT_COLORS.annulled,
+    text: PRINT_COLORS.onAnnulled,
+  });
+  context.document.y = bottom + 10;
+}
+
+function drawCover(
+  context: PrintContext,
+  cover: ClinicalFolderPdfContent["cover"],
+): void {
+  context.drawPageHeader = () => drawCoverHeader(context.document);
+  startNewPage(context);
+  if (cover.isGuestAnnulled) {
+    drawAnnulledBand(context, GUEST_ANNULLED_BAND_TEXT);
+  }
+  drawFields(context, cover.fields);
+  drawCenteredText(
+    context.document,
+    cover.generatedLine,
+    context.document.y + 10,
+    {
+      font: PRINT_FONTS.regular,
+      size: PRINT_TEXT_SIZES.small,
+      color: PRINT_COLORS.muted,
+    },
+  );
+}
+
+// El índice va antes de las partes: se reservan sus hojas y se completa al final.
+function reserveIndexPages(
+  context: PrintContext,
+  entryCount: number,
+): ReservedIndex {
+  context.drawPageHeader = () => drawPartHeader(context.document, INDEX_TITLE);
+  startNewPage(context);
+  const firstPageIndex = currentPageNumber(context.document) - 1;
+  const top = context.document.y;
+  const linesPerPage = countIndexLinesThatFit(top);
+  const pageCount = Math.max(1, Math.ceil(entryCount / linesPerPage));
+  for (let page = 1; page < pageCount; page += 1) {
+    startNewPage(context);
+  }
+  return { firstPageIndex, top, linesPerPage, pageCount };
+}
+
+function drawEvolutionSeparator(context: PrintContext): void {
+  ensureSpace(context, EVOLUTION_GAP * 2 + EVOLUTION_HEADING_RESERVE);
+  const y = context.document.y + EVOLUTION_GAP;
+  drawRule(context.document, y);
+  context.document.y = y + EVOLUTION_GAP;
+}
+
+function drawSemiBoldLine(
+  context: PrintContext,
+  text: string,
+  style: { size: number; color: string },
+): void {
+  drawParagraph(context, text, { ...style, font: PRINT_FONTS.semiBold });
+  context.document.y += EVOLUTION_LINE_GAP;
+}
+
+// RF-DOC-03 y R-12: una evolución anulada queda en su lugar, con quién la anuló, cuándo y por qué.
+function drawDailyEvolution(
+  context: PrintContext,
+  evolution: DailyEvolutionPrint,
+): void {
+  ensureSpace(context, EVOLUTION_HEADING_RESERVE);
+  drawSemiBoldLine(context, evolution.heading, {
+    size: PRINT_TEXT_SIZES.body,
+    color: PRINT_COLORS.text,
+  });
+  if (evolution.annulmentLine) {
+    drawSemiBoldLine(context, evolution.annulmentLine, {
+      size: PRINT_TEXT_SIZES.body,
+      color: PRINT_COLORS.annulled,
+    });
+  }
+  drawParagraph(context, evolution.text, {
+    size: PRINT_TEXT_SIZES.body,
+    color: PRINT_COLORS.text,
+  });
+  if (evolution.modifiedLine) {
+    context.document.y += EVOLUTION_LINE_GAP;
+    drawParagraph(context, evolution.modifiedLine, {
+      size: PRINT_TEXT_SIZES.small,
+      color: PRINT_COLORS.muted,
+    });
+  }
+  for (const clarification of evolution.clarifications) {
+    context.document.y += EVOLUTION_GAP;
+    ensureSpace(context, EVOLUTION_HEADING_RESERVE);
+    drawSemiBoldLine(context, clarification.heading, {
+      size: PRINT_TEXT_SIZES.small,
+      color: PRINT_COLORS.muted,
+    });
+    drawParagraph(context, clarification.text, {
+      size: PRINT_TEXT_SIZES.body,
+      color: PRINT_COLORS.text,
+    });
+  }
+}
+
+function drawPart(context: PrintContext, part: FolderPartContent): number {
+  context.drawPageHeader = () => drawPartHeader(context.document, part.title);
+  startNewPage(context);
+  const firstPageNumber = currentPageNumber(context.document);
+  if (part.bandText) {
+    drawAnnulledBand(context, part.bandText);
+  }
+  if (part.notice) {
+    drawParagraph(context, part.notice, {
+      size: PRINT_TEXT_SIZES.body,
+      color: PRINT_COLORS.text,
+    });
+  }
+  drawFields(context, part.leadFields);
+  drawSections(context, part.sections);
+  part.dailyEvolutions.forEach((evolution, position) => {
+    if (position > 0) {
+      drawEvolutionSeparator(context);
+    }
+    drawDailyEvolution(context, evolution);
+  });
+  if (part.recordData.length > 0) {
+    drawRecordData(context, part.recordData);
+  }
+  return firstPageNumber;
+}
+
+// RF-DOC-03: la epicrisis conserva su encabezado; el pie lo pone la carpeta.
+function drawFolderEpicrisis(
+  context: PrintContext,
+  epicrisis: EpicrisisPrint,
+): number {
+  const firstPageNumber = currentPageNumber(context.document) + 1;
+  drawEpicrisis(context, epicrisis.content);
+  return firstPageNumber;
+}
+
+function fillIndex(
+  document: PDFKit.PDFDocument,
+  index: ReservedIndex,
+  entries: readonly PrintIndexEntry[],
+): void {
+  for (let page = 0; page < index.pageCount; page += 1) {
+    document.switchToPage(index.firstPageIndex + page);
+    let y = index.top;
+    const pageEntries = entries.slice(
+      page * index.linesPerPage,
+      (page + 1) * index.linesPerPage,
+    );
+    for (const entry of pageEntries) {
+      y = drawIndexLine(document, entry, y);
+    }
+  }
+}
+
+// RF-DOC-04: cada hoja de un anexo dice qué archivo es, de dónde viene y quién lo subió.
+function drawAnnexHeader(document: PDFKit.PDFDocument, caption: string): void {
+  drawPartHeader(document, FOLDER_PART_TITLES.annexes);
+  const captionBottom = drawCenteredText(document, caption, document.y, {
+    font: PRINT_FONTS.regular,
+    size: PRINT_TEXT_SIZES.small,
+    color: PRINT_COLORS.muted,
+  });
+  document.y = captionBottom + ANNEX_CAPTION_GAP;
+}
+
+// RF-DOC-05: sin hojas para imprimir, la parte Anexos lo indica en una hoja propia.
+async function drawAnnexesPart(
+  context: PrintContext,
+  annexes: readonly AnnexPrint[],
+): Promise<AnnexPages> {
+  const pages = await drawAnnexPages(context, annexes, {
+    startAnnexPage: (caption) => {
+      context.drawPageHeader = () => drawAnnexHeader(context.document, caption);
+      startNewPage(context);
+      return findContentBoxBelow(context.document.y);
+    },
+    currentPageNumber: () => currentPageNumber(context.document),
+  });
+  const firstAnnexPage =
+    pages.entries.find(({ pageNumber }) => pageNumber !== null)?.pageNumber ??
+    null;
+  const partPageNumber =
+    firstAnnexPage ??
+    drawPart(
+      context,
+      buildPart(FOLDER_PART_TITLES.annexes, {
+        notice:
+          annexes.length === 0
+            ? WITHOUT_ANNEXES_NOTICE
+            : WITHOUT_PRINTABLE_ANNEXES_NOTICE,
+      }),
+    );
+  return {
+    ...pages,
+    entries: [
+      { title: FOLDER_PART_TITLES.annexes, pageNumber: partPageNumber },
+      ...pages.entries,
+    ],
+  };
+}
+
+function drawEpicrisesPart(
+  context: PrintContext,
+  content: ClinicalFolderPdfContent,
+): PrintIndexEntry[] {
+  if (content.epicrisesNotice) {
+    return [
+      {
+        title: content.epicrisesNotice.title,
+        pageNumber: drawPart(context, content.epicrisesNotice),
+      },
+    ];
+  }
+  return content.epicrises.map((epicrisis) => ({
+    title: epicrisis.indexTitle,
+    pageNumber: drawFolderEpicrisis(context, epicrisis),
+  }));
+}
+
+function countIndexEntries(content: ClinicalFolderPdfContent): number {
+  const annexesPartEntry = 1;
+  return (
+    content.parts.length +
+    annexesPartEntry +
+    content.annexes.length +
+    Math.max(content.epicrises.length, 1)
+  );
+}
+
+// RF-DOC-03 y RF-DOC-04: portada, índice y cada parte en hoja nueva, todas identificadas.
+export async function renderClinicalFolderPdf(
+  folder: ClinicalFolder,
+): Promise<ClinicalFolderPdf> {
+  const content = buildClinicalFolderPdfContent(folder);
+  const document = createPrintDocument({
+    title: content.title,
+    author: content.author,
+    subject: DOCUMENT_SUBJECT,
+  });
+  const context: PrintContext = {
+    document,
+    drawPageHeader: () => drawCoverHeader(document),
+  };
+  const { pdf, drawn } = await renderPrintDocument(document, async () => {
+    drawCover(context, content.cover);
+    const index = reserveIndexPages(context, countIndexEntries(content));
+    const partEntries = content.parts.map((part) => ({
+      title: part.title,
+      pageNumber: drawPart(context, part),
+    }));
+    const annexPages = await drawAnnexesPart(context, content.annexes);
+    const indexEntries = [
+      ...partEntries,
+      ...annexPages.entries,
+      ...drawEpicrisesPart(context, content),
+    ];
+    fillIndex(document, index, indexEntries);
+    drawFooters(document, content.footer);
+    return {
+      annexPages,
+      indexEntries,
+      pageCount: document.bufferedPageRange().count,
+    };
+  });
+  const { placements, includedCount, unprintableCount } = drawn.annexPages;
+  return {
+    pdf: await embedPdfAnnexPages(pdf, placements),
+    pageCount: drawn.pageCount,
+    indexEntries: drawn.indexEntries,
+    includedAttachmentCount: includedCount,
+    unprintableAttachmentCount: unprintableCount,
+  };
+}
+
+export function buildClinicalFolderFileName(folder: ClinicalFolder): string {
+  const { guest } = folder.guest;
+  const name = toFileNamePart(`${guest.lastName} ${guest.firstName}`);
+  const generatedOn = getBusinessDate(folder.generatedAt).replaceAll("-", "");
+  return `carpeta-${name}-${generatedOn}.pdf`;
+}

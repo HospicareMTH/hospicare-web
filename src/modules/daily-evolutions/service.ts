@@ -1,4 +1,6 @@
+import { describeRecordAuthor } from "@/components/shared/record-author";
 import { findSigner, findUserNames } from "@/modules/access";
+import { findLatestActionActors } from "@/modules/audit";
 import { findActiveProfessionalSpecialty } from "@/modules/catalogs";
 import {
   guestIdSchema,
@@ -13,7 +15,7 @@ import {
   type DatabaseTransaction,
   runInTransactionAs,
 } from "@/platform/database/client";
-import { getReportWindowStart } from "@/platform/dates";
+import { formatDateTime, getReportWindowStart } from "@/platform/dates";
 import {
   type OperationResult,
   type RejectedOperation,
@@ -29,10 +31,12 @@ import {
   insertClarification,
   insertDailyEvolution,
   listActiveDailyEvolutionRecords,
+  listAllDailyEvolutionRecordsOldestFirst,
   listClarificationRecords,
   lockDailyEvolutionRecord,
   updateDailyEvolutionText,
 } from "./repository";
+import { CLARIFICATION_LABEL } from "./schemas";
 
 export const DAILY_EVOLUTION_REJECTION_MESSAGES = {
   notAuthor: "Solo quien escribió esta evolución puede corregirla o anularla.",
@@ -271,6 +275,88 @@ export async function listDailyEvolutions(
         signature: clarification.signature,
         text: clarification.text,
         createdAt: clarification.createdAt,
+      })),
+  }));
+}
+
+const DAILY_EVOLUTION_ANNULLED_ACTION = "daily_evolution.annulled";
+
+export type ClarificationPrint = { heading: string; text: string };
+
+export type DailyEvolutionPrint = {
+  heading: string;
+  text: string;
+  modifiedLine: string | null;
+  annulmentLine: string | null;
+  clarifications: ClarificationPrint[];
+};
+
+function describeByline(
+  occurredAt: Date,
+  authorName: string | null,
+  signature: string,
+): string {
+  return `${formatDateTime(occurredAt)} · ${describeRecordAuthor(authorName)} · ${signature}`;
+}
+
+// R-12: quien anuló sale del registro de actividad; sin entrada se omite, nunca se inventa.
+function describeAnnulment(
+  record: DailyEvolutionRecord,
+  annulledByUserIds: ReadonlyMap<string, string | null>,
+  userNames: ReadonlyMap<string, string>,
+): string | null {
+  if (!record.annulledAt || record.annulmentReason === null) {
+    return null;
+  }
+  const annulledByUserId = annulledByUserIds.get(record.id);
+  const responsible =
+    annulledByUserId === undefined
+      ? ""
+      : ` por ${describeRecordAuthor(nameOf(userNames, annulledByUserId))}`;
+  return `Anulada el ${formatDateTime(record.annulledAt)}${responsible}. Motivo: ${record.annulmentReason}`;
+}
+
+// RF-DOC-03 y R-12: todas, también las anuladas, de la más antigua a la más reciente.
+export async function listDailyEvolutionPrints(
+  guestId: string,
+): Promise<DailyEvolutionPrint[]> {
+  const records = await listAllDailyEvolutionRecordsOldestFirst(guestId);
+  const annulledIds = records.flatMap(({ id, annulledAt }) =>
+    annulledAt ? [id] : [],
+  );
+  const [clarifications, annulledByUserIds] = await Promise.all([
+    listClarificationRecords(records.map(({ id }) => id)),
+    findLatestActionActors(DAILY_EVOLUTION_ANNULLED_ACTION, annulledIds),
+  ]);
+  const userNames = await findUserNames(
+    [
+      ...[...records, ...clarifications].map(
+        ({ authorUserId }) => authorUserId,
+      ),
+      ...annulledByUserIds.values(),
+    ].flatMap((userId) => (userId ? [userId] : [])),
+  );
+  return records.map((record) => ({
+    heading: describeByline(
+      record.createdAt,
+      nameOf(userNames, record.authorUserId),
+      record.signature,
+    ),
+    text: record.text,
+    modifiedLine:
+      record.updatedAt.getTime() === record.createdAt.getTime()
+        ? null
+        : `Modificada el ${formatDateTime(record.updatedAt)}.`,
+    annulmentLine: describeAnnulment(record, annulledByUserIds, userNames),
+    clarifications: clarifications
+      .filter(({ dailyEvolutionId }) => dailyEvolutionId === record.id)
+      .map((clarification) => ({
+        heading: `${CLARIFICATION_LABEL} · ${describeByline(
+          clarification.createdAt,
+          nameOf(userNames, clarification.authorUserId),
+          clarification.signature,
+        )}`,
+        text: clarification.text,
       })),
   }));
 }
