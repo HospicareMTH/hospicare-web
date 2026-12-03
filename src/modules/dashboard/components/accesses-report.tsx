@@ -26,6 +26,10 @@ function listIndicators(report: AccessesReport): ReportIndicator[] {
       label: `Entradas del registro de actividad en los últimos ${report.windowDays} días`,
       value: report.activityInWindowCount,
     },
+    {
+      label: `Exportaciones a Excel en los últimos ${report.windowDays} días`,
+      value: report.spreadsheetExportsInWindowCount,
+    },
   ];
 }
 
@@ -34,7 +38,7 @@ export function AccessesReportSection({ report }: { report: AccessesReport }) {
     <IndicatorReportSection
       titleId={REPORT_TITLE_ID}
       title="Accesos"
-      description="Cuentas activas, segundo factor, roles, invitaciones pendientes y actividad de la última semana."
+      description="Cuentas activas, segundo factor, roles, invitaciones pendientes, actividad y exportaciones a Excel de la última semana."
       link={
         report.canViewActivityLog
           ? { href: ACTIVITY_LOG_PATH, label: "Ver registro de actividad" }

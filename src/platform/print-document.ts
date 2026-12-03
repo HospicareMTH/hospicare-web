@@ -5,6 +5,8 @@ import PDFDocument from "pdfkit";
 
 import { EMPTY_VALUE_LABEL } from "@/components/shared/detail-list";
 
+import { INSTITUTION_NAME } from "./institution";
+
 export type PrintField = { label: string; value: string; isWide?: boolean };
 
 // Una sección sin datos puede explicar por qué, en lugar de mostrar campos vacíos.
@@ -67,8 +69,6 @@ const FONT_FILES = {
   [PRINT_FONTS.regular]: "ibm-plex-sans-latin-400-normal.woff",
   [PRINT_FONTS.semiBold]: "ibm-plex-sans-latin-600-normal.woff",
 };
-
-const INSTITUTION_NAME = "Hospice Madre Teresa";
 
 type Logo = { viewBoxWidth: number; viewBoxHeight: number; paths: string[] };
 
@@ -151,7 +151,6 @@ export function createPrintDocument(info: {
       Title: info.title,
       Author: info.author,
       Subject: info.subject,
-      // RNF-07: el documento no nombra la librería que lo genera.
       Creator: INSTITUTION_NAME,
       Producer: INSTITUTION_NAME,
     },

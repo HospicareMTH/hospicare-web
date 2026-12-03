@@ -17,6 +17,7 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
+import { ExportSpreadsheetButton } from "@/components/shared/data-table/export-spreadsheet-button";
 import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import {
   type SaveHiddenColumnsAction,
@@ -34,6 +35,7 @@ import {
   buildEpicrisisPdfPath,
   buildEpicrisisPath,
   DEFAULT_EPICRISIS_SORT,
+  EPICRISES_EXPORT_PATH,
   EPICRISES_TABLE_KEY,
   EPICRISIS_REASON_LABELS,
   EPICRISIS_STATUS_LABELS,
@@ -142,6 +144,7 @@ export function EpicrisesTable({
   hiddenColumns,
   saveHiddenColumnsAction,
   canIssue,
+  canExport,
   editableEpicrisisIds,
   annullableEpicrisisIds,
 }: {
@@ -150,6 +153,7 @@ export function EpicrisesTable({
   hiddenColumns: string[];
   saveHiddenColumnsAction: SaveHiddenColumnsAction;
   canIssue: boolean;
+  canExport: boolean;
   editableEpicrisisIds: readonly string[];
   annullableEpicrisisIds: readonly string[];
 }) {
@@ -218,18 +222,23 @@ export function EpicrisesTable({
           />
         }
         action={
-          canIssue && (
-            <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
-              <Link href={NEW_EPICRISIS_PATH}>
-                <HugeiconsIcon
-                  icon={FileValidationIcon}
-                  data-icon="inline-start"
-                  aria-hidden="true"
-                />
-                Emitir epicrisis
-              </Link>
-            </Button>
-          )
+          <>
+            {canExport && (
+              <ExportSpreadsheetButton exportPath={EPICRISES_EXPORT_PATH} />
+            )}
+            {canIssue && (
+              <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
+                <Link href={NEW_EPICRISIS_PATH}>
+                  <HugeiconsIcon
+                    icon={FileValidationIcon}
+                    data-icon="inline-start"
+                    aria-hidden="true"
+                  />
+                  Emitir epicrisis
+                </Link>
+              </Button>
+            )}
+          </>
         }
         emptyMessage={describeEmptyList(query)}
         totalLabel={describeEpicrisisCount(page.totalCount)}

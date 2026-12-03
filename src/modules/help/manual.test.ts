@@ -189,6 +189,33 @@ describe("manual funcional", () => {
     );
   });
 
+  it("RF-MAN-02, RF-TAB-02: Cómo se usa explica la exportación a Excel y cada listado la menciona", () => {
+    const sections = listVisibleManualSections(createAccess(ALL_PERMISSIONS));
+    const sectionText = (sectionId: string) =>
+      sections
+        .find((section) => section.id === sectionId)
+        ?.topics.flatMap((topic) => topic.paragraphs)
+        .join(" ") ?? "";
+
+    expect(
+      sections
+        .find((section) => section.id === "como-se-usa")
+        ?.topics.map((topic) => topic.title),
+    ).toContain("Exportar un listado a Excel");
+    for (const sectionId of [
+      "admisiones",
+      "huespedes",
+      "epicrisis",
+      "registro-de-actividad",
+    ]) {
+      expect(sectionText(sectionId)).toContain("«Exportar a Excel»");
+    }
+    expect(
+      sections.find((section) => section.id === "registro-de-actividad")
+        ?.decisions,
+    ).toEqual([]);
+  });
+
   it("RF-MAN-01: abre una sección visible por su dirección", () => {
     const lookup = findVisibleManualSection(
       createAccess(["documentation.app.view"]),

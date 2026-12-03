@@ -1,4 +1,6 @@
 export { EditEpicrisisScreen } from "./components/edit-epicrisis-screen";
+export { handleEpicrisesExportRequest } from "./export-route";
+export { EPICRISIS_LIST_EXPORTED_ACTION } from "./service";
 export { handleEpicrisisPdfRequest } from "./pdf-route";
 export { EpicrisesScreen } from "./components/epicrises-screen";
 export { EpicrisisNotFound } from "./components/epicrisis-not-found";

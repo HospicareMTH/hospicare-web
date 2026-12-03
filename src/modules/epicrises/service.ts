@@ -17,7 +17,7 @@ import {
   loadCatalogField,
   validateCatalogSelection,
 } from "@/modules/catalogs";
-import { recordDocumentAccess } from "@/modules/audit";
+import { recordDocumentAccess, recordListExport } from "@/modules/audit";
 import {
   findGuestToClose,
   type GuestToClose,
@@ -42,8 +42,13 @@ import {
   getReportWindowStart,
   REPORT_WINDOW_DAYS,
 } from "@/platform/dates";
-import { toDniSearchTerm } from "@/platform/dni";
-import { type ListPage, resolvePageWindow } from "@/platform/list-query";
+import { formatDni, toDniSearchTerm } from "@/platform/dni";
+import {
+  formatListSort,
+  type ListPage,
+  readInBatches,
+  resolvePageWindow,
+} from "@/platform/list-query";
 import {
   type ActionResult,
   type FailedActionResult,
@@ -51,10 +56,16 @@ import {
   reject,
   SUCCESS,
 } from "@/platform/operation-result";
+import {
+  type RenderedSpreadsheet,
+  renderSpreadsheet,
+  type SpreadsheetColumn,
+} from "@/platform/spreadsheet";
 
 import {
   countEpicrisesForReport,
   countEpicrisisRecords,
+  type EpicrisisListRecord,
   type EpicrisisRecord,
   type EpicrisisSearch,
   findActiveEpicrisisOfGuest,
@@ -78,6 +89,7 @@ import {
 } from "./pdf/epicrisis-pdf";
 import {
   EPICRISIS_DEPENDENT_FIELD_MESSAGES,
+  EPICRISIS_REASON_LABELS,
   EPICRISIS_STATUS_LABELS,
   type EpicrisisDetails,
   type EpicrisisField,
@@ -102,13 +114,30 @@ export type EpicrisisListItem = {
   status: EpicrisisStatus;
 };
 
+function toEpicrisisSearch(query: EpicrisisListQuery): EpicrisisSearch {
+  return { ...query, searchTerm: toDniSearchTerm(query.search) };
+}
+
+function toEpicrisisListItem(record: EpicrisisListRecord): EpicrisisListItem {
+  return {
+    id: record.id,
+    guestFullName: `${record.guestFirstName} ${record.guestLastName}`,
+    guestDni: record.guestDni,
+    reason: record.reason,
+    careEndDate: record.careEndDate,
+    healthInsuranceLabel: record.healthInsuranceLabel,
+    issuerName: record.issuerName,
+    createdByUserId: record.createdByUserId,
+    issuedAt: record.createdAt,
+    editableUntil: record.editableUntil,
+    status: record.status,
+  };
+}
+
 export async function searchEpicrises(
   query: EpicrisisListQuery,
 ): Promise<ListPage<EpicrisisListItem>> {
-  const search: EpicrisisSearch = {
-    ...query,
-    searchTerm: toDniSearchTerm(query.search),
-  };
+  const search = toEpicrisisSearch(query);
   const totalCount = await countEpicrisisRecords(search);
   const window = resolvePageWindow(totalCount, query.page, query.pageSize);
   const records = await listEpicrisisRecords(search, {
@@ -117,24 +146,94 @@ export async function searchEpicrises(
   });
 
   return {
-    items: records.map((record) => ({
-      id: record.id,
-      guestFullName: `${record.guestFirstName} ${record.guestLastName}`,
-      guestDni: record.guestDni,
-      reason: record.reason,
-      careEndDate: record.careEndDate,
-      healthInsuranceLabel: record.healthInsuranceLabel,
-      issuerName: record.issuerName,
-      createdByUserId: record.createdByUserId,
-      issuedAt: record.createdAt,
-      editableUntil: record.editableUntil,
-      status: record.status,
-    })),
+    items: records.map(toEpicrisisListItem),
     totalCount,
     page: window.page,
     pageCount: window.pageCount,
     pageSize: query.pageSize,
   };
+}
+
+const EPICRISIS_EXPORT_COLUMNS: SpreadsheetColumn<EpicrisisListItem>[] = [
+  {
+    kind: "text",
+    header: "Huésped",
+    width: 32,
+    value: (epicrisis) => epicrisis.guestFullName,
+  },
+  {
+    kind: "text",
+    header: "DNI",
+    width: 14,
+    value: (epicrisis) => formatDni(epicrisis.guestDni),
+  },
+  {
+    kind: "text",
+    header: "Motivo",
+    width: 16,
+    value: (epicrisis) => EPICRISIS_REASON_LABELS[epicrisis.reason],
+  },
+  {
+    kind: "date",
+    header: "Fin de atención",
+    width: 14,
+    value: (epicrisis) => epicrisis.careEndDate,
+  },
+  {
+    kind: "text",
+    header: "Obra social",
+    width: 28,
+    value: (epicrisis) => epicrisis.healthInsuranceLabel,
+  },
+  {
+    kind: "dateTime",
+    header: "Emitida",
+    width: 18,
+    value: (epicrisis) => epicrisis.issuedAt,
+  },
+  {
+    kind: "text",
+    header: "Emitida por",
+    width: 28,
+    value: (epicrisis) => epicrisis.issuerName,
+  },
+  {
+    kind: "text",
+    header: "Estado",
+    width: 12,
+    value: (epicrisis) => EPICRISIS_STATUS_LABELS[epicrisis.status],
+  },
+];
+
+export const EPICRISIS_LIST_EXPORTED_ACTION = "epicrisis.list_exported";
+
+// RF-EPI-01 y RF-TAB-02: todas las filas de la búsqueda; la exportación queda en el registro de actividad.
+export async function exportEpicrises(
+  actorUserId: string,
+  query: EpicrisisListQuery,
+  client: { ipAddress: string | null; userAgent: string | null },
+): Promise<RenderedSpreadsheet> {
+  const search = toEpicrisisSearch(query);
+  const spreadsheet = await renderSpreadsheet({
+    sheetName: "Epicrisis",
+    columns: EPICRISIS_EXPORT_COLUMNS,
+    batches: readInBatches(async (window) =>
+      (await listEpicrisisRecords(search, window)).map(toEpicrisisListItem),
+    ),
+  });
+  await recordListExport({
+    action: EPICRISIS_LIST_EXPORTED_ACTION,
+    resource: "epicrisis",
+    actorUserId,
+    ...client,
+    details: {
+      search: query.search,
+      filters: { status: query.status },
+      sort: formatListSort(query.sort),
+      rowCount: spreadsheet.rowCount,
+    },
+  });
+  return spreadsheet;
 }
 
 export const EPICRISIS_REJECTION_MESSAGES = {

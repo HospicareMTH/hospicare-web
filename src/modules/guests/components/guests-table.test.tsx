@@ -54,6 +54,7 @@ function renderTable({
       canUpdate
       canAnnul
       canPrintFolder={canPrintFolder}
+      canExport={false}
     />,
   );
   fireEvent.pointerDown(

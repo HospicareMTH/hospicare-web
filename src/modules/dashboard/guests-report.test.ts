@@ -12,6 +12,7 @@ import { getGuestsReport } from "@/modules/guests";
 import { getGuestsReportFor } from "./service";
 
 vi.mock("@/modules/guests", () => ({
+  GUEST_LIST_EXPORTED_ACTION: "guest.list_exported",
   getGuestsReport: vi.fn(async () => ({
     activeCount: 12,
     inCareCount: 11,

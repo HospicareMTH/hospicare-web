@@ -5,7 +5,9 @@ import {
   hasPermission,
   type UserAccess,
 } from "@/modules/access";
+import { ACTIVITY_LOG_LIST_EXPORTED_ACTION } from "@/modules/activity-log";
 import {
+  ADMISSION_INTERVIEW_LIST_EXPORTED_ACTION,
   type AdmissionsReport,
   getAdmissionsReport,
 } from "@/modules/admissions";
@@ -22,12 +24,17 @@ import {
 } from "@/modules/catalogs";
 import { countRecentFolderPrints } from "@/modules/clinical-folder";
 import { countRecentDailyEvolutions } from "@/modules/daily-evolutions";
-import { type EpicrisesReport, getEpicrisesReport } from "@/modules/epicrises";
+import {
+  EPICRISIS_LIST_EXPORTED_ACTION,
+  type EpicrisesReport,
+  getEpicrisesReport,
+} from "@/modules/epicrises";
 import {
   type EvaluationFindingsReport,
   getEvaluationFindingsReport,
 } from "@/modules/evaluations";
 import {
+  GUEST_LIST_EXPORTED_ACTION,
   getGuestsReport,
   type GuestsReport,
   listAcceptedInterviewIds,
@@ -98,8 +105,17 @@ export type AccessesReport = {
   roleCount: number;
   pendingInvitationCount: number;
   activityInWindowCount: number;
+  spreadsheetExportsInWindowCount: number;
   canViewActivityLog: boolean;
 };
+
+// RF-TAB-02 y 7.2: las exportaciones a Excel de los cuatro listados que la permiten.
+const LIST_EXPORTED_ACTIONS = [
+  GUEST_LIST_EXPORTED_ACTION,
+  ADMISSION_INTERVIEW_LIST_EXPORTED_ACTION,
+  EPICRISIS_LIST_EXPORTED_ACTION,
+  ACTIVITY_LOG_LIST_EXPORTED_ACTION,
+];
 
 export async function getAccessesReportFor(
   access: UserAccess,
@@ -108,13 +124,20 @@ export async function getAccessesReportFor(
   if (!hasPermission(access, "dashboard.accesses.view")) {
     return null;
   }
-  const [users, roleCount, pendingInvitationCount, activityInWindowCount] =
-    await Promise.all([
-      countActiveUsers(now),
-      countRoles(),
-      countPendingInvitations(now),
-      countAuditEntriesSince(getReportWindowStart(now)),
-    ]);
+  const windowStart = getReportWindowStart(now);
+  const [
+    users,
+    roleCount,
+    pendingInvitationCount,
+    activityInWindowCount,
+    spreadsheetExportsInWindowCount,
+  ] = await Promise.all([
+    countActiveUsers(now),
+    countRoles(),
+    countPendingInvitations(now),
+    countAuditEntriesSince(windowStart),
+    countActionsSince(LIST_EXPORTED_ACTIONS, windowStart),
+  ]);
   return {
     windowDays: REPORT_WINDOW_DAYS,
     activeUserCount: users.activeCount,
@@ -122,6 +145,7 @@ export async function getAccessesReportFor(
     roleCount,
     pendingInvitationCount,
     activityInWindowCount,
+    spreadsheetExportsInWindowCount,
     canViewActivityLog: hasPermission(access, "admin.logs.view"),
   };
 }

@@ -188,11 +188,11 @@ El control de acceso se basa en roles dinámicos sobre un catálogo fijo de 94 p
 | Catálogos clínicos | 40 | Ver, crear, modificar y eliminar en cada uno de los 10 catálogos |
 | Dashboard | 7 | Ver cada reporte |
 | Documentación | 1 | Ver |
-| Admisiones | 7 | Entrevistas: ver, crear, modificar y anular. Adjuntos: ver, crear y eliminar |
-| Huéspedes | 19 | Registros (5), CAM (3: ver, crear y modificar), evaluación física (3: ver, crear y modificar), adjuntos de la evaluación física (3: ver, crear y eliminar), evoluciones (4) e imprimir carpeta (1) |
-| Epicrisis | 4 | Ver, crear, modificar y anular |
+| Admisiones | 8 | Entrevistas: ver, crear, modificar, anular y exportar. Adjuntos: ver, crear y eliminar |
+| Huéspedes | 20 | Registros (6, incluido exportar), CAM (3: ver, crear y modificar), evaluación física (3: ver, crear y modificar), adjuntos de la evaluación física (3: ver, crear y eliminar), evoluciones (4) e imprimir carpeta (1) |
+| Epicrisis | 5 | Ver, crear, modificar, anular y exportar |
 | Configuración | 2 | Ver y modificar |
-| Registro de actividad | 1 | Ver |
+| Registro de actividad | 2 | Ver y exportar |
 
 ### 5.2 Requisitos
 
@@ -451,7 +451,7 @@ Todas las ventanas temporales son de 7 días y se calculan en hora de Buenos Air
 | Epicrisis | Activas: no anuladas, incluidas las firmes, de huéspedes vigentes; emitidas en 7 días, por fecha de emisión; anuladas, en total acumulado |
 | Seguimiento clínico | Evaluaciones CAM con delirium probable y evaluaciones físicas de ingreso con úlceras, sobre huéspedes vigentes evaluados; promedio de cada síntoma de la ESAS, con un decimal, sobre los huéspedes vigentes con evaluación física de ingreso; evoluciones registradas en 7 días, sin anuladas ni de huéspedes anulados |
 | Calidad de datos | Completitud de cobertura: entrevistas vigentes y huéspedes vigentes con obra social cargada, en cantidad y porcentaje; adjuntos clínicos: adjuntos vigentes de entrevistas y de evaluaciones físicas de ingreso, sin los eliminados ni los de entrevistas o huéspedes anulados; opciones activas por catálogo |
-| Accesos | Usuarios activos: sin revocación vigente; usuarios activos con segundo factor, en cantidad y porcentaje; roles, incluidos los de sistema; invitaciones pendientes: sin aceptar, revocar ni vencer; actividad de 7 días |
+| Accesos | Usuarios activos: sin revocación vigente; usuarios activos con segundo factor, en cantidad y porcentaje; roles, incluidos los de sistema; invitaciones pendientes: sin aceptar, revocar ni vencer; actividad de 7 días; exportaciones a Excel de 7 días |
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
@@ -470,7 +470,7 @@ Todas las ventanas temporales son de 7 días y se calculan en hora de Buenos Air
 | ID | Requisito | Reglas |
 | --- | --- | --- |
 | RF-TAB-01 | Los listados deben tener búsqueda, orden y paginación. | El estado queda en la dirección de la página. 50, 100 o 150 filas por página; 50 por defecto. |
-| RF-TAB-02 | Los listados deben poder exportarse a Excel. | Exporta todas las filas que cumplen la búsqueda y los filtros, generadas en el servidor y anotadas en el registro de actividad. |
+| RF-TAB-02 | Los listados deben poder exportarse a Excel. | Se aplica al registro de actividad, entrevistas, huéspedes y epicrisis (RF-LOG-02, RF-ENT-01, RF-HUE-01 y RF-EPI-01). Exporta todas las filas que cumplen la búsqueda y los filtros, con todas las columnas del listado, generadas en el servidor y anotadas en el registro de actividad. Requiere el permiso de exportar de cada listado. |
 | RF-TAB-03 | Un clic debe marcar la fila. | Solo una fila marcada por tabla. |
 | RF-TAB-04 | Doble clic debe abrir el registro. | Solo donde existe detalle. |
 | RF-TAB-05 | Clic derecho debe mostrar las acciones de la fila. | En táctil, mantener presionado. Respeta permisos; acciones destructivas en rojo. |
@@ -710,7 +710,7 @@ El sistema depende de cuatro servicios externos y no intercambia datos con siste
 | Estado de salud | Responde si el servicio está activo | Pública, sin datos |
 | PDF de epicrisis | Documento individual | Sesión y permiso |
 | PDF de carpeta | Historia completa | Sesión y permiso |
-| Excel | Exportación de listados | Se genera en el navegador |
+| Excel | Exportación de listados | Sesión y permiso; se genera en el servidor |
 
 **Configuración requerida:** URL de la aplicación, base de datos, secreto y orígenes de autenticación, credencial y remitente de correo, y credenciales de almacenamiento.
 

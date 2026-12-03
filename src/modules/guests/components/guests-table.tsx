@@ -17,6 +17,7 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
+import { ExportSpreadsheetButton } from "@/components/shared/data-table/export-spreadsheet-button";
 import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import {
   type SaveHiddenColumnsAction,
@@ -34,6 +35,7 @@ import {
   buildGuestPath,
   DEFAULT_GUEST_SORT,
   GUEST_ORIGIN_LABELS,
+  GUESTS_EXPORT_PATH,
   GUESTS_TABLE_KEY,
   type GuestListQuery,
   type GuestSortKey,
@@ -135,6 +137,7 @@ export function GuestsTable({
   canUpdate,
   canAnnul,
   canPrintFolder,
+  canExport,
 }: {
   page: ListPage<GuestListItem>;
   query: GuestListQuery;
@@ -144,6 +147,7 @@ export function GuestsTable({
   canUpdate: boolean;
   canAnnul: boolean;
   canPrintFolder: boolean;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const [guestToAnnul, setGuestToAnnul] = useState<GuestListItem | null>(null);
@@ -211,18 +215,23 @@ export function GuestsTable({
           />
         }
         action={
-          canCreateManually && (
-            <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
-              <Link href={NEW_GUEST_PATH}>
-                <HugeiconsIcon
-                  icon={UserAdd01Icon}
-                  data-icon="inline-start"
-                  aria-hidden="true"
-                />
-                Nuevo huésped
-              </Link>
-            </Button>
-          )
+          <>
+            {canExport && (
+              <ExportSpreadsheetButton exportPath={GUESTS_EXPORT_PATH} />
+            )}
+            {canCreateManually && (
+              <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
+                <Link href={NEW_GUEST_PATH}>
+                  <HugeiconsIcon
+                    icon={UserAdd01Icon}
+                    data-icon="inline-start"
+                    aria-hidden="true"
+                  />
+                  Nuevo huésped
+                </Link>
+              </Button>
+            )}
+          </>
         }
         emptyMessage={describeEmptyList(query)}
         totalLabel={describeGuestCount(page.totalCount)}

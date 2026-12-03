@@ -110,6 +110,7 @@ export const PERMISSION_GROUPS = [
       { key: "admissions.interviews.create", label: "Crear entrevistas" },
       { key: "admissions.interviews.update", label: "Modificar entrevistas" },
       { key: "admissions.interviews.annul", label: "Anular entrevistas" },
+      { key: "admissions.interviews.export", label: "Exportar entrevistas" },
       {
         key: "admissions.attachments.view",
         label: "Ver adjuntos de entrevistas",
@@ -139,6 +140,7 @@ export const PERMISSION_GROUPS = [
       },
       { key: "guests.records.update", label: "Modificar huéspedes" },
       { key: "guests.records.annul", label: "Anular huéspedes" },
+      { key: "guests.records.export", label: "Exportar huéspedes" },
       { key: "guests.cam_evaluations.view", label: "Ver evaluaciones CAM" },
       {
         key: "guests.cam_evaluations.create",
@@ -187,6 +189,7 @@ export const PERMISSION_GROUPS = [
       { key: "epicrises.records.create", label: "Emitir epicrisis" },
       { key: "epicrises.records.update", label: "Modificar epicrisis" },
       { key: "epicrises.records.annul", label: "Anular epicrisis" },
+      { key: "epicrises.records.export", label: "Exportar epicrisis" },
     ],
   },
   {
@@ -200,7 +203,10 @@ export const PERMISSION_GROUPS = [
   {
     key: "activity_log",
     label: "Registro de actividad",
-    permissions: [{ key: "admin.logs.view", label: "Ver" }],
+    permissions: [
+      { key: "admin.logs.view", label: "Ver" },
+      { key: "admin.logs.export", label: "Exportar" },
+    ],
   },
 ] as const satisfies readonly PermissionGroupDefinition[];
 

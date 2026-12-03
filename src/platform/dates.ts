@@ -38,6 +38,39 @@ export function getBusinessDate(instant: Date): string {
   return businessDateFormatter.format(instant);
 }
 
+const businessClockFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: BUSINESS_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+function readClockPart(
+  parts: readonly Intl.DateTimeFormatPart[],
+  type: Intl.DateTimeFormatPartTypes,
+): number {
+  return Number(parts.find((part) => part.type === type)?.value);
+}
+
+// RN-01: devuelve la fecha y hora de Buenos Aires expresadas como UTC, para formatos sin zona horaria.
+export function toBusinessClock(instant: Date): Date {
+  const parts = businessClockFormatter.formatToParts(instant);
+  return new Date(
+    Date.UTC(
+      readClockPart(parts, "year"),
+      readClockPart(parts, "month") - 1,
+      readClockPart(parts, "day"),
+      readClockPart(parts, "hour"),
+      readClockPart(parts, "minute"),
+      readClockPart(parts, "second"),
+    ),
+  );
+}
+
 export function isAfterBusinessToday(
   isoDate: string,
   now: Date = new Date(),

@@ -4,6 +4,7 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
+import { ExportSpreadsheetButton } from "@/components/shared/data-table/export-spreadsheet-button";
 import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import {
   type SaveHiddenColumnsAction,
@@ -16,6 +17,7 @@ import { compareText, type ListPage } from "@/platform/list-query";
 
 import { AUDIT_RESOURCES, OPERATION_LABELS, labelResource } from "../labels";
 import {
+  ACTIVITY_LOG_EXPORT_PATH,
   ACTIVITY_LOG_TABLE_KEY,
   type ActivityLogListQuery,
   type ActivityLogSortKey,
@@ -125,11 +127,13 @@ export function ActivityLogTable({
   query,
   hiddenColumns,
   saveHiddenColumnsAction,
+  canExport,
 }: {
   activityLog: ListPage<ActivityLogEntry>;
   query: ActivityLogListQuery;
   hiddenColumns: string[];
   saveHiddenColumnsAction: SaveHiddenColumnsAction;
+  canExport: boolean;
 }) {
   return (
     <DataTable
@@ -176,6 +180,11 @@ export function ActivityLogTable({
             options={RESOURCE_OPTIONS}
           />
         </>
+      }
+      action={
+        canExport && (
+          <ExportSpreadsheetButton exportPath={ACTIVITY_LOG_EXPORT_PATH} />
+        )
       }
     />
   );

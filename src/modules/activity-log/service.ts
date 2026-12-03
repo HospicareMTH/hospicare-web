@@ -11,8 +11,19 @@ import {
   type AuditStatus,
   countAuditEntries,
   listAuditEntries,
+  recordListExport,
 } from "@/modules/audit";
-import { type ListPage, resolvePageWindow } from "@/platform/list-query";
+import {
+  formatListSort,
+  type ListPage,
+  readInBatches,
+  resolvePageWindow,
+} from "@/platform/list-query";
+import {
+  type RenderedSpreadsheet,
+  renderSpreadsheet,
+  type SpreadsheetColumn,
+} from "@/platform/spreadsheet";
 
 import {
   findActionsWithLabelContaining,
@@ -83,6 +94,25 @@ function collectUserIds(records: readonly AuditEntryRecord[]): string[] {
   );
 }
 
+function toAuditEntrySearch(
+  query: ActivityLogListQuery,
+  textMatch: AuditEntryTextMatch | null,
+): AuditEntrySearch {
+  return {
+    textMatch,
+    operation: query.operation,
+    resource: query.resource,
+    isNewestFirst: query.sort.isDescending,
+  };
+}
+
+async function toActivityLogEntries(
+  records: readonly AuditEntryRecord[],
+): Promise<ActivityLogEntry[]> {
+  const userNames = await findUserNames(collectUserIds(records));
+  return records.map((record) => toActivityLogEntry(record, userNames));
+}
+
 export async function searchActivityLog(
   access: UserAccess,
   query: ActivityLogListQuery,
@@ -90,25 +120,102 @@ export async function searchActivityLog(
   if (!hasPermission(access, "admin.logs.view")) {
     return null;
   }
-  const search: AuditEntrySearch = {
-    textMatch: await buildTextMatch(query.search),
-    operation: query.operation,
-    resource: query.resource,
-    isNewestFirst: query.sort.isDescending,
-  };
+  const search = toAuditEntrySearch(query, await buildTextMatch(query.search));
   const totalCount = await countAuditEntries(search);
   const window = resolvePageWindow(totalCount, query.page, query.pageSize);
   const records = await listAuditEntries(search, {
     offset: window.offset,
     limit: query.pageSize,
   });
-  const userNames = await findUserNames(collectUserIds(records));
 
   return {
-    items: records.map((record) => toActivityLogEntry(record, userNames)),
+    items: await toActivityLogEntries(records),
     totalCount,
     page: window.page,
     pageCount: window.pageCount,
     pageSize: query.pageSize,
   };
+}
+
+const ACTIVITY_LOG_EXPORT_COLUMNS: SpreadsheetColumn<ActivityLogEntry>[] = [
+  {
+    kind: "dateTime",
+    header: "Fecha",
+    width: 18,
+    value: (entry) => entry.occurredAt,
+  },
+  {
+    kind: "text",
+    header: "Acción",
+    width: 36,
+    value: (entry) => entry.actionLabel,
+  },
+  {
+    kind: "text",
+    header: "Responsable",
+    width: 28,
+    value: (entry) => entry.actorName,
+  },
+  {
+    kind: "text",
+    header: "Estado",
+    width: 14,
+    value: (entry) => entry.statusLabel,
+  },
+  {
+    kind: "text",
+    header: "Operación",
+    width: 16,
+    value: (entry) => entry.operationLabel,
+  },
+  {
+    kind: "text",
+    header: "Recurso",
+    width: 28,
+    value: (entry) => entry.resourceLabel,
+  },
+  {
+    kind: "text",
+    header: "Usuario afectado",
+    width: 28,
+    value: (entry) => entry.targetUserName,
+  },
+  { kind: "text", header: "IP", width: 18, value: (entry) => entry.ipAddress },
+  {
+    kind: "text",
+    header: "Navegador",
+    width: 40,
+    value: (entry) => entry.userAgent,
+  },
+];
+
+export const ACTIVITY_LOG_LIST_EXPORTED_ACTION = "audit_log.list_exported";
+
+// RF-LOG-02 y RF-TAB-02: todas las entradas de la búsqueda; la exportación también queda registrada.
+export async function exportActivityLog(
+  actorUserId: string,
+  query: ActivityLogListQuery,
+  client: { ipAddress: string | null; userAgent: string | null },
+): Promise<RenderedSpreadsheet> {
+  const search = toAuditEntrySearch(query, await buildTextMatch(query.search));
+  const spreadsheet = await renderSpreadsheet({
+    sheetName: "Registro de actividad",
+    columns: ACTIVITY_LOG_EXPORT_COLUMNS,
+    batches: readInBatches(async (window) =>
+      toActivityLogEntries(await listAuditEntries(search, window)),
+    ),
+  });
+  await recordListExport({
+    action: ACTIVITY_LOG_LIST_EXPORTED_ACTION,
+    resource: "audit_log",
+    actorUserId,
+    ...client,
+    details: {
+      search: query.search,
+      filters: { operation: query.operation, resource: query.resource },
+      sort: formatListSort(query.sort),
+      rowCount: spreadsheet.rowCount,
+    },
+  });
+  return spreadsheet;
 }
