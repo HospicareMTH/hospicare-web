@@ -63,3 +63,62 @@ export function listMedicalOrderClarificationRecords(
       asc(medicalOrderClarifications.id),
     );
 }
+
+export async function findMedicalOrderGuestId(
+  medicalOrderId: string,
+): Promise<string | null> {
+  const [medicalOrder] = await getDatabase()
+    .select({ guestId: medicalOrders.guestId })
+    .from(medicalOrders)
+    .where(eq(medicalOrders.id, medicalOrderId));
+  return medicalOrder?.guestId ?? null;
+}
+
+export async function lockMedicalOrderRecord(
+  transaction: DatabaseTransaction,
+  medicalOrderId: string,
+): Promise<MedicalOrderRecord | null> {
+  const [medicalOrder] = await transaction
+    .select()
+    .from(medicalOrders)
+    .where(eq(medicalOrders.id, medicalOrderId))
+    .for("update");
+  return medicalOrder ?? null;
+}
+
+export async function updateMedicalOrderText(
+  transaction: DatabaseTransaction,
+  medicalOrderId: string,
+  text: string,
+  updatedAt: Date,
+): Promise<void> {
+  await transaction
+    .update(medicalOrders)
+    .set({ text, updatedAt })
+    .where(eq(medicalOrders.id, medicalOrderId));
+}
+
+export async function annulMedicalOrderRecord(
+  transaction: DatabaseTransaction,
+  medicalOrderId: string,
+  reason: string,
+  annulledAt: Date,
+): Promise<void> {
+  await transaction
+    .update(medicalOrders)
+    .set({ annulledAt, annulmentReason: reason })
+    .where(eq(medicalOrders.id, medicalOrderId));
+}
+
+export async function insertMedicalOrderClarification(
+  transaction: DatabaseTransaction,
+  values: {
+    medicalOrderId: string;
+    authorUserId: string;
+    signature: string;
+    text: string;
+    createdAt: Date;
+  },
+): Promise<void> {
+  await transaction.insert(medicalOrderClarifications).values(values);
+}
