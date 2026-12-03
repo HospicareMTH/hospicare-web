@@ -31,13 +31,19 @@ async function insertFictitiousGuestId(): Promise<string> {
 
 async function insertMedicalOrder(
   guestId: string,
-  values: { text?: string; signature?: string; editableUntil?: string } = {},
+  values: {
+    text?: string;
+    signature?: string;
+    signerName?: string;
+    editableUntil?: string;
+  } = {},
 ): Promise<string> {
   const result = await getDatabase().execute<{ id: string }>(
     sql`insert into medical_orders (
-          guest_id, signature, text, created_at, editable_until, updated_at
+          guest_id, signature, signer_name, text, created_at, editable_until, updated_at
         ) values (
           ${guestId}, ${values.signature ?? "Clínica médica"},
+          ${values.signerName ?? "Ana Prueba"},
           ${values.text ?? ORDER_TEXT}, ${REGISTERED_AT},
           ${values.editableUntil ?? EDITABLE_UNTIL}, ${REGISTERED_AT}
         )
@@ -78,7 +84,7 @@ describe("indicaciones: tablas", () => {
     await resetTestDatabase();
   });
 
-  it("RF-IND-02: la base exige un texto de 10 a 10.000 caracteres y una firma", async () => {
+  it("RF-IND-02, RF-DOC-07: la base exige un texto de 10 a 10.000 caracteres, una firma y el nombre de quien firma", async () => {
     const guestId = await insertFictitiousGuestId();
 
     await expect(
@@ -95,6 +101,11 @@ describe("indicaciones: tablas", () => {
       insertMedicalOrder(guestId, { signature: "" }),
     ).rejects.toMatchObject({
       cause: { constraint: "medical_orders_signature_present" },
+    });
+    await expect(
+      insertMedicalOrder(guestId, { signerName: "" }),
+    ).rejects.toMatchObject({
+      cause: { constraint: "medical_orders_signer_name_present" },
     });
     await expect(
       insertMedicalOrder(guestId, { text: "a".repeat(10_000) }),

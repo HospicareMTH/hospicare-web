@@ -87,7 +87,7 @@ test("RF-IND-01, RF-IND-02, RF-IND-03, RF-IND-07: registra una indicación desde
   expect(await orderText.evaluate(hasHiddenOverflow)).toBe(false);
 });
 
-test("CA-24, RN-14: con permiso de ver y sin permiso de crear, consulta las indicaciones sin acciones de carga", async ({
+test("CA-24, RN-14, RF-IND-08: con permiso de ver y sin permiso de crear, consulta e imprime las indicaciones sin acciones de carga", async ({
   page,
 }) => {
   const guestId = await insertNamedGuest(900_902, "Dora");
@@ -116,4 +116,14 @@ test("CA-24, RN-14: con permiso de ver y sin permiso de crear, consulta las indi
   await expect(
     page.getByRole("button", { name: "Nueva indicación" }),
   ).toHaveCount(0);
+
+  const printLink = page.getByRole("link", { name: "Imprimir" });
+  await expect(printLink).toHaveAttribute("target", "_blank");
+  const pdfPath = await printLink.getAttribute("href");
+  if (!pdfPath) {
+    throw new Error("Falta la ruta del PDF de la indicación.");
+  }
+  const pdfResponse = await page.request.get(pdfPath);
+  expect(pdfResponse.status()).toBe(200);
+  expect(pdfResponse.headers()["content-type"]).toBe("application/pdf");
 });

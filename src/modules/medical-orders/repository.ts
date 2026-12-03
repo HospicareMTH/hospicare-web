@@ -18,6 +18,8 @@ export async function insertMedicalOrder(
     guestId: string;
     authorUserId: string;
     signature: string;
+    signerName: string;
+    signerLicenseNumber: string | null;
     text: string;
     registeredAt: Date;
     editableUntil: Date;
@@ -27,6 +29,8 @@ export async function insertMedicalOrder(
     guestId: values.guestId,
     authorUserId: values.authorUserId,
     signature: values.signature,
+    signerName: values.signerName,
+    signerLicenseNumber: values.signerLicenseNumber,
     text: values.text,
     createdAt: values.registeredAt,
     updatedAt: values.registeredAt,
@@ -121,4 +125,24 @@ export async function insertMedicalOrderClarification(
   },
 ): Promise<void> {
   await transaction.insert(medicalOrderClarifications).values(values);
+}
+
+export async function findMedicalOrderRecord(
+  medicalOrderId: string,
+): Promise<MedicalOrderRecord | null> {
+  const [medicalOrder] = await getDatabase()
+    .select()
+    .from(medicalOrders)
+    .where(eq(medicalOrders.id, medicalOrderId));
+  return medicalOrder ?? null;
+}
+
+export function listAllMedicalOrderRecordsOldestFirst(
+  guestId: string,
+): Promise<MedicalOrderRecord[]> {
+  return getDatabase()
+    .select()
+    .from(medicalOrders)
+    .where(eq(medicalOrders.guestId, guestId))
+    .orderBy(asc(medicalOrders.createdAt), asc(medicalOrders.id));
 }

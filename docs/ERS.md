@@ -1096,7 +1096,7 @@ Railway no tiene región en Sudamérica, Backblaze B2 tampoco ofrece esa ubicaci
 | CS-03 | Enviar una carga de ataque conocida en staging | La bloquea el WAF | SC-05 |
 | CS-04 | Falsificar `X-Forwarded-For` durante intentos de ingreso | El límite se aplica igual | SC-11 |
 | CS-05 | Pedir una pantalla privada y un PDF | Sin caché en Cloudflare | SC-08 |
-| CS-06 | Generar la carpeta más grande disponible: 365 evoluciones de 2000 caracteres, 10 PDF de 16 MB y 10 imágenes de 8 MB | Termina antes de 125 segundos | SC-10 |
+| CS-06 | Generar la carpeta más grande disponible: 365 evoluciones de 2000 caracteres, 365 indicaciones de 4000 caracteres, 10 PDF de 16 MB y 10 imágenes de 8 MB | Termina antes de 125 segundos | SC-10 |
 | CS-07 | Inspeccionar el historial de la imagen | No aparece ningún secreto | SR-05 |
 | CS-08 | Restaurar a un momento dado y desde la copia externa | Datos íntegros dentro del objetivo | SB-01, SB-03, SB-07 |
 | CS-09 | Intentar borrar un objeto bloqueado | B2 lo rechaza | SA-02 |

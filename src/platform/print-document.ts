@@ -418,7 +418,7 @@ export function drawFields(
   }
 }
 
-function drawSectionTitle(context: PrintContext, title: string): void {
+export function drawSectionTitle(context: PrintContext, title: string): void {
   ensureSpace(context, SECTION_GAP_BEFORE + SECTION_TITLE_RESERVE);
   context.document.y += SECTION_GAP_BEFORE;
   const y = context.document.y;

@@ -12,6 +12,7 @@ import type {
   PhysicalEvaluationPrint,
 } from "@/modules/evaluations";
 import type { GuestPrint } from "@/modules/guests";
+import type { MedicalOrderDocument } from "@/modules/medical-orders";
 
 import {
   buildFictitiousPdf,
@@ -83,6 +84,7 @@ const FOLDER: ClinicalFolder = {
   guest: GUEST_PRINT,
   interview: null,
   dailyEvolutions: [],
+  medicalOrders: [],
   camEvaluation: null,
   physicalEvaluation: null,
   annexes: [],
@@ -106,6 +108,35 @@ function buildEpicrisisPrint(isAnnulled: boolean): EpicrisisPrint {
       recordData: [],
       footer: "Epicrisis de José María Núñez, DNI 11.222.333",
     },
+  };
+}
+
+function buildMedicalOrder(isAnnulled: boolean): MedicalOrderDocument {
+  const registeredAt = new Date("2026-11-13T12:00:00Z");
+  return {
+    id: "00000000-0000-4000-8000-000000000011",
+    guest: {
+      firstName: GUEST.firstName,
+      lastName: GUEST.lastName,
+      fullName: GUEST.fullName,
+      clinicalRecordNumber: GUEST.clinicalRecordNumber,
+      dni: GUEST.dni,
+    },
+    signature: "Medicina",
+    signerName: "Ana Prueba",
+    signerLicenseNumber: "MN 12345",
+    text: "GENERALES:\n1. Indicación ficticia.",
+    registeredAt,
+    updatedAt: registeredAt,
+    editableUntil: new Date("2026-11-14T12:00:00Z"),
+    annulment: isAnnulled
+      ? {
+          occurredAt: new Date("2026-11-13T13:00:00Z"),
+          responsibleLabel: "Ana Prueba",
+          reason: "Se cargó dos veces.",
+        }
+      : null,
+    clarifications: [],
   };
 }
 
@@ -213,8 +244,9 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       { title: "Evaluación CAM", pageNumber: 5, isNested: true },
       { title: "Evaluación física de ingreso", pageNumber: 5, isNested: true },
       { title: "Evolución diaria", pageNumber: 6 },
-      { title: "Anexos", pageNumber: 7 },
-      { title: "Epicrisis", pageNumber: 8 },
+      { title: "Indicaciones", pageNumber: 7 },
+      { title: "Anexos", pageNumber: 8 },
+      { title: "Epicrisis", pageNumber: 9 },
     ]);
     expect(content.parts[0]?.sections).toBe(INTERVIEW.sections);
     expect(content.parts[1]?.sections).toBe(GUEST_PRINT.sections);
@@ -259,6 +291,9 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       },
     ]);
     expect(dailyEvolutions?.notice).toBe("No hay evoluciones registradas.");
+    expect(content.medicalOrdersNotice?.notice).toBe(
+      "No se registró ninguna indicación.",
+    );
     expect(content.epicrisesNotice?.notice).toBe(
       "No se emitió ninguna epicrisis.",
     );
@@ -321,11 +356,11 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
 
     expect(content.epicrisesNotice).toBeNull();
     expect(indexEntries.slice(-2)).toEqual([
-      { title: "Epicrisis emitida el 20/11/2026 · Anulada", pageNumber: 8 },
-      { title: "Epicrisis emitida el 22/11/2026", pageNumber: 9 },
+      { title: "Epicrisis emitida el 20/11/2026 · Anulada", pageNumber: 9 },
+      { title: "Epicrisis emitida el 22/11/2026", pageNumber: 10 },
     ]);
-    expect(pageCount).toBe(9);
-    expect(countPages(pdf)).toBe(9);
+    expect(pageCount).toBe(10);
+    expect(countPages(pdf)).toBe(10);
   });
 
   it("RF-DOC-03, R-12: la evolución diaria incluye las anuladas y cada evaluación sale como la pantalla, una debajo de la otra", () => {
@@ -442,8 +477,29 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     });
 
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(pageCount).toBe(8);
-    expect(countPages(pdf)).toBe(8);
+    expect(pageCount).toBe(9);
+    expect(countPages(pdf)).toBe(9);
+  });
+
+  it("RF-DOC-03, RF-IND-08: cada indicación sale con su formato en hoja nueva, también las anuladas, con una sola entrada en el índice", async () => {
+    const medicalOrders = [buildMedicalOrder(true), buildMedicalOrder(false)];
+    const folder = { ...FOLDER, medicalOrders };
+
+    const content = buildClinicalFolderPdfContent(folder);
+    const { pdf, pageCount, indexEntries } =
+      await renderClinicalFolderPdf(folder);
+
+    expect(content.medicalOrdersNotice).toBeNull();
+    expect(content.medicalOrders.map(({ isAnnulled }) => isAnnulled)).toEqual([
+      true,
+      false,
+    ]);
+    expect(indexEntries.slice(6, 8)).toEqual([
+      { title: "Indicaciones", pageNumber: 7 },
+      { title: "Anexos", pageNumber: 9 },
+    ]);
+    expect(pageCount).toBe(10);
+    expect(countPages(pdf)).toBe(10);
   });
 
   it("CS-06: una evolución diaria larga sigue en hojas nuevas de la misma parte", async () => {
@@ -485,10 +541,10 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       updateMetadata: false,
     });
 
-    expect(result.indexEntries.slice(6)).toEqual([
-      { title: "Anexos", pageNumber: 7 },
-      { title: "estudio.pdf", pageNumber: 7, isNested: true },
-      { title: "foto.png", pageNumber: 9, isNested: true },
+    expect(result.indexEntries.slice(7)).toEqual([
+      { title: "Anexos", pageNumber: 8 },
+      { title: "estudio.pdf", pageNumber: 8, isNested: true },
+      { title: "foto.png", pageNumber: 10, isNested: true },
       {
         title: "informe.docx · No se imprime: es un archivo de Word",
         pageNumber: null,
@@ -519,12 +575,12 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
         pageNumber: null,
         isNested: true,
       },
-      { title: "Epicrisis", pageNumber: 10 },
+      { title: "Epicrisis", pageNumber: 11 },
     ]);
     expect(result.includedAttachmentCount).toBe(2);
     expect(result.unprintableAttachmentCount).toBe(6);
-    expect(result.pageCount).toBe(10);
-    expect(finalPdf.getPageCount()).toBe(10);
+    expect(result.pageCount).toBe(11);
+    expect(finalPdf.getPageCount()).toBe(11);
   });
 
   it("RNF-07: al intercalar los PDF adjuntos, el documento sigue sin nombrar la librería", async () => {
@@ -549,15 +605,15 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       annexes: [buildAnnex("informe.docx", "word", null)],
     });
 
-    expect(indexEntries.slice(6, 8)).toEqual([
-      { title: "Anexos", pageNumber: 7 },
+    expect(indexEntries.slice(7, 9)).toEqual([
+      { title: "Anexos", pageNumber: 8 },
       {
         title: "informe.docx · No se imprime: es un archivo de Word",
         pageNumber: null,
         isNested: true,
       },
     ]);
-    expect(pageCount).toBe(8);
+    expect(pageCount).toBe(9);
   });
 
   it("nombra el archivo con el huésped y la fecha de generación", () => {

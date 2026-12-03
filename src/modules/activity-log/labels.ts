@@ -151,6 +151,7 @@ const ACTION_LABELS = {
   "medical_order.created": "Indicación creada",
   "medical_order.updated": "Indicación actualizada",
   "medical_order.annulled": "Indicación anulada",
+  "medical_order.printed": "Indicación impresa",
   "medical_order_clarification.created":
     "Nota aclaratoria de indicación creada",
   "epicrisis.created": "Epicrisis emitida",

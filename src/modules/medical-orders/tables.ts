@@ -36,6 +36,9 @@ export const medicalOrders = pgTable(
     guestId: uuid().notNull(),
     authorUserId: text(),
     signature: text().notNull(),
+    // RF-DOC-07 y RN-08: el documento se firma con el nombre y la matrícula vigentes al registrarla.
+    signerName: text().notNull(),
+    signerLicenseNumber: text(),
     text: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull(),
     // RF-CFG-03: el límite se fija al registrarla y no cambia con la configuración.
@@ -57,6 +60,10 @@ export const medicalOrders = pgTable(
     check(
       "medical_orders_signature_present",
       sql`char_length(${table.signature}) > 0`,
+    ),
+    check(
+      "medical_orders_signer_name_present",
+      sql`char_length(${table.signerName}) > 0`,
     ),
     check(
       "medical_orders_editable_until_after_creation",

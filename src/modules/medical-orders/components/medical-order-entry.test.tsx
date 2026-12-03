@@ -30,6 +30,8 @@ const MEDICAL_ORDER: MedicalOrderEntryData = {
   authorLabel: "Ana Prueba",
   signature: "Medicina paliativa",
   isLocked: false,
+  pdfHref:
+    "/huespedes/00000000-0000-4000-8000-000000000002/indicaciones/00000000-0000-4000-8000-000000000001/pdf",
   editableUntilLabel: "21/11/2026 09:30",
   modifiedAtLabel: null,
   clarifications: [],
@@ -107,7 +109,7 @@ describe("MedicalOrderEntry", () => {
     ).toBeInTheDocument();
   });
 
-  it("CA-24: sin permisos de carga no ofrece ninguna acción", () => {
+  it("CA-24: sin permisos de carga solo ofrece imprimir", () => {
     renderEntry({
       canEdit: false,
       canAnnul: false,
@@ -115,6 +117,16 @@ describe("MedicalOrderEntry", () => {
     });
 
     expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.getByRole("link", { name: "Imprimir" })).toBeInTheDocument();
+  });
+
+  it("RF-IND-08: imprimir abre el PDF de la indicación en otra pestaña", () => {
+    renderEntry({ isLocked: true, canEdit: false, canAnnul: false });
+
+    const printLink = screen.getByRole("link", { name: "Imprimir" });
+    expect(printLink).toHaveAttribute("href", MEDICAL_ORDER.pdfHref);
+    expect(printLink).toHaveAttribute("target", "_blank");
+    expect(printLink).toHaveAttribute("rel", "noopener");
   });
 
   it("RF-IND-04: edita en el lugar con el texto completo y envía la versión", async () => {

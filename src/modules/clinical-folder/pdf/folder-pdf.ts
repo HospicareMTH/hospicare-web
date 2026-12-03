@@ -3,6 +3,11 @@ import type { DailyEvolutionPrint } from "@/modules/daily-evolutions";
 import { drawEpicrisis, type EpicrisisPrint } from "@/modules/epicrises";
 import type { EvaluationPrint } from "@/modules/evaluations";
 import {
+  buildMedicalOrderPdfContent,
+  drawMedicalOrder,
+  type MedicalOrderPdfContent,
+} from "@/modules/medical-orders";
+import {
   formatDateTime,
   formatIsoDate,
   getBusinessDate,
@@ -54,6 +59,7 @@ const WITHOUT_DAILY_EVOLUTIONS_NOTICE = "No hay evoluciones registradas.";
 const WITHOUT_CAM_EVALUATION_NOTICE = "No se registró la evaluación CAM.";
 const WITHOUT_PHYSICAL_EVALUATION_NOTICE =
   "No se registró la evaluación física de ingreso.";
+const WITHOUT_MEDICAL_ORDERS_NOTICE = "No se registró ninguna indicación.";
 const WITHOUT_EPICRISES_NOTICE = "No se emitió ninguna epicrisis.";
 const WITHOUT_ANNEXES_NOTICE = "No hay adjuntos.";
 const WITHOUT_PRINTABLE_ANNEXES_NOTICE =
@@ -76,6 +82,7 @@ export const FOLDER_PART_TITLES = {
   hospitalization: "Internación",
   evaluations: "Evaluaciones",
   dailyEvolutions: "Evolución diaria",
+  medicalOrders: "Indicaciones",
   annexes: "Anexos",
   epicrises: "Epicrisis",
 } as const;
@@ -138,6 +145,8 @@ export type ClinicalFolderPdfContent = {
     generatedLine: string;
   };
   parts: FolderPartContent[];
+  medicalOrders: MedicalOrderPdfContent[];
+  medicalOrdersNotice: FolderPartContent | null;
   annexes: AnnexPrint[];
   epicrises: EpicrisisPrint[];
   epicrisesNotice: FolderPartContent | null;
@@ -193,6 +202,17 @@ function buildEpicrisesNotice(
   }
   return buildPart(FOLDER_PART_TITLES.epicrises, {
     notice: WITHOUT_EPICRISES_NOTICE,
+  });
+}
+
+function buildMedicalOrdersNotice(
+  folder: ClinicalFolder,
+): FolderPartContent | null {
+  if (folder.medicalOrders.length > 0) {
+    return null;
+  }
+  return buildPart(FOLDER_PART_TITLES.medicalOrders, {
+    notice: WITHOUT_MEDICAL_ORDERS_NOTICE,
   });
 }
 
@@ -312,6 +332,8 @@ export function buildClinicalFolderPdfContent(
       buildEvaluationsPart(folder),
       buildDailyEvolutionsPart(folder),
     ],
+    medicalOrders: folder.medicalOrders.map(buildMedicalOrderPdfContent),
+    medicalOrdersNotice: buildMedicalOrdersNotice(folder),
     annexes: folder.annexes,
     epicrises: folder.epicrises,
     epicrisesNotice: buildEpicrisesNotice(folder),
@@ -545,6 +567,25 @@ function drawFolderEpicrisis(
   return firstPageNumber;
 }
 
+// RF-DOC-03: cada indicación empieza en hoja nueva con su formato; sin ninguna, la parte lo indica.
+function drawMedicalOrdersPart(
+  context: PrintContext,
+  content: ClinicalFolderPdfContent,
+): PrintIndexEntry {
+  const title = FOLDER_PART_TITLES.medicalOrders;
+  if (content.medicalOrdersNotice) {
+    return {
+      title,
+      pageNumber: drawPart(context, content.medicalOrdersNotice).pageNumber,
+    };
+  }
+  const pageNumber = currentPageNumber(context.document) + 1;
+  for (const medicalOrder of content.medicalOrders) {
+    drawMedicalOrder(context, medicalOrder);
+  }
+  return { title, pageNumber };
+}
+
 function fillIndex(
   document: PDFKit.PDFDocument,
   index: ReservedIndex,
@@ -629,6 +670,7 @@ function drawEpicrisesPart(
 }
 
 function countIndexEntries(content: ClinicalFolderPdfContent): number {
+  const medicalOrdersPartEntry = 1;
   const annexesPartEntry = 1;
   const evaluationEntries = content.parts.reduce(
     (count, part) => count + part.evaluations.length,
@@ -637,6 +679,7 @@ function countIndexEntries(content: ClinicalFolderPdfContent): number {
   return (
     content.parts.length +
     evaluationEntries +
+    medicalOrdersPartEntry +
     annexesPartEntry +
     content.annexes.length +
     Math.max(content.epicrises.length, 1)
@@ -664,9 +707,11 @@ export async function renderClinicalFolderPdf(
       const { pageNumber, evaluationEntries } = drawPart(context, part);
       return [{ title: part.title, pageNumber }, ...evaluationEntries];
     });
+    const medicalOrdersEntry = drawMedicalOrdersPart(context, content);
     const annexPages = await drawAnnexesPart(context, content.annexes);
     const indexEntries = [
       ...partEntries,
+      medicalOrdersEntry,
       ...annexPages.entries,
       ...drawEpicrisesPart(context, content),
     ];

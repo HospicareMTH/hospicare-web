@@ -43,10 +43,10 @@ async function insertMedicalOrderOutOfWindow(guestId: string): Promise<void> {
   const authorUserId = await findSuperUserId();
   await getDatabase().execute(
     sql`insert into medical_orders (
-          guest_id, author_user_id, signature, text,
+          guest_id, author_user_id, signature, signer_name, text,
           created_at, editable_until, updated_at
         ) values (
-          ${guestId}, ${authorUserId}, 'Super user', ${ORDER_TEXT},
+          ${guestId}, ${authorUserId}, 'Super user', 'Ana Prueba', ${ORDER_TEXT},
           now() - interval '2 days', now() - interval '1 day', now() - interval '2 days'
         )`,
   );

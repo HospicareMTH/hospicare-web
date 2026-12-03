@@ -6,6 +6,7 @@ import {
   Cancel01Icon,
   NoteAddIcon,
   PencilEdit02Icon,
+  PrinterIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -44,6 +45,7 @@ export type MedicalOrderEntryData = ClinicalRecordByline & {
   version: string;
   text: string;
   isLocked: boolean;
+  pdfHref: string;
   editableUntilLabel: string | null;
   modifiedAtLabel: string | null;
   clarifications: ClarificationEntry[];
@@ -112,8 +114,6 @@ export function MedicalOrderEntry({
   const [mode, setMode] = useState<EntryMode>("reading");
   const [isAnnulling, setIsAnnulling] = useState(false);
   const canClarify = medicalOrder.clarificationSignature !== null;
-  const hasActions =
-    medicalOrder.canEdit || medicalOrder.canAnnul || canClarify;
 
   return (
     <li className="flex flex-col gap-3 border-t py-5 first:border-t-0">
@@ -177,7 +177,7 @@ export function MedicalOrderEntry({
         />
       )}
 
-      {mode === "reading" && hasActions && (
+      {mode === "reading" && (
         <div className="flex flex-wrap gap-1">
           {medicalOrder.canEdit && (
             <Button
@@ -207,6 +207,16 @@ export function MedicalOrderEntry({
               Agregar nota aclaratoria
             </Button>
           )}
+          <Button asChild variant="ghost" className={ACTION_BUTTON_CLASS_NAME}>
+            <a href={medicalOrder.pdfHref} target="_blank" rel="noopener">
+              <HugeiconsIcon
+                icon={PrinterIcon}
+                data-icon="inline-start"
+                aria-hidden="true"
+              />
+              Imprimir
+            </a>
+          </Button>
           {medicalOrder.canAnnul && (
             <Button
               variant="ghost"

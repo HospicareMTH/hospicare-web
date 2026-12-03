@@ -5,7 +5,7 @@ import {
   type UserAccess,
 } from "@/modules/access";
 import { resolveProfessionalSignature } from "@/modules/catalogs";
-import type { GuestTabSlot } from "@/modules/guests";
+import { buildGuestPath, type GuestTabSlot } from "@/modules/guests";
 import {
   getMedicalOrderTemplate,
   isWithinEditWindow,
@@ -21,6 +21,11 @@ import {
 
 function canChangeGuestRecords(guest: GuestTabSlot): boolean {
   return !guest.isAnnulled && !guest.isClosed;
+}
+
+// RF-IND-08: la ruta del PDF incluye al huésped para no servir una indicación ajena.
+function buildMedicalOrderPdfPath(guestId: string, medicalOrderId: string) {
+  return `${buildGuestPath(guestId)}/indicaciones/${medicalOrderId}/pdf`;
 }
 
 function toEntryData(
@@ -45,6 +50,7 @@ function toEntryData(
     signature: medicalOrder.signature,
     // RF-IND-04: con epicrisis activa queda bloqueada aunque siga dentro de la ventana.
     isLocked: guest.isClosed || !isWithinWindow,
+    pdfHref: buildMedicalOrderPdfPath(guest.id, medicalOrder.id),
     editableUntilLabel: canChange
       ? formatDateTime(medicalOrder.editableUntil)
       : null,
