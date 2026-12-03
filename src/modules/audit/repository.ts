@@ -122,14 +122,20 @@ export async function countAuditEntryRecordsSince(
 }
 
 export async function countActionRecordsSince(
-  action: string,
+  actions: readonly string[],
   windowStart: Date,
 ): Promise<number> {
+  if (actions.length === 0) {
+    return 0;
+  }
   const [result] = await getDatabase()
     .select({ total: count() })
     .from(auditLog)
     .where(
-      and(eq(auditLog.action, action), gte(auditLog.occurredAt, windowStart)),
+      and(
+        inArray(auditLog.action, [...actions]),
+        gte(auditLog.occurredAt, windowStart),
+      ),
     );
   return result?.total ?? 0;
 }

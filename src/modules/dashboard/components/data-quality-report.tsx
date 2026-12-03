@@ -12,6 +12,7 @@ import {
 import type { AttachmentsReport } from "@/modules/attachments";
 import { CATALOG_GROUP_LABELS, type CatalogGroup } from "@/modules/catalogs";
 
+import { describeCountWithShare } from "../indicator-values";
 import type { ActiveCatalogEntryRow, DataQualityReport } from "../service";
 
 const REPORT_TITLE_ID = "data-quality-report-title";
@@ -62,6 +63,58 @@ function ActiveCatalogEntriesTable({
               </TableCell>
               <TableCell className={countClassName(entry.activeCount)}>
                 {entry.activeCount}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+// 7.2: completitud de cobertura, para ver dónde falta cargar la obra social.
+function HealthInsuranceCoverageTable({
+  coverage,
+}: {
+  coverage: DataQualityReport["healthInsuranceCoverage"];
+}) {
+  const rows = [
+    {
+      label: "Entrevistas vigentes",
+      value: describeCountWithShare(
+        coverage.interviews.withHealthInsuranceCount,
+        coverage.interviews.activeCount,
+        "Sin entrevistas",
+      ),
+    },
+    {
+      label: "Huéspedes vigentes",
+      value: describeCountWithShare(
+        coverage.guests.withHealthInsuranceCount,
+        coverage.guests.activeCount,
+        "Sin huéspedes",
+      ),
+    },
+  ];
+  return (
+    <div className="overflow-hidden rounded-xl border">
+      <Table className="text-base">
+        <TableHeader className="bg-muted/60">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="font-semibold text-foreground">
+              Obra social cargada
+            </TableHead>
+            <TableHead className="text-right font-semibold text-foreground">
+              Con obra social
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.label} className="h-11">
+              <TableCell className="whitespace-normal">{row.label}</TableCell>
+              <TableCell className="text-right font-medium tabular-nums">
+                {row.value}
               </TableCell>
             </TableRow>
           ))}
@@ -130,10 +183,14 @@ export function DataQualityReportSection({
           Calidad de datos
         </h2>
         <p className="text-base text-muted-foreground">
-          Adjuntos clínicos vigentes y opciones activas por catálogo.
+          Obra social cargada, adjuntos clínicos vigentes y opciones activas por
+          catálogo.
         </p>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
+        <HealthInsuranceCoverageTable
+          coverage={report.healthInsuranceCoverage}
+        />
         <ClinicalAttachmentsTable report={report.attachments} />
         {REPORTED_GROUPS.map((group) => (
           <ActiveCatalogEntriesTable

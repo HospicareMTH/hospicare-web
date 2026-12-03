@@ -110,6 +110,9 @@ export function buildEmptyGuest(today: string): GuestDetailsInput {
 
 export const GUESTS_TABLE_KEY = "guests";
 
+export const GUESTS_EXPORT_PATH = "/huespedes/exportar";
+export const GUESTS_EXPORT_FILE_NAME = "huespedes";
+
 export const ORIGIN_FILTER_PARAMETER = "origen";
 
 export const GUEST_ORIGIN_LABELS: Record<GuestOrigin, string> = {

@@ -50,6 +50,14 @@ export const GENERAL_USE_SECTION: ManualSection = {
       steps: [],
     },
     {
+      title: "Exportar un listado a Excel",
+      paragraphs: [
+        "Admisiones, Huéspedes, Epicrisis y el Registro de actividad tienen el botón «Exportar a Excel» si tu rol tiene permiso para exportar ese listado. El archivo trae todas las filas que coinciden con tu búsqueda y tus filtros, no solo la página que estás viendo, y todas las columnas del listado, aunque hayas ocultado alguna. Las fechas y horas están en hora de Argentina.",
+        "Cada exportación queda en el registro de actividad, con quién la hizo, la búsqueda, los filtros y cuántas filas tenía. El archivo queda en tu dispositivo: cuidalo como cualquier documento con datos de salud.",
+      ],
+      steps: [],
+    },
+    {
       title: "Elegir qué columnas ver",
       paragraphs: [
         "Con el botón Columnas elegís qué columnas ver. Tu elección se guarda en tu cuenta para cada listado, y la encontrás igual en cualquier dispositivo. La columna principal siempre se muestra y por eso no aparece en esa lista.",
@@ -206,6 +214,14 @@ export const HOME_SECTION: ManualSection = {
   audience: "Quienes tengan permiso para ver cada reporte.",
   topics: [
     {
+      title: "Operación general",
+      paragraphs: [
+        "Muestra cuántos huéspedes están en internación, es decir, vigentes y sin epicrisis activa, y cuántas entrevistas vigentes esperan una decisión sobre el ingreso.",
+        "También muestra cuántos registros clínicos se cargaron en los últimos 7 días: entrevistas, huéspedes, evaluaciones, evoluciones, notas aclaratorias, adjuntos y epicrisis. Cuenta también los que después se anularon, porque igual se cargaron.",
+      ],
+      steps: [],
+    },
+    {
       title: "Admisiones",
       paragraphs: [
         "Muestra cuántas entrevistas se cargaron en los últimos 7 días, qué parte de las entrevistas vigentes pasó a huésped y cuántas esperan una decisión sobre el ingreso. Una entrevista pasó a huésped cuando se aceptó y su huésped sigue vigente. Las anuladas no se cuentan.",
@@ -235,12 +251,14 @@ export const HOME_SECTION: ManualSection = {
       paragraphs: [
         "Entre los huéspedes vigentes que tienen evaluación CAM, muestra cuántos tienen delirium probable. Entre los que tienen evaluación física de ingreso, cuántos tienen úlceras por presión.",
         "También muestra cuántas evoluciones diarias se registraron en los últimos 7 días. Las evoluciones anuladas y las de huéspedes anulados no se cuentan.",
+        "La tabla de la ESAS muestra el promedio de cada síntoma, de 0 a 10, entre los huéspedes vigentes que tienen evaluación física de ingreso. Debajo dice sobre cuántos huéspedes se calculó.",
       ],
       steps: [],
     },
     {
       title: "Calidad de datos",
       paragraphs: [
+        "Muestra cuántas entrevistas vigentes y cuántos huéspedes vigentes tienen la obra social cargada, con su porcentaje, para ver dónde falta ese dato.",
         "Muestra cuántas opciones activas tiene cada catálogo de Admisiones y de Huéspedes. Si un catálogo tiene 0, ese campo de los formularios todavía no tiene opciones para elegir.",
         "También muestra cuántos adjuntos vigentes tienen las entrevistas y las evaluaciones físicas de ingreso. No cuenta los eliminados ni los de entrevistas o huéspedes anulados.",
         "Si tu rol puede ver un catálogo, tocá su nombre para abrirlo.",
@@ -250,7 +268,10 @@ export const HOME_SECTION: ManualSection = {
     {
       title: "Accesos",
       paragraphs: [
-        "Muestra cuántas entradas sumó el registro de actividad en los últimos 7 días: cambios de datos, ingresos y cierres de sesión, e intentos de ingreso fallidos.",
+        "Muestra cuántos usuarios activos hay y cuántos de ellos usan el segundo factor. Un usuario con el acceso revocado no cuenta hasta que se le restaura o vence la revocación.",
+        "También muestra cuántos roles hay, incluidos Super user y Usuario, y cuántas invitaciones esperan respuesta: las aceptadas, revocadas o vencidas no se cuentan.",
+        "Además, cuántas entradas sumó el registro de actividad en los últimos 7 días: cambios de datos, ingresos y cierres de sesión, e intentos de ingreso fallidos.",
+        "Por último, cuántas veces se exportó a Excel un listado en los últimos 7 días, sumando Admisiones, Huéspedes, Epicrisis y el Registro de actividad.",
         "Si tu rol puede ver el registro, «Ver registro de actividad» lo abre.",
       ],
       steps: [],
@@ -492,7 +513,7 @@ export const ACTIVITY_LOG_SECTION: ManualSection = {
       title: "Qué se registra",
       paragraphs: [
         "Cada alta, cambio o baja de datos, cada ingreso y cierre de sesión, los intentos de ingreso fallidos y los cambios de seguridad de una cuenta, como la contraseña o el segundo factor.",
-        "También queda cada impresión de una epicrisis o de una carpeta, y cada apertura de un adjunto.",
+        "También queda cada impresión de una epicrisis o de una carpeta, cada apertura de un adjunto y cada exportación de un listado a Excel.",
       ],
       steps: [],
     },
@@ -500,6 +521,7 @@ export const ACTIVITY_LOG_SECTION: ManualSection = {
       title: "Buscar y filtrar",
       paragraphs: [
         "Buscá por el nombre de la acción, como «Entrevista anulada», o por el nombre de quien la hizo. Podés filtrar por operación y por recurso. El listado empieza por lo más reciente.",
+        "Con «Exportar a Excel» descargás todas las entradas que coinciden con la búsqueda y los filtros. Exportar pide un permiso aparte del de ver el registro.",
       ],
       steps: [],
     },
@@ -524,7 +546,7 @@ export const ACTIVITY_LOG_SECTION: ManualSection = {
     "Si la acción no tiene una persona responsable, como un intento de ingreso fallido, figura «Sistema».",
     "La operación «Baja» agrupa eliminar, anular y desactivar. La acción dice cuál fue.",
   ],
-  decisions: ["Por ahora el registro no se puede exportar a Excel."],
+  decisions: [],
 };
 
 export const ADMISSIONS_SECTION: ManualSection = {
@@ -533,13 +555,14 @@ export const ADMISSIONS_SECTION: ManualSection = {
   summary:
     "Cómo cargar, buscar, consultar, editar, aceptar y anular las entrevistas de admisión.",
   audience:
-    "Quienes tengan permiso para ver entrevistas. Cargar, editar, aceptar y anular piden permisos propios.",
+    "Quienes tengan permiso para ver entrevistas. Cargar, editar, aceptar, anular y exportar piden permisos propios.",
   topics: [
     {
       title: "Buscar una entrevista",
       paragraphs: [
         "El listado muestra las entrevistas vigentes, de la más reciente a la más antigua. Podés buscar por el nombre del huésped, su DNI o el nombre de quien respondió la entrevista. El DNI se encuentra con puntos o sin ellos.",
         "Con los filtros ves solo las entrevistas de un vínculo o de un médico de cabecera. Para abrir una entrevista, hacé doble clic en su fila o elegí «Ver entrevista» en el menú de la fila.",
+        "Con «Exportar a Excel» descargás todas las entrevistas que coinciden con la búsqueda y los filtros.",
       ],
       steps: [],
     },
@@ -650,13 +673,14 @@ export const GUESTS_SECTION: ManualSection = {
   summary:
     "Cómo buscar, crear, consultar, editar y anular huéspedes, y cómo se asigna su número de historia clínica.",
   audience:
-    "Quienes tengan permiso para ver huéspedes. Crear sin entrevista, editar y anular piden permisos propios.",
+    "Quienes tengan permiso para ver huéspedes. Crear sin entrevista, editar, anular y exportar piden permisos propios.",
   topics: [
     {
       title: "Buscar un huésped",
       paragraphs: [
         "El listado muestra los huéspedes vigentes, de la fecha de internación más reciente a la más antigua. Podés buscar por nombre, DNI, número de historia clínica u obra social. Si escribís solo números, encuentra la historia clínica con ese número exacto y los DNI que contienen esos números.",
         "Con el filtro de origen ves solo los que ingresaron desde una entrevista («Admisión») o los que se crearon sin entrevista («Sin entrevista»). Para abrir la ficha, hacé doble clic en la fila o elegí «Ver huésped» en el menú de la fila.",
+        "Con «Exportar a Excel» descargás todos los huéspedes que coinciden con la búsqueda y el filtro.",
       ],
       steps: [],
     },
@@ -899,13 +923,14 @@ export const EPICRISES_SECTION: ManualSection = {
   summary:
     "Cómo emitir, consultar, corregir, anular e imprimir la epicrisis, el documento de cierre de un huésped por alta o fallecimiento.",
   audience:
-    "Quienes tengan permiso para ver epicrisis. Emitir, modificar y anular piden permisos propios.",
+    "Quienes tengan permiso para ver epicrisis. Emitir, modificar, anular y exportar piden permisos propios.",
   topics: [
     {
       title: "Buscar una epicrisis",
       paragraphs: [
         "El listado muestra todas las epicrisis, también las anuladas, de la emisión más reciente a la más antigua. Podés buscar por huésped, DNI, obra social, enfermedad o por quien la emitió.",
         "Con el filtro de estado ves solo las editables, las firmes o las anuladas. Para abrir una epicrisis, hacé doble clic en la fila o elegí «Ver epicrisis» en el menú de la fila.",
+        "Con «Exportar a Excel» descargás todas las epicrisis que coinciden con la búsqueda y el filtro, también las anuladas si el filtro las incluye.",
       ],
       steps: [],
     },

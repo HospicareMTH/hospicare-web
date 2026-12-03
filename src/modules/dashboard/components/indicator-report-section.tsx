@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import {
   Table,
@@ -25,12 +26,14 @@ export function IndicatorReportSection({
   description,
   link,
   indicators,
+  children,
 }: {
   titleId: string;
   title: string;
   description: string;
   link: ReportLink | null;
   indicators: ReportIndicator[];
+  children?: ReactNode;
 }) {
   return (
     <section
@@ -79,6 +82,7 @@ export function IndicatorReportSection({
           </TableBody>
         </Table>
       </div>
+      {children}
     </section>
   );
 }

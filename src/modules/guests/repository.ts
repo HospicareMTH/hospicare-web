@@ -473,6 +473,7 @@ export async function listUsedHealthInsuranceOptionIds(): Promise<string[]> {
 
 export type GuestReportCounts = {
   activeCount: number;
+  inCareCount: number;
   fromAdmissionCount: number;
   withHealthInsuranceCount: number;
 };
@@ -481,6 +482,9 @@ export async function countGuestsForReport(): Promise<GuestReportCounts> {
   const [counts] = await getDatabase()
     .select({
       activeCount: count(),
+      inCareCount: count(
+        sql`case when ${guests.activeEpicrisisId} is null then 1 end`,
+      ),
       fromAdmissionCount:
         sql<number>`count(*) filter (where ${guests.origin} = 'admission')`.mapWith(
           Number,
@@ -491,6 +495,7 @@ export async function countGuestsForReport(): Promise<GuestReportCounts> {
     .where(isNull(guests.annulledAt));
   return {
     activeCount: counts?.activeCount ?? 0,
+    inCareCount: counts?.inCareCount ?? 0,
     fromAdmissionCount: counts?.fromAdmissionCount ?? 0,
     withHealthInsuranceCount: counts?.withHealthInsuranceCount ?? 0,
   };

@@ -1,12 +1,14 @@
 export {
-  countActionSince,
+  countActionsSince,
   countAuditEntries,
   countAuditEntriesSince,
   FAILED_SIGN_IN_ACTION,
   findLatestActionActors,
+  type ListExportDetails,
   listAuditEntries,
   recordDocumentAccess,
   recordFailedSignIn,
+  recordListExport,
   recordRolePermissionsChange,
   ROLE_PERMISSIONS_UPDATED_ACTION,
 } from "./service";

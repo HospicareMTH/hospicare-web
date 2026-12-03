@@ -44,6 +44,7 @@ const MANUAL_ENTRIES: readonly ManualEntry[] = [
   {
     section: HOME_SECTION,
     isVisibleTo: (access) =>
+      hasPermission(access, "dashboard.general_operation.view") ||
       hasPermission(access, "dashboard.admissions.view") ||
       hasPermission(access, "dashboard.guests.view") ||
       hasPermission(access, "dashboard.epicrises.view") ||

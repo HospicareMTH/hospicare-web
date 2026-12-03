@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DataTableSkeleton } from "@/components/shared/data-table/data-table-skeleton";
 import {
   getHiddenColumns,
+  hasPermission,
   requirePermission,
   saveHiddenColumnsAction,
 } from "@/modules/access";
@@ -42,6 +43,7 @@ async function ActivityLogContent({
       query={query}
       hiddenColumns={hiddenColumns}
       saveHiddenColumnsAction={saveHiddenColumnsAction}
+      canExport={hasPermission(access, "admin.logs.export")}
     />
   );
 }

@@ -36,6 +36,7 @@ async function EpicrisesContent({
       hiddenColumns={hiddenColumns}
       saveHiddenColumnsAction={saveHiddenColumnsAction}
       canIssue={hasPermission(access, "epicrises.records.create")}
+      canExport={hasPermission(access, "epicrises.records.export")}
       editableEpicrisisIds={page.items
         .filter(
           (epicrisis) => findEpicrisisEditBlock(access, epicrisis) === null,

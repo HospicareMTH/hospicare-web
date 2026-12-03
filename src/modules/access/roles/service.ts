@@ -16,6 +16,7 @@ import { ALL_PERMISSIONS, isPermission, type Permission } from "../permissions";
 import type { RoleDetails, RoleListQuery, RoleSortKey } from "./schemas";
 import {
   addRolePermissions,
+  countRoleRecords,
   deleteRole as deleteRoleRecord,
   hasInvitationWithRole,
   hasUserWithRole,
@@ -210,4 +211,9 @@ export async function listInvitableRoles(
 export async function listRoleFilterOptions(): Promise<RoleOption[]> {
   const roles = await listRoleRecords();
   return roles.map(({ id, name }) => ({ id, name }));
+}
+
+// 7.2: todos los roles, incluidos los de sistema.
+export function countRoles(): Promise<number> {
+  return countRoleRecords();
 }

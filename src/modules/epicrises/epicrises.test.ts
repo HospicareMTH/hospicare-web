@@ -357,7 +357,7 @@ describe("epicrisis: base", () => {
     ]);
   });
 
-  it("RF-ROL-08: declara los permisos de epicrisis", () => {
+  it("RF-ROL-08, RF-TAB-02: declara los permisos de epicrisis y su exportación", () => {
     const epicrisesGroup = PERMISSION_GROUPS.find(
       (group) => group.key === "epicrises",
     );
@@ -369,6 +369,7 @@ describe("epicrisis: base", () => {
       "epicrises.records.create",
       "epicrises.records.update",
       "epicrises.records.annul",
+      "epicrises.records.export",
     ]);
   });
 });

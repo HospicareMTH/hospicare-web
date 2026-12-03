@@ -13,6 +13,9 @@ export const ACTIVITY_LOG_PATH = "/admin/actividad";
 
 export const ACTIVITY_LOG_TABLE_KEY = "activity-log";
 
+export const ACTIVITY_LOG_EXPORT_PATH = "/admin/actividad/exportar";
+export const ACTIVITY_LOG_EXPORT_FILE_NAME = "registro-de-actividad";
+
 export const DEFAULT_HIDDEN_ACTIVITY_LOG_COLUMNS = [
   "targetUserName",
   "ipAddress",
@@ -69,6 +72,7 @@ export const RESOURCE_PARAMETERS: Record<AuditResource, string> = {
   epicrisis_sedation_reason: "motivo-de-sedacion",
   attachment: "adjunto",
   system_setting: "configuracion",
+  audit_log: "registro-de-actividad",
 };
 
 export const ACTIVITY_LOG_SORT_KEYS = ["occurredAt"] as const;

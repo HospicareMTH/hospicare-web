@@ -40,6 +40,62 @@ function findActiveCount(
   return entries.find((entry) => entry.slug === slug)?.activeCount;
 }
 
+async function findSeededOptionId(
+  catalog: string,
+  label: string,
+): Promise<string> {
+  const result = await getDatabase().execute<{ id: string }>(
+    sql`select id from catalog_options where catalog = ${catalog} and label = ${label}`,
+  );
+  const [option] = result.rows;
+  if (!option) {
+    throw new Error(`No existe la opción sembrada ${label}.`);
+  }
+  return option.id;
+}
+
+async function insertFictitiousInterview(
+  healthInsuranceOptionId: string | null,
+): Promise<void> {
+  await getDatabase().execute(
+    sql`insert into admission_interviews (
+          interview_date, guest_first_name, guest_last_name, guest_birth_date,
+          guest_dni, guest_address, information_awareness_option_id,
+          religion_option_id, ecog_score_option_id, interviewee_full_name,
+          oncological_treatment_option_id, health_insurance_option_id
+        ) values (
+          '2026-11-10', 'Persona', 'Ficticia', '1950-01-01', '11222333',
+          'Calle Ficticia 123',
+          ${await findSeededOptionId("information_awareness", "Total, conoce el diagnóstico y el pronóstico")},
+          ${await findSeededOptionId("religion", "Ninguna")},
+          ${await findSeededOptionId("ecog_score", "Asintomático, actividad normal")},
+          'Familiar Ficticio',
+          ${await findSeededOptionId("oncological_treatment", "No recibirá")},
+          ${healthInsuranceOptionId}
+        )`,
+  );
+}
+
+async function insertFictitiousGuest(
+  clinicalRecordNumber: number,
+  healthInsuranceOptionId: string | null,
+  isAnnulled: boolean,
+): Promise<void> {
+  await getDatabase().execute(
+    sql`insert into guests (
+          clinical_record_number, hospitalization_date, first_name, last_name,
+          birth_date, dni, address, origin, health_insurance_option_id,
+          annulled_at, annulment_reason
+        ) values (
+          ${clinicalRecordNumber}, '2026-11-12', 'Persona', 'Ficticia',
+          '1950-01-01', '11222333', 'Calle Ficticia 123', 'manual',
+          ${healthInsuranceOptionId},
+          ${isAnnulled ? sql`now()` : null},
+          ${isAnnulled ? "Cargado por error en una prueba" : null}
+        )`,
+  );
+}
+
 describe("inicio: reporte Calidad de datos", () => {
   beforeEach(async () => {
     vi.mocked(countActiveCatalogEntries).mockClear();
@@ -87,6 +143,26 @@ describe("inicio: reporte Calidad de datos", () => {
     expect(report?.attachments).toEqual({
       interviewAttachmentCount: 0,
       physicalEvaluationAttachmentCount: 0,
+    });
+  });
+
+  it("RF-DAS-02, 7.2: muestra cuántas entrevistas y huéspedes vigentes tienen la obra social cargada", async () => {
+    const healthInsuranceId = await findSeededOptionId(
+      "health_insurance",
+      "OSDE",
+    );
+    await insertFictitiousInterview(healthInsuranceId);
+    await insertFictitiousInterview(null);
+    await insertFictitiousGuest(1, healthInsuranceId, false);
+    await insertFictitiousGuest(2, null, false);
+    await insertFictitiousGuest(3, null, false);
+    await insertFictitiousGuest(4, healthInsuranceId, true);
+
+    const report = await getDataQualityReport(REPORT_READER);
+
+    expect(report?.healthInsuranceCoverage).toEqual({
+      interviews: { withHealthInsuranceCount: 1, activeCount: 2 },
+      guests: { withHealthInsuranceCount: 1, activeCount: 3 },
     });
   });
 

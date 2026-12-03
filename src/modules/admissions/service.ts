@@ -1,4 +1,5 @@
 import { findUserNames, type UserAccess } from "@/modules/access";
+import { recordListExport } from "@/modules/audit";
 import {
   canCreateCatalogEntries,
   type CatalogFieldData,
@@ -18,8 +19,13 @@ import {
 } from "@/platform/database/client";
 import { isClosedRecordViolation } from "@/platform/database/errors";
 import { getReportWindowStart, REPORT_WINDOW_DAYS } from "@/platform/dates";
-import { removeDniSeparators } from "@/platform/dni";
-import { type ListPage, resolvePageWindow } from "@/platform/list-query";
+import { formatDni, removeDniSeparators } from "@/platform/dni";
+import {
+  formatListSort,
+  type ListPage,
+  readInBatches,
+  resolvePageWindow,
+} from "@/platform/list-query";
 import {
   type FailedActionResult,
   type OperationResult,
@@ -28,6 +34,11 @@ import {
   SUCCESS,
 } from "@/platform/operation-result";
 import type { PrintField, PrintSection } from "@/platform/print-document";
+import {
+  type RenderedSpreadsheet,
+  renderSpreadsheet,
+  type SpreadsheetColumn,
+} from "@/platform/spreadsheet";
 
 import {
   INTERVIEW_SECTION_IDS,
@@ -38,7 +49,9 @@ import {
   buildInterviewSectionItems,
 } from "./interview-items";
 import {
+  type AdmissionInterviewListRecord,
   type AdmissionInterviewRecord,
+  type AdmissionInterviewSearch,
   annulAdmissionInterviewRecord,
   countAdmissionInterviewRecords,
   countAdmissionInterviewsForReport,
@@ -571,58 +584,172 @@ function labelOf(
   return entryId ? (labelsById.get(entryId) ?? null) : null;
 }
 
-export async function searchAdmissionInterviews(
-  query: AdmissionInterviewListQuery,
-): Promise<AdmissionInterviewList> {
-  const search = { ...query, searchTerm: toSearchTerm(query.search) };
-  const [totalCount, usedFilterIds] = await Promise.all([
-    countAdmissionInterviewRecords(search),
-    listUsedFilterIds(),
+type InterviewFilterEntries = {
+  relationshipEntries: SelectableCatalogEntry[];
+  primaryDoctorEntries: SelectableCatalogEntry[];
+};
+
+async function loadInterviewFilterEntries(): Promise<InterviewFilterEntries> {
+  const usedFilterIds = await listUsedFilterIds();
+  const [relationshipEntries, primaryDoctorEntries] = await Promise.all([
+    listSelectableCatalogOptions(
+      "relationship",
+      usedFilterIds.relationshipOptionIds,
+    ),
+    listSelectableHealthcareProfessionals(usedFilterIds.primaryDoctorIds),
   ]);
-  const window = resolvePageWindow(totalCount, query.page, query.pageSize);
-  const [records, relationshipEntries, primaryDoctorEntries] =
-    await Promise.all([
-      listAdmissionInterviewRecords(search, {
-        offset: window.offset,
-        limit: query.pageSize,
-      }),
-      listSelectableCatalogOptions(
-        "relationship",
-        usedFilterIds.relationshipOptionIds,
-      ),
-      listSelectableHealthcareProfessionals(usedFilterIds.primaryDoctorIds),
-    ]);
+  return { relationshipEntries, primaryDoctorEntries };
+}
+
+function buildInterviewListItemMapper({
+  relationshipEntries,
+  primaryDoctorEntries,
+}: InterviewFilterEntries): (
+  record: AdmissionInterviewListRecord,
+) => AdmissionInterviewListItem {
   const relationshipLabels = new Map(
     relationshipEntries.map(({ id, label }) => [id, label]),
   );
   const primaryDoctorNames = new Map(
     primaryDoctorEntries.map(({ id, label }) => [id, label]),
   );
+  return (record) => ({
+    id: record.id,
+    interviewDate: record.interviewDate,
+    guestFullName: `${record.guestFirstName} ${record.guestLastName}`,
+    guestDni: record.guestDni,
+    intervieweeFullName: record.intervieweeFullName,
+    relationshipLabel: labelOf(
+      relationshipLabels,
+      record.intervieweeRelationshipOptionId,
+    ),
+    primaryDoctorName: labelOf(primaryDoctorNames, record.primaryDoctorId),
+    referredBy: record.referredBy,
+    createdAt: record.createdAt,
+  });
+}
+
+function toInterviewSearch(
+  query: AdmissionInterviewListQuery,
+): AdmissionInterviewSearch {
+  return { ...query, searchTerm: toSearchTerm(query.search) };
+}
+
+export async function searchAdmissionInterviews(
+  query: AdmissionInterviewListQuery,
+): Promise<AdmissionInterviewList> {
+  const search = toInterviewSearch(query);
+  const [totalCount, filterEntries] = await Promise.all([
+    countAdmissionInterviewRecords(search),
+    loadInterviewFilterEntries(),
+  ]);
+  const window = resolvePageWindow(totalCount, query.page, query.pageSize);
+  const records = await listAdmissionInterviewRecords(search, {
+    offset: window.offset,
+    limit: query.pageSize,
+  });
 
   return {
     page: {
-      items: records.map((record) => ({
-        id: record.id,
-        interviewDate: record.interviewDate,
-        guestFullName: `${record.guestFirstName} ${record.guestLastName}`,
-        guestDni: record.guestDni,
-        intervieweeFullName: record.intervieweeFullName,
-        relationshipLabel: labelOf(
-          relationshipLabels,
-          record.intervieweeRelationshipOptionId,
-        ),
-        primaryDoctorName: labelOf(primaryDoctorNames, record.primaryDoctorId),
-        referredBy: record.referredBy,
-        createdAt: record.createdAt,
-      })),
+      items: records.map(buildInterviewListItemMapper(filterEntries)),
       totalCount,
       page: window.page,
       pageCount: window.pageCount,
       pageSize: query.pageSize,
     },
-    relationshipOptions: toFilterOptions(relationshipEntries),
-    primaryDoctorOptions: toFilterOptions(primaryDoctorEntries),
+    relationshipOptions: toFilterOptions(filterEntries.relationshipEntries),
+    primaryDoctorOptions: toFilterOptions(filterEntries.primaryDoctorEntries),
   };
+}
+
+const INTERVIEW_EXPORT_COLUMNS: SpreadsheetColumn<AdmissionInterviewListItem>[] =
+  [
+    {
+      kind: "text",
+      header: "Huésped",
+      width: 32,
+      value: (interview) => interview.guestFullName,
+    },
+    {
+      kind: "text",
+      header: "DNI",
+      width: 14,
+      value: (interview) => formatDni(interview.guestDni),
+    },
+    {
+      kind: "date",
+      header: "Fecha de entrevista",
+      width: 14,
+      value: (interview) => interview.interviewDate,
+    },
+    {
+      kind: "text",
+      header: "Entrevistado",
+      width: 32,
+      value: (interview) => interview.intervieweeFullName,
+    },
+    {
+      kind: "text",
+      header: "Vínculo",
+      width: 18,
+      value: (interview) => interview.relationshipLabel,
+    },
+    {
+      kind: "text",
+      header: "Médico de cabecera",
+      width: 28,
+      value: (interview) => interview.primaryDoctorName,
+    },
+    {
+      kind: "text",
+      header: "Derivado por",
+      width: 28,
+      value: (interview) => interview.referredBy,
+    },
+    {
+      kind: "dateTime",
+      header: "Fecha de carga",
+      width: 18,
+      value: (interview) => interview.createdAt,
+    },
+  ];
+
+export const ADMISSION_INTERVIEW_LIST_EXPORTED_ACTION =
+  "admission_interview.list_exported";
+
+// RF-ENT-01 y RF-TAB-02: todas las filas de la búsqueda; la exportación queda en el registro de actividad.
+export async function exportAdmissionInterviews(
+  actorUserId: string,
+  query: AdmissionInterviewListQuery,
+  client: { ipAddress: string | null; userAgent: string | null },
+): Promise<RenderedSpreadsheet> {
+  const search = toInterviewSearch(query);
+  const toItem = buildInterviewListItemMapper(
+    await loadInterviewFilterEntries(),
+  );
+  const spreadsheet = await renderSpreadsheet({
+    sheetName: "Entrevistas",
+    columns: INTERVIEW_EXPORT_COLUMNS,
+    batches: readInBatches(async (window) =>
+      (await listAdmissionInterviewRecords(search, window)).map(toItem),
+    ),
+  });
+  await recordListExport({
+    action: ADMISSION_INTERVIEW_LIST_EXPORTED_ACTION,
+    resource: "admission_interview",
+    actorUserId,
+    ...client,
+    details: {
+      search: query.search,
+      filters: {
+        relationshipOptionId: query.relationshipOptionId,
+        primaryDoctorId: query.primaryDoctorId,
+      },
+      sort: formatListSort(query.sort),
+      rowCount: spreadsheet.rowCount,
+    },
+  });
+  return spreadsheet;
 }
 
 export type InterviewCatalogFields = Record<
@@ -731,6 +858,7 @@ export type AdmissionsReport = {
   activeCount: number;
   acceptedCount: number;
   pendingDecisionCount: number;
+  withHealthInsuranceCount: number;
 };
 
 export async function getAdmissionsReport(
@@ -747,6 +875,7 @@ export async function getAdmissionsReport(
     activeCount: counts.activeCount,
     acceptedCount: counts.acceptedCount,
     pendingDecisionCount: counts.activeCount - counts.acceptedCount,
+    withHealthInsuranceCount: counts.withHealthInsuranceCount,
   };
 }
 

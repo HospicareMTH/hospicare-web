@@ -1,4 +1,5 @@
 import { findUserNames, type UserAccess } from "@/modules/access";
+import { recordListExport } from "@/modules/audit";
 import {
   findActiveInterviewIdsWithDni,
   lockInterviewToAccept,
@@ -17,10 +18,12 @@ import {
   runInTransactionAs,
 } from "@/platform/database/client";
 import { getBusinessDate } from "@/platform/dates";
-import { removeDniSeparators } from "@/platform/dni";
+import { formatDni, removeDniSeparators } from "@/platform/dni";
 import {
+  formatListSort,
   type ListPage,
   normalizeForSearch,
+  readInBatches,
   resolvePageWindow,
 } from "@/platform/list-query";
 import {
@@ -32,6 +35,11 @@ import {
   SUCCESS,
 } from "@/platform/operation-result";
 import type { PrintField, PrintSection } from "@/platform/print-document";
+import {
+  type RenderedSpreadsheet,
+  renderSpreadsheet,
+  type SpreadsheetColumn,
+} from "@/platform/spreadsheet";
 
 import {
   buildGuestHospitalizationItems,
@@ -46,6 +54,7 @@ import {
   findActiveGuestOfInterview,
   findGuestRecord,
   findLatestAnnulledGuestOfInterview,
+  type GuestListRecord,
   type GuestRecord,
   type GuestReportCounts,
   type GuestSearch,
@@ -742,33 +751,31 @@ function findMatchingOptionIds(
     .map(({ id }) => id);
 }
 
-export async function searchGuests(
+type PreparedGuestSearch = {
+  search: GuestSearch;
+  toItem: (record: GuestListRecord) => GuestListItem;
+};
+
+async function prepareGuestSearch(
   query: GuestListQuery,
-): Promise<ListPage<GuestListItem>> {
+): Promise<PreparedGuestSearch> {
   const healthInsuranceOptions = await listSelectableCatalogOptions(
     "health_insurance",
     await listUsedHealthInsuranceOptionIds(),
   );
-  const search: GuestSearch = {
-    ...query,
-    searchTerm: toSearchTerm(query.search),
-    clinicalRecordNumber: toClinicalRecordNumber(query.search),
-    matchingHealthInsuranceOptionIds: query.search
-      ? findMatchingOptionIds(healthInsuranceOptions, query.search)
-      : [],
-  };
-  const totalCount = await countGuestRecords(search);
-  const window = resolvePageWindow(totalCount, query.page, query.pageSize);
-  const records = await listGuestRecords(search, {
-    offset: window.offset,
-    limit: query.pageSize,
-  });
   const healthInsuranceLabels = new Map(
     healthInsuranceOptions.map(({ id, label }) => [id, label]),
   );
-
   return {
-    items: records.map((record) => ({
+    search: {
+      ...query,
+      searchTerm: toSearchTerm(query.search),
+      clinicalRecordNumber: toClinicalRecordNumber(query.search),
+      matchingHealthInsuranceOptionIds: query.search
+        ? findMatchingOptionIds(healthInsuranceOptions, query.search)
+        : [],
+    },
+    toItem: (record) => ({
       id: record.id,
       clinicalRecordNumber: record.clinicalRecordNumber,
       fullName: `${record.firstName} ${record.lastName}`,
@@ -781,12 +788,110 @@ export async function searchGuests(
       origin: record.origin,
       createdAt: record.createdAt,
       isClosed: record.activeEpicrisisId !== null,
-    })),
+    }),
+  };
+}
+
+export async function searchGuests(
+  query: GuestListQuery,
+): Promise<ListPage<GuestListItem>> {
+  const { search, toItem } = await prepareGuestSearch(query);
+  const totalCount = await countGuestRecords(search);
+  const window = resolvePageWindow(totalCount, query.page, query.pageSize);
+  const records = await listGuestRecords(search, {
+    offset: window.offset,
+    limit: query.pageSize,
+  });
+
+  return {
+    items: records.map(toItem),
     totalCount,
     page: window.page,
     pageCount: window.pageCount,
     pageSize: query.pageSize,
   };
+}
+
+const GUEST_EXPORT_COLUMNS: SpreadsheetColumn<GuestListItem>[] = [
+  {
+    kind: "number",
+    header: "N.° de historia clínica",
+    width: 14,
+    value: (guest) => guest.clinicalRecordNumber,
+  },
+  {
+    kind: "text",
+    header: "Huésped",
+    width: 32,
+    value: (guest) => guest.fullName,
+  },
+  {
+    kind: "text",
+    header: "DNI",
+    width: 14,
+    value: (guest) => formatDni(guest.dni),
+  },
+  {
+    kind: "date",
+    header: "Fecha de internación",
+    width: 14,
+    value: (guest) => guest.hospitalizationDate,
+  },
+  {
+    kind: "text",
+    header: "Obra social",
+    width: 28,
+    value: (guest) => guest.healthInsuranceLabel,
+  },
+  {
+    kind: "text",
+    header: "N.° de afiliado",
+    width: 18,
+    value: (guest) => guest.healthInsuranceMemberNumber,
+  },
+  {
+    kind: "text",
+    header: "Origen",
+    width: 16,
+    value: (guest) => GUEST_ORIGIN_LABELS[guest.origin],
+  },
+  {
+    kind: "dateTime",
+    header: "Fecha de carga",
+    width: 18,
+    value: (guest) => guest.createdAt,
+  },
+];
+
+export const GUEST_LIST_EXPORTED_ACTION = "guest.list_exported";
+
+// RF-HUE-01 y RF-TAB-02: todas las filas de la búsqueda; la exportación queda en el registro de actividad.
+export async function exportGuests(
+  actorUserId: string,
+  query: GuestListQuery,
+  client: { ipAddress: string | null; userAgent: string | null },
+): Promise<RenderedSpreadsheet> {
+  const { search, toItem } = await prepareGuestSearch(query);
+  const spreadsheet = await renderSpreadsheet({
+    sheetName: "Huéspedes",
+    columns: GUEST_EXPORT_COLUMNS,
+    batches: readInBatches(async (window) =>
+      (await listGuestRecords(search, window)).map(toItem),
+    ),
+  });
+  await recordListExport({
+    action: GUEST_LIST_EXPORTED_ACTION,
+    resource: "guest",
+    actorUserId,
+    ...client,
+    details: {
+      search: query.search,
+      filters: { origin: query.origin },
+      sort: formatListSort(query.sort),
+      rowCount: spreadsheet.rowCount,
+    },
+  });
+  return spreadsheet;
 }
 
 export type GuestsReport = GuestReportCounts;

@@ -6,6 +6,7 @@ export {
 export { SIGN_IN_PATH } from "./routes";
 export { CLIENT_IP_HEADER } from "./auth/service";
 export {
+  countActiveUsers,
   createFirstSuperUser,
   findSigner,
   findUserIdsByName,
@@ -14,6 +15,8 @@ export {
   type Signer,
 } from "./users/service";
 export { requireSession } from "./auth/session";
+export { countRoles } from "./roles/service";
+export { countPendingInvitations } from "./invitations/service";
 export {
   type CurrentUser,
   getCurrentUser,

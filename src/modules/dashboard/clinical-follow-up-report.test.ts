@@ -18,6 +18,7 @@ vi.mock("@/modules/evaluations", () => ({
     deliriumLikelyCount: 2,
     physicalEvaluatedCount: 7,
     pressureUlcerCount: 1,
+    esasAverages: [{ label: "Dolor", average: 3.5 }],
   })),
 }));
 
@@ -58,7 +59,7 @@ describe("inicio: reporte Seguimiento clínico", () => {
     expect(countRecentDailyEvolutions).not.toHaveBeenCalled();
   });
 
-  it("RF-DAS-02, 7.2: con su permiso devuelve los hallazgos y las evoluciones de 7 días", async () => {
+  it("RF-DAS-02, 7.2: con su permiso devuelve los hallazgos, el promedio de la ESAS y las evoluciones de 7 días", async () => {
     await expect(
       getClinicalFollowUpReportFor(
         createAccess(["dashboard.clinical_follow_up.view"]),
@@ -69,6 +70,7 @@ describe("inicio: reporte Seguimiento clínico", () => {
       deliriumLikelyCount: 2,
       physicalEvaluatedCount: 7,
       pressureUlcerCount: 1,
+      esasAverages: [{ label: "Dolor", average: 3.5 }],
       windowDays: 7,
       recentDailyEvolutionCount: 45,
     });

@@ -42,6 +42,9 @@ export const admissionInterviewIdSchema = z.uuid({
 
 export const ADMISSION_INTERVIEWS_TABLE_KEY = "admission-interviews";
 
+export const ADMISSION_INTERVIEWS_EXPORT_PATH = "/admisiones/exportar";
+export const ADMISSION_INTERVIEWS_EXPORT_FILE_NAME = "entrevistas";
+
 export const RELATIONSHIP_FILTER_PARAMETER = "vinculo";
 export const PRIMARY_DOCTOR_FILTER_PARAMETER = "medico";
 

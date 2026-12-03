@@ -20,11 +20,11 @@ export function countAuditEntriesSince(windowStart: Date): Promise<number> {
   return countAuditEntryRecordsSince(windowStart);
 }
 
-export function countActionSince(
-  action: string,
+export function countActionsSince(
+  actions: readonly string[],
   windowStart: Date,
 ): Promise<number> {
-  return countActionRecordsSince(action, windowStart);
+  return countActionRecordsSince(actions, windowStart);
 }
 
 export function listAuditEntries(
@@ -134,6 +134,44 @@ export async function recordDocumentAccess({
     operation: "access",
     resource,
     resourceId,
+    actorUserId,
+    status: "success",
+    ipAddress,
+    userAgent,
+    details,
+  });
+}
+
+export type ListExportDetails = {
+  search: string;
+  filters: Record<string, string | null>;
+  sort: string;
+  rowCount: number;
+};
+
+type ListExport = {
+  action: string;
+  resource: string;
+  actorUserId: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  details: ListExportDetails;
+};
+
+// RF-TAB-02 y R-10: exportar un listado deja rastro de qué búsqueda se llevó y cuántas filas.
+export async function recordListExport({
+  action,
+  resource,
+  actorUserId,
+  ipAddress,
+  userAgent,
+  details,
+}: ListExport): Promise<void> {
+  await insertAuditEntry({
+    action,
+    operation: "access",
+    resource,
+    resourceId: null,
     actorUserId,
     status: "success",
     ipAddress,

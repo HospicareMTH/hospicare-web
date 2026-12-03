@@ -74,6 +74,26 @@ export function resolvePageWindow(
   return { page, pageCount, offset: (page - 1) * pageSize };
 }
 
+export type RowWindow = { offset: number; limit: number };
+
+export const EXPORT_BATCH_SIZE = 1000;
+
+// RF-TAB-02: recorre todas las filas de una búsqueda sin cargarlas juntas.
+export async function* readInBatches<Row>(
+  readWindow: (window: RowWindow) => Promise<readonly Row[]>,
+  batchSize: number = EXPORT_BATCH_SIZE,
+): AsyncGenerator<readonly Row[]> {
+  for (let offset = 0; ; offset += batchSize) {
+    const batch = await readWindow({ offset, limit: batchSize });
+    if (batch.length > 0) {
+      yield batch;
+    }
+    if (batch.length < batchSize) {
+      return;
+    }
+  }
+}
+
 export type ListSort<SortKey extends string> = {
   key: SortKey;
   isDescending: boolean;

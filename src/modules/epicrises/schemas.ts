@@ -54,6 +54,9 @@ export function buildNewEpicrisisPath(guestId: string): string {
 
 export const EPICRISES_TABLE_KEY = "epicrises";
 
+export const EPICRISES_EXPORT_PATH = "/epicrisis/exportar";
+export const EPICRISES_EXPORT_FILE_NAME = "epicrisis";
+
 export const EPICRISIS_REASON_LABELS: Record<EpicrisisReason, string> = {
   discharge: "Alta",
   death: "Fallecimiento",

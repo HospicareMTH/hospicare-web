@@ -15,6 +15,7 @@ import { getAdmissionsReportFor } from "./service";
 const ACCEPTED_INTERVIEW_ID = "entrevista-aceptada-ficticia";
 
 vi.mock("@/modules/admissions", () => ({
+  ADMISSION_INTERVIEW_LIST_EXPORTED_ACTION: "admission_interview.list_exported",
   getAdmissionsReport: vi.fn(async () => ({
     windowDays: 7,
     createdInWindowCount: 3,
@@ -25,6 +26,7 @@ vi.mock("@/modules/admissions", () => ({
 }));
 
 vi.mock("@/modules/guests", () => ({
+  GUEST_LIST_EXPORTED_ACTION: "guest.list_exported",
   listAcceptedInterviewIds: vi.fn(async () => [ACCEPTED_INTERVIEW_ID]),
 }));
 

@@ -50,6 +50,7 @@ export const RESOURCE_LABELS = {
   epicrisis_sedation_reason: "Motivo de sedación",
   attachment: "Adjunto",
   system_setting: "Configuración",
+  audit_log: "Registro de actividad",
 } as const;
 
 export type AuditResource = keyof typeof RESOURCE_LABELS;
@@ -106,6 +107,7 @@ const ACTION_LABELS = {
   "admission_interview.created": "Entrevista creada",
   "admission_interview.updated": "Entrevista actualizada",
   "admission_interview.annulled": "Entrevista anulada",
+  "admission_interview.list_exported": "Listado exportado",
   "admission_interview_surgery.created": "Cirugía agregada",
   "admission_interview_surgery.updated": "Cirugía actualizada",
   "admission_interview_surgery.deleted": "Cirugía quitada",
@@ -114,6 +116,7 @@ const ACTION_LABELS = {
   "guest.updated": "Huésped actualizado",
   "guest.annulled": "Huésped anulado",
   "guest.folder_printed": "Carpeta impresa",
+  "guest.list_exported": "Listado exportado",
   "guest_hospitalization_reason.created": "Motivo de internación agregado",
   "guest_hospitalization_reason.updated": "Motivo de internación actualizado",
   "guest_hospitalization_reason.deleted": "Motivo de internación quitado",
@@ -147,6 +150,7 @@ const ACTION_LABELS = {
   "epicrisis.updated": "Epicrisis actualizada",
   "epicrisis.annulled": "Epicrisis anulada",
   "epicrisis.printed": "Epicrisis impresa",
+  "epicrisis.list_exported": "Listado exportado",
   "epicrisis_sedation_medication.created": "Medicación de sedación agregada",
   "epicrisis_sedation_medication.updated": "Medicación de sedación actualizada",
   "epicrisis_sedation_medication.deleted": "Medicación de sedación quitada",
@@ -157,6 +161,7 @@ const ACTION_LABELS = {
   "attachment.opened": "Adjunto abierto",
   "attachment.removed": "Adjunto eliminado",
   "system_setting.updated": "Parámetros actualizados",
+  "audit_log.list_exported": "Listado exportado",
 } as const;
 
 const ACTION_LABELS_BY_CODE: ReadonlyMap<string, string> = new Map(

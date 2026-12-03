@@ -102,12 +102,52 @@ describe("evaluaciones: reporte Seguimiento clínico", () => {
     await insertPhysicalEvaluation(secondGuestId);
     await insertPhysicalEvaluation(thirdGuestId);
 
-    expect(await getEvaluationFindingsReport()).toEqual({
+    expect(await getEvaluationFindingsReport()).toMatchObject({
       camEvaluatedCount: 2,
       deliriumLikelyCount: 1,
       physicalEvaluatedCount: 3,
       pressureUlcerCount: 1,
     });
+  });
+
+  it("RF-DAS-02, 7.2: promedia cada síntoma de la ESAS sobre los huéspedes vigentes evaluados, sin los anulados", async () => {
+    await insertPhysicalEvaluation(await insertFictitiousGuestId(1), {
+      painScore: 3,
+      painCause: "Causa ficticia",
+      painLocation: "Lumbar",
+      painIntensity: "Moderada",
+      painType: "Punzante",
+      dyspneaScore: 10,
+    });
+    await insertPhysicalEvaluation(await insertFictitiousGuestId(2), {
+      painScore: 4,
+      painCause: "Causa ficticia",
+      painLocation: "Lumbar",
+      painIntensity: "Moderada",
+      painType: "Punzante",
+    });
+    await insertPhysicalEvaluation(await insertFictitiousGuestId(3, true), {
+      painScore: 10,
+      painCause: "Causa ficticia",
+      painLocation: "Lumbar",
+      painIntensity: "Intensa",
+      painType: "Punzante",
+    });
+
+    const { esasAverages } = await getEvaluationFindingsReport();
+
+    expect(esasAverages.map(({ label }) => label)).toEqual(
+      ESAS_SYMPTOMS.map(({ label }) => label),
+    );
+    expect(esasAverages).toContainEqual({ label: "Dolor", average: 3.5 });
+    expect(esasAverages).toContainEqual({ label: "Disnea", average: 5 });
+    expect(esasAverages).toContainEqual({ label: "Cansancio", average: 0 });
+  });
+
+  it("7.2: sin evaluaciones físicas, los promedios de la ESAS quedan vacíos", async () => {
+    const { esasAverages } = await getEvaluationFindingsReport();
+
+    expect(esasAverages.every(({ average }) => average === null)).toBe(true);
   });
 
   it("7.2: no cuenta las evaluaciones de huéspedes anulados", async () => {
@@ -117,7 +157,7 @@ describe("evaluaciones: reporte Seguimiento clínico", () => {
       .values({ guestId: annulledGuestId, ...DELIRIUM_LIKELY_CAM });
     await insertPhysicalEvaluation(annulledGuestId, WITH_PRESSURE_ULCERS);
 
-    expect(await getEvaluationFindingsReport()).toEqual({
+    expect(await getEvaluationFindingsReport()).toMatchObject({
       camEvaluatedCount: 0,
       deliriumLikelyCount: 0,
       physicalEvaluatedCount: 0,

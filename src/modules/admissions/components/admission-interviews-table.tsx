@@ -16,6 +16,7 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
+import { ExportSpreadsheetButton } from "@/components/shared/data-table/export-spreadsheet-button";
 import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import {
   type SaveHiddenColumnsAction,
@@ -27,6 +28,7 @@ import { formatDateTime, formatIsoDate } from "@/platform/dates";
 import { formatDni } from "@/platform/dni";
 
 import {
+  ADMISSION_INTERVIEWS_EXPORT_PATH,
   ADMISSION_INTERVIEWS_TABLE_KEY,
   type AdmissionInterviewListQuery,
   type AdmissionInterviewSortKey,
@@ -135,6 +137,7 @@ export function AdmissionInterviewsTable({
   canCreate,
   canUpdate,
   canAnnul,
+  canExport,
   closedInterviewIds,
 }: {
   interviewList: AdmissionInterviewList;
@@ -144,6 +147,7 @@ export function AdmissionInterviewsTable({
   canCreate: boolean;
   canUpdate: boolean;
   canAnnul: boolean;
+  canExport: boolean;
   closedInterviewIds: readonly string[];
 }) {
   const router = useRouter();
@@ -215,18 +219,25 @@ export function AdmissionInterviewsTable({
           </>
         }
         action={
-          canCreate && (
-            <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
-              <Link href={NEW_ADMISSION_INTERVIEW_PATH}>
-                <HugeiconsIcon
-                  icon={ClipboardPlusIcon}
-                  data-icon="inline-start"
-                  aria-hidden="true"
-                />
-                Nueva entrevista
-              </Link>
-            </Button>
-          )
+          <>
+            {canExport && (
+              <ExportSpreadsheetButton
+                exportPath={ADMISSION_INTERVIEWS_EXPORT_PATH}
+              />
+            )}
+            {canCreate && (
+              <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
+                <Link href={NEW_ADMISSION_INTERVIEW_PATH}>
+                  <HugeiconsIcon
+                    icon={ClipboardPlusIcon}
+                    data-icon="inline-start"
+                    aria-hidden="true"
+                  />
+                  Nueva entrevista
+                </Link>
+              </Button>
+            )}
+          </>
         }
         emptyMessage={describeEmptyList(query)}
         totalLabel={describeInterviewCount(page.totalCount)}

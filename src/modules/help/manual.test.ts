@@ -114,6 +114,15 @@ describe("manual funcional", () => {
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "configuracion"]);
   });
 
+  it("RF-MAN-02, 7.2: Inicio se ve con el reporte Operación general", () => {
+    expect(
+      listSectionIds([
+        "documentation.app.view",
+        "dashboard.general_operation.view",
+      ]),
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
+  });
+
   it("RF-MAN-02: Inicio se ve con el reporte Huéspedes o con Seguimiento clínico", () => {
     expect(
       listSectionIds(["documentation.app.view", "dashboard.guests.view"]),
@@ -178,6 +187,33 @@ describe("manual funcional", () => {
     expect(topicTitles("evaluaciones")).toContain(
       "Adjuntos de la evaluación física de ingreso",
     );
+  });
+
+  it("RF-MAN-02, RF-TAB-02: Cómo se usa explica la exportación a Excel y cada listado la menciona", () => {
+    const sections = listVisibleManualSections(createAccess(ALL_PERMISSIONS));
+    const sectionText = (sectionId: string) =>
+      sections
+        .find((section) => section.id === sectionId)
+        ?.topics.flatMap((topic) => topic.paragraphs)
+        .join(" ") ?? "";
+
+    expect(
+      sections
+        .find((section) => section.id === "como-se-usa")
+        ?.topics.map((topic) => topic.title),
+    ).toContain("Exportar un listado a Excel");
+    for (const sectionId of [
+      "admisiones",
+      "huespedes",
+      "epicrisis",
+      "registro-de-actividad",
+    ]) {
+      expect(sectionText(sectionId)).toContain("«Exportar a Excel»");
+    }
+    expect(
+      sections.find((section) => section.id === "registro-de-actividad")
+        ?.decisions,
+    ).toEqual([]);
   });
 
   it("RF-MAN-01: abre una sección visible por su dirección", () => {

@@ -8,6 +8,11 @@ import {
 import { findRolePermissions } from "../authorization/repository";
 import { invitations, rolePermissions, roles, userRoles } from "../tables";
 
+export async function countRoleRecords(): Promise<number> {
+  const [result] = await getDatabase().select({ total: count() }).from(roles);
+  return result?.total ?? 0;
+}
+
 export async function lockSystemRole(
   transaction: DatabaseTransaction,
   systemKey: string,

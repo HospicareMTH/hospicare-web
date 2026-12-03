@@ -47,6 +47,7 @@ async function AdmissionInterviewsContent({
       canCreate={hasPermission(access, "admissions.interviews.create")}
       canUpdate={hasPermission(access, "admissions.interviews.update")}
       canAnnul={hasPermission(access, "admissions.interviews.annul")}
+      canExport={hasPermission(access, "admissions.interviews.export")}
       closedInterviewIds={closedInterviewIds}
     />
   );

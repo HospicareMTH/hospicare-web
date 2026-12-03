@@ -18,6 +18,18 @@ test("RF-DAS-02: el inicio muestra el reporte Accesos y lleva al registro de act
 
   const report = page.getByRole("region", { name: "Accesos" });
   await expect(
+    report.getByRole("row", { name: /^Usuarios activos \d+$/ }),
+  ).toBeVisible();
+  await expect(
+    report.getByRole("row", {
+      name: /^Con segundo factor activo \d+ de \d+ \(\d+\s%\)$/,
+    }),
+  ).toBeVisible();
+  await expect(report.getByRole("row", { name: /^Roles \d+$/ })).toBeVisible();
+  await expect(
+    report.getByRole("row", { name: /^Invitaciones pendientes \d+$/ }),
+  ).toBeVisible();
+  await expect(
     report.getByRole("row", {
       name: /Entradas del registro de actividad en los últimos 7 días \d+/,
     }),

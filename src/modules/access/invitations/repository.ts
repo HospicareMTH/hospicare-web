@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, count, eq, gt } from "drizzle-orm";
 
 import {
   type DatabaseTransaction,
@@ -6,6 +6,19 @@ import {
 } from "@/platform/database/client";
 
 import { invitations, roles } from "../tables";
+
+// Igual que getInvitationState: una pendiente vencida ya no está pendiente.
+export async function countPendingInvitationRecords(
+  now: Date,
+): Promise<number> {
+  const [result] = await getDatabase()
+    .select({ total: count() })
+    .from(invitations)
+    .where(
+      and(eq(invitations.status, "pending"), gt(invitations.expiresAt, now)),
+    );
+  return result?.total ?? 0;
+}
 
 type NewInvitation = {
   name: string;

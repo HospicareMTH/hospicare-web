@@ -29,6 +29,8 @@ import {
 import { SUPER_USER_SYSTEM_KEY } from "../authorization/repository";
 import type { UserAccess } from "../authorization/service";
 import {
+  type ActiveUserCounts,
+  countActiveUserRecords,
   deleteUserSessions,
   findSignerRecord,
   findUserIdsWithNameContaining,
@@ -329,4 +331,11 @@ export type Signer = SignerRecord;
 
 export function findSigner(userId: string): Promise<Signer | null> {
   return findSignerRecord(userId);
+}
+
+// 7.2: usuarios sin revocación vigente y cuántos de ellos usan segundo factor.
+export function countActiveUsers(
+  now: Date = new Date(),
+): Promise<ActiveUserCounts> {
+  return countActiveUserRecords(now);
 }

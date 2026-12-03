@@ -212,7 +212,7 @@ describe("admisiones: base", () => {
     ).rejects.toMatchObject(CHECK_VIOLATION);
   });
 
-  it("sección 5.1: declara ver, crear, modificar y anular entrevistas, y ver, subir y eliminar sus adjuntos", () => {
+  it("sección 5.1, RF-TAB-02: declara ver, crear, modificar, anular y exportar entrevistas, y ver, subir y eliminar sus adjuntos", () => {
     const admissionsGroup = PERMISSION_GROUPS.find(
       (group) => group.key === "admissions",
     );
@@ -224,6 +224,7 @@ describe("admisiones: base", () => {
       "admissions.interviews.create",
       "admissions.interviews.update",
       "admissions.interviews.annul",
+      "admissions.interviews.export",
       "admissions.attachments.view",
       "admissions.attachments.create",
       "admissions.attachments.delete",

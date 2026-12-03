@@ -12,6 +12,7 @@ import { getEpicrisesReport } from "@/modules/epicrises";
 import { getEpicrisesReportFor } from "./service";
 
 vi.mock("@/modules/epicrises", () => ({
+  EPICRISIS_LIST_EXPORTED_ACTION: "epicrisis.list_exported",
   getEpicrisesReport: vi.fn(async () => ({
     windowDays: 7,
     activeCount: 4,

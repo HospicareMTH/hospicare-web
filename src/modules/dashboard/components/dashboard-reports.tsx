@@ -17,6 +17,7 @@ import {
   getClinicalFollowUpReportFor,
   getDataQualityReport,
   getEpicrisesReportFor,
+  getGeneralOperationReportFor,
   getGuestsReportFor,
 } from "../service";
 import { AccessesReportSection } from "./accesses-report";
@@ -24,6 +25,7 @@ import { AdmissionsReportSection } from "./admissions-report";
 import { ClinicalFollowUpReportSection } from "./clinical-follow-up-report";
 import { DataQualityReportSection } from "./data-quality-report";
 import { EpicrisesReportSection } from "./epicrises-report";
+import { GeneralOperationReportSection } from "./general-operation-report";
 import { GuestsReportSection } from "./guests-report";
 
 function NoReportsEmptyState() {
@@ -51,6 +53,7 @@ function NoReportsEmptyState() {
 async function DashboardReportsContent() {
   const { access } = await getCurrentUser();
   const [
+    generalOperationReport,
     admissionsReport,
     guestsReport,
     epicrisesReport,
@@ -58,6 +61,7 @@ async function DashboardReportsContent() {
     dataQualityReport,
     accessesReport,
   ] = await Promise.all([
+    getGeneralOperationReportFor(access),
     getAdmissionsReportFor(access),
     getGuestsReportFor(access),
     getEpicrisesReportFor(access),
@@ -66,6 +70,7 @@ async function DashboardReportsContent() {
     getAccessesReportFor(access),
   ]);
   if (
+    !generalOperationReport &&
     !admissionsReport &&
     !guestsReport &&
     !epicrisesReport &&
@@ -77,6 +82,9 @@ async function DashboardReportsContent() {
   }
   return (
     <div className="flex flex-col gap-10">
+      {generalOperationReport && (
+        <GeneralOperationReportSection report={generalOperationReport} />
+      )}
       {admissionsReport && (
         <AdmissionsReportSection report={admissionsReport} />
       )}

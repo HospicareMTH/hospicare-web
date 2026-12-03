@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { and, avg, count, eq, inArray, sql } from "drizzle-orm";
 
 import {
   type DatabaseTransaction,
@@ -8,6 +8,7 @@ import { findAddedAndRemoved } from "@/platform/selection-changes";
 
 import type {
   CamEvaluationDetails,
+  EsasScoreKey,
   PhysicalEvaluationDetails,
 } from "./schemas";
 import {
@@ -278,26 +279,56 @@ export async function countCamEvaluationsForReport(
   };
 }
 
+export type EsasAverages = Record<EsasScoreKey, number | null>;
+
 export type PhysicalEvaluationReportCounts = {
   evaluatedCount: number;
   pressureUlcerCount: number;
+  esasAverages: EsasAverages;
 };
+
+function toAverage(value: string | null | undefined): number | null {
+  return value === null || value === undefined ? null : Number(value);
+}
 
 export async function countPhysicalEvaluationsForReport(
   guestIds: readonly string[],
 ): Promise<PhysicalEvaluationReportCounts> {
+  const evaluations = physicalAdmissionEvaluations;
   const [counts] = await getDatabase()
     .select({
       evaluatedCount: count(),
       pressureUlcerCount:
-        sql<number>`count(*) filter (where ${physicalAdmissionEvaluations.hasPressureUlcers})`.mapWith(
+        sql<number>`count(*) filter (where ${evaluations.hasPressureUlcers})`.mapWith(
           Number,
         ),
+      painScore: avg(evaluations.painScore),
+      tirednessScore: avg(evaluations.tirednessScore),
+      nauseaScore: avg(evaluations.nauseaScore),
+      depressionScore: avg(evaluations.depressionScore),
+      anxietyScore: avg(evaluations.anxietyScore),
+      drowsinessScore: avg(evaluations.drowsinessScore),
+      appetiteScore: avg(evaluations.appetiteScore),
+      dyspneaScore: avg(evaluations.dyspneaScore),
+      sleepDifficultyScore: avg(evaluations.sleepDifficultyScore),
+      wellbeingScore: avg(evaluations.wellbeingScore),
     })
-    .from(physicalAdmissionEvaluations)
-    .where(inArray(physicalAdmissionEvaluations.guestId, [...guestIds]));
+    .from(evaluations)
+    .where(inArray(evaluations.guestId, [...guestIds]));
   return {
     evaluatedCount: counts?.evaluatedCount ?? 0,
     pressureUlcerCount: counts?.pressureUlcerCount ?? 0,
+    esasAverages: {
+      painScore: toAverage(counts?.painScore),
+      tirednessScore: toAverage(counts?.tirednessScore),
+      nauseaScore: toAverage(counts?.nauseaScore),
+      depressionScore: toAverage(counts?.depressionScore),
+      anxietyScore: toAverage(counts?.anxietyScore),
+      drowsinessScore: toAverage(counts?.drowsinessScore),
+      appetiteScore: toAverage(counts?.appetiteScore),
+      dyspneaScore: toAverage(counts?.dyspneaScore),
+      sleepDifficultyScore: toAverage(counts?.sleepDifficultyScore),
+      wellbeingScore: toAverage(counts?.wellbeingScore),
+    },
   };
 }
