@@ -10,8 +10,11 @@ import {
   recordEpicrisisPrint,
 } from "./service";
 
-// RNF-06 y SC-08: un PDF clínico no se guarda en ninguna caché.
-const PRIVATE_DOCUMENT_HEADERS = { "Cache-Control": "private, no-store" };
+// RNF-06 y SC-08: un PDF clínico no se guarda en ninguna caché. RNF-20: tampoco se indexa.
+const PRIVATE_DOCUMENT_HEADERS = {
+  "Cache-Control": "private, no-store",
+  "X-Robots-Tag": "noindex, nofollow",
+};
 
 const UNAVAILABLE_MESSAGE =
   "No pudimos preparar el PDF de la epicrisis. Volvé a intentarlo.";

@@ -78,7 +78,7 @@ describe("epicrisis: impresión", () => {
     vi.stubEnv("__NEXT_EXPERIMENTAL_AUTH_INTERRUPTS", "true");
   });
 
-  it("RF-EPI-10, RNF-06, R-10: entrega el PDF sin caché y registra quién lo imprimió", async () => {
+  it("RF-EPI-10, RNF-06, RNF-08, R-10: entrega el PDF sin caché ni indexación y registra quién lo imprimió", async () => {
     const actorUserId = await signInAsSuperUser();
     const epicrisisId = await insertNamedEpicrisis();
 
@@ -90,6 +90,7 @@ describe("epicrisis: impresión", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/pdf");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(response.headers.get("content-disposition")).toBe(
       'inline; filename="epicrisis-nunez-jose-maria-20261120.pdf"',
     );
@@ -133,6 +134,7 @@ describe("epicrisis: impresión", () => {
 
     expect(response.status).toBe(404);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     await expect(response.text()).resolves.toBe(
       "No encontramos esta epicrisis. Volvé a Epicrisis y buscala de nuevo.",
     );
