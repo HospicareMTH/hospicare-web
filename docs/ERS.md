@@ -99,7 +99,7 @@ La matriz definitiva de qué rol hace qué sigue pendiente de definición por pa
 
 ## 3. Mapa de módulos y pantallas
 
-El sistema tiene 29 pantallas y 2 documentos PDF, organizados en 7 destinos de navegación; todas las pantallas operativas exigen sesión y un permiso explícito.
+El sistema tiene 30 pantallas y 2 documentos PDF, organizados en 8 destinos de navegación; todas las pantallas operativas exigen sesión y un permiso explícito.
 
 | Ruta actual | Pantalla | Permiso requerido |
 | --- | --- | --- |
@@ -109,7 +109,8 @@ El sistema tiene 29 pantallas y 2 documentos PDF, organizados en 7 destinos de n
 | `/recuperar-contrasena` | Pedido de recuperación | Pública |
 | `/restablecer-contrasena` | Nueva contraseña | Enlace enviado por correo |
 | `/invitaciones/aceptar` | Aceptar invitación | Enlace enviado por correo |
-| `/` | Inicio operativo | Sesión; cada reporte exige `dashboard.*.view` |
+| `/` | Inicio: actividad de la semana, huéspedes internados y entrevistas a decidir | Sesión; cada bloque exige su permiso (7.2) |
+| `/reportes` | Reportes operativos | Algún permiso `dashboard.*.view`; cada reporte exige el suyo |
 | `/usuario` | Mi cuenta | Sesión |
 | `/documentacion` | Manual funcional: abre la primera sección visible | `documentation.app.view` |
 | `/documentacion/[sección]` | Una sección del manual | `documentation.app.view` y el permiso de lo que documenta |
@@ -135,7 +136,7 @@ El sistema tiene 29 pantallas y 2 documentos PDF, organizados en 7 destinos de n
 | `/admin/configuracion` | Configuración general | `admin.system_settings.view` |
 | `/admin/actividad` | Registro de actividad | `admin.logs.view` |
 
-**Navegación principal:** Inicio, Admisiones, Huéspedes, Epicrisis, Administración, Documentación y Mi cuenta. Cada destino aparece solo si el rol tiene acceso.
+**Navegación principal:** Inicio, Admisiones, Huéspedes, Epicrisis, Reportes, Administración, Documentación y Mi cuenta. Cada destino aparece solo si el rol tiene acceso.
 
 **Navegación móvil inferior:** Inicio, Admisiones, Huéspedes y Epicrisis; el resto se abre desde el menú lateral.
 
@@ -425,7 +426,7 @@ Las preguntas de Sí o No empiezan en "No". Motivo, conocimiento del diagnóstic
 
 ## 7. Requisitos funcionales: catálogos, tablero y funciones transversales
 
-Los formularios clínicos se alimentan de 28 listas configurables, y el inicio muestra 7 reportes filtrados por los permisos de cada rol.
+Los formularios clínicos se alimentan de 28 listas configurables. El inicio muestra lo que el personal necesita al entrar, y la pantalla Reportes, 7 reportes filtrados por los permisos de cada rol.
 
 ### 7.1 Catálogos
 
@@ -456,9 +457,19 @@ Los formularios clínicos se alimentan de 28 listas configurables, y el inicio m
 | RF-CAT-06 | Crear una opción existente no debe duplicarla. | En cada catálogo compara sin distinguir mayúsculas ni acentos. Si estaba inactiva, la reactiva; con permiso de crear alcanza. En Profesionales compara el correo: crear con el de uno inactivo lo reactiva con los datos nuevos, y no se puede reactivar uno cuyo correo usa otro activo. |
 | RF-CAT-07 | Los formularios deben rechazar opciones inactivas nuevas. | Validación en el servidor. |
 
-### 7.2 Inicio operativo
+### 7.2 Inicio y reportes
 
-Todas las ventanas temporales son de 7 días y se calculan en hora de Buenos Aires.
+Todas las ventanas temporales son de 7 días: hoy y los 6 días anteriores, por día calendario en hora de Buenos Aires.
+
+**Inicio.** Muestra lo que el personal necesita al entrar, en tres bloques. Cada bloque exige su permiso; sin ninguno, el inicio lo indica.
+
+| Bloque | Contenido | Permiso |
+| --- | --- | --- |
+| Actividad de la semana | Evoluciones e indicaciones registradas en 7 días, sin anuladas ni de huéspedes anulados, y entrevistas registradas en 7 días, sin anuladas. Se ve en números o en un gráfico de barras con lo registrado cada día. | Evoluciones e indicaciones: `dashboard.clinical_follow_up.view`; entrevistas: `dashboard.admissions.view` |
+| Huéspedes internados | Vigentes sin epicrisis activa, ordenados por apellido: nombre, número de historia clínica, días de internación (el día del ingreso es el día 1) y fecha de ingreso. Cada uno abre su ficha. | `guests.records.view` |
+| Entrevistas a decidir | Vigentes sin huésped vigente, de la más antigua a la más reciente: nombre del huésped y fecha de la entrevista. Cada una abre la entrevista. | `admissions.interviews.view` |
+
+**Reportes.** Pantalla propia con los reportes operativos. Cada reporte exige su permiso.
 
 | Reporte | Indicadores |
 | --- | --- |
@@ -472,8 +483,10 @@ Todas las ventanas temporales son de 7 días y se calculan en hora de Buenos Air
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
-| RF-DAS-01 | Cada reporte debe calcularse solo si el rol tiene su permiso. | Verificado antes de consultar los datos. |
-| RF-DAS-02 | Toda capacidad nueva debe sumar su métrica o reporte. | Con su permiso de visualización. |
+| RF-DAS-01 | Cada reporte y cada bloque del inicio deben calcularse solo si el rol tiene su permiso. | Verificado antes de consultar los datos. |
+| RF-DAS-02 | Toda capacidad nueva debe sumar su métrica o reporte en Reportes. | Con su permiso de visualización. |
+| RF-DAS-03 | Cada persona debe poder personalizar su inicio. | Mostrar u ocultar cada bloque y ver la actividad de la semana en números o en gráfico; al principio, todos los bloques visibles y en números. Se guarda por persona en la base, no en el navegador, y cada cambio queda en el registro de actividad. |
+| RF-DAS-04 | El inicio debe ofrecer accesos directos para crear. | "Nueva entrevista" con `admissions.interviews.create` y "Nuevo huésped" con `guests.records.manual_create`. Abren las pantallas de alta existentes. |
 
 ### 7.3 Búsqueda global
 
@@ -585,7 +598,7 @@ La carpeta PDF se puede generar en cualquier punto del ciclo, incluso con el reg
 
 ## 9. Modelo de datos conceptual
 
-El modelo actual tiene 36 tablas: 9 de acceso y seguridad, 14 de catálogos y selecciones, y 13 de operación clínica y soporte.
+El modelo actual tiene 37 tablas: 9 de acceso y seguridad, 14 de catálogos y selecciones, y 14 de operación clínica y soporte.
 
 ```mermaid
 flowchart TD
@@ -613,6 +626,7 @@ Un huésped puede existir sin entrevista cuando nace de un alta manual.
 | Permiso de rol | Acción habilitada a un rol | Rol, permiso | Física |
 | Sesión, cuenta, verificación, segundo factor, límite de intentos | Soporte de autenticación | Vencimientos, IP, navegador, secretos cifrados | Automática |
 | Preferencia de tabla | Columnas que cada persona oculta en cada listado | Persona, listado, columnas ocultas, fecha de cambio | Con la persona |
+| Preferencia de inicio | Cómo ve cada persona su inicio | Persona, bloques ocultos, vista de la actividad, fecha de cambio | Con la persona |
 | Invitación | Alta cerrada | Correo, nombre, rol, token en hash, estado, vencimiento, quién invitó | Revocación |
 | Configuración | Parámetros operativos | Clave, valor, etiqueta, último editor | No aplica |
 | Registro de actividad | Trazabilidad de datos y de acceso | Acción, operación, recurso, id, responsable, destino, estado, valor anterior y nuevo, IP y navegador en eventos de acceso, fecha | No aplica |
@@ -767,7 +781,7 @@ La reconstrucción se acepta cuando cada escenario crítico de esta tabla pasa c
 | CA-17 | Un adjunto Word | Se genera la carpeta | Figura en el índice con su motivo | RF-DOC-05 |
 | CA-18 | Una carpeta generada | Se consulta el registro de actividad | Figura quién la generó y cuándo | RF-DOC-06 |
 | CA-19 | Un cambio sobre cualquier entidad | Se consulta el registro de actividad | Hay una entrada con acción, responsable y recurso | RN-20 |
-| CA-20 | Un rol sin permiso de un reporte | Abre el inicio | El reporte no se calcula ni se muestra | RF-DAS-01 |
+| CA-20 | Un rol sin permiso de un reporte o de un bloque del inicio | Abre Reportes o el inicio | El reporte o el bloque no se calcula ni se muestra | RF-DAS-01 |
 | CA-21 | Un huésped con su evaluación CAM cargada | Se intenta cargar otra | Se rechaza; la existente se corrige con modificar | RF-CAM-01, RF-CAM-04 |
 | CA-22 | El último número de historia clínica configurado en 101 | Se crean dos huéspedes | Reciben el 102 y el 103, y quedan como últimos asignados | RF-CFG-04, RF-HUE-07 |
 | CA-23 | Una indicación fuera de ventana | Se intenta editar o anular | Se rechaza; sí se admite una nota aclaratoria | RF-IND-04, RF-IND-05, RF-IND-06 |
@@ -978,7 +992,7 @@ Un dominio grande se divide en subdominios dentro de su carpeta. Cada subdominio
 | `clinical-folder` | Carpeta completa del huésped | RF-DOC-02 a RF-DOC-06 |
 | `attachments` | Archivos clínicos | RF-ADJ, SA-01 a SA-05 |
 | `catalogs` | Listas configurables | RF-CAT |
-| `dashboard` | Reportes del inicio | RF-DAS |
+| `dashboard` | Inicio, su personalización y reportes | RF-DAS |
 | `settings` | Parámetros operativos | RF-CFG |
 | `audit` | Escritura del registro de actividad y lectura de su tabla | RN-20 a RN-25 |
 | `activity-log` | Consulta del registro de actividad | RF-LOG |

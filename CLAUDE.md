@@ -192,7 +192,7 @@ Una función de producto no está terminada sin:
 
 - permisos declarados y verificados en el servidor;
 - entrada en el registro de actividad por cada cambio de datos;
-- métrica o reporte en el inicio, con su permiso de visualización (`RF-DAS-02`);
+- métrica o reporte en Reportes, con su permiso de visualización (`RF-DAS-02`);
 - manual funcional actualizado y accesible desde Documentación (`RF-MAN-02`);
 - metadatos SEO, con decisión explícita de indexación (`RNF-20`); las pantallas privadas no se indexan.
 

@@ -223,7 +223,7 @@ Cada color de sección pertenece a una sola sección y se aplica solo como color
 - **Ocre de Huéspedes** (`section-ochre`): Huéspedes. En oscuro, `section-ochre-dark`.
 - **Ciruela de Epicrisis** (`section-plum`): Epicrisis. En oscuro, `section-plum-dark`.
 
-Los destinos neutros llevan el ícono en `sidebar-foreground`. Hoy solo Inicio está declarado en el registro de navegación; los otros tres colores están definidos y mapeados, pero ninguna pantalla los ejercita todavía.
+Los destinos neutros llevan el ícono en `sidebar-foreground`; Reportes es neutro. Hoy solo Inicio está declarado en el registro de navegación; los otros tres colores están definidos y mapeados, pero ninguna pantalla los ejercita todavía.
 
 ### Tertiary
 
@@ -241,7 +241,7 @@ Los destinos neutros llevan el ícono en `sidebar-foreground`. Hoy solo Inicio e
 - **Filete** (`border`, `sidebar-border`): línea inferior del encabezado del shell y línea superior de la navegación móvil.
 - **Trazo de Campo** (`input`): línea inferior de los campos, barra de desplazamiento y, al 60%, el borde punteado del estado vacío.
 
-Los tokens `chart-*` de `globals.css` son grises de fábrica y ninguna superficie los usa; no forman parte del sistema registrado.
+El gráfico de actividad del inicio usa tres tonos del azul de la casa, uno por tipo de registro, con leyenda: `chart-1` (`#00579a`), `chart-2` (`#3287d3`) y `chart-3` (`#75bbf6`); en oscuro, `#2d6ac1`, `#499fe3` y `#8cd1fa`. En cada modo un tono no llega a 3:1 contra el fondo (el más claro en claro, el más oscuro en oscuro), así que el gráfico siempre lleva leyenda, detalle al pasar el puntero y una tabla para lectores de pantalla. Nunca usa los colores de sección. Los tokens `chart-4` y `chart-5` siguen siendo grises de fábrica y ninguna superficie los usa.
 
 **La Regla del Azul Único.** Acción, enlace, foco y destino activo usan siempre `primary`; ningún color de sección cumple esas funciones.
 
@@ -330,6 +330,10 @@ Este campo de línea es del acceso. Las pantallas de trabajo todavía no tienen 
 
 `SectionSheet` abre toda pantalla autenticada con un `h1` en Title y el ícono del destino a 28 px en su color de sección, separado 12 px del texto.
 
+### Bloques del inicio
+
+Única excepción a la regla de las tarjetas: el inicio agrupa su contenido en bloques planos con borde de 1 px en `border`, curva `xl` y sin sombra. Los números de la actividad van en bloques chicos con el ícono en `muted-foreground`; las listas de huéspedes internados y entrevistas a decidir, en renglones de curva `lg` sobre `muted`. Ninguna otra pantalla de trabajo usa bloques como patrón dominante.
+
 ### Estado vacío
 
 `Empty` de shadcn/ui que ocupa el alto disponible, curva `xl` y borde punteado de `input` al 60%. Medallón redondo de 48 px en `muted` con ícono de 24 px en `primary`, y una frase en Body sobre `foreground`.
@@ -355,7 +359,7 @@ Columna única: logo, título Headline, círculo de identidad de 80 px (tinte de
 - **Don't** usar un color de sección para acción, enlace, foco, fondo, banda, insignia o texto.
 - **Don't** dar color de sección a Administración, Documentación o Mi cuenta, ni prestar un color de una sección a otra.
 - **Don't** agregar sombras a controles o superficies fuera de las dos registradas.
-- **Don't** convertir las tarjetas en el patrón dominante de las pantallas de trabajo.
+- **Don't** convertir las tarjetas en el patrón dominante de las pantallas de trabajo; los bloques planos del inicio son la única excepción.
 - **Don't** usar `<select>` nativo ni `<input type="date">`.
 - **Don't** reemplazar variantes y tokens de shadcn/ui por estilos propios, ni modificar `src/components/ui/` sin aprobación.
 - **Don't** extender el campo de línea ni las alturas del acceso a pantallas de trabajo sin decidirlo antes.
