@@ -69,7 +69,7 @@ export const DEATH_PLACE_LABELS: Record<DeathPlace, string> = {
   other: "Otro",
 };
 
-// Campos de epicrisis (6.7): las 5 opciones del sistema anterior, sin catálogo.
+// Campos de epicrisis (6.8): las 5 opciones del sistema anterior, sin catálogo.
 export const DIAGNOSIS_AWARENESS_LABELS: Record<DiagnosisAwareness, string> = {
   family_did_not_tell: "No le dijeron, no quiere la familia",
   does_not_ask: "No pregunta",
