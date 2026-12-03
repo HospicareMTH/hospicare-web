@@ -1,15 +1,7 @@
-import { Analytics01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Suspense } from "react";
 
 import { LoadingStatus } from "@/components/shared/loading-status";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-} from "@/components/ui/empty";
-import { getCurrentUser } from "@/modules/access";
+import type { UserAccess } from "@/modules/access";
 
 import {
   getAccessesReportFor,
@@ -19,6 +11,7 @@ import {
   getEpicrisesReportFor,
   getGeneralOperationReportFor,
   getGuestsReportFor,
+  requireAnyReportPermission,
 } from "../service";
 import { AccessesReportSection } from "./accesses-report";
 import { AdmissionsReportSection } from "./admissions-report";
@@ -28,30 +21,7 @@ import { EpicrisesReportSection } from "./epicrises-report";
 import { GeneralOperationReportSection } from "./general-operation-report";
 import { GuestsReportSection } from "./guests-report";
 
-function NoReportsEmptyState() {
-  return (
-    <Empty className="flex-1 rounded-xl border border-dashed border-input/60">
-      <EmptyHeader>
-        <EmptyMedia
-          variant="icon"
-          className="size-12 rounded-full text-primary"
-        >
-          <HugeiconsIcon
-            icon={Analytics01Icon}
-            className="size-6"
-            aria-hidden="true"
-          />
-        </EmptyMedia>
-        <EmptyDescription className="text-base text-foreground">
-          Todavía no hay reportes para mostrar.
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
-}
-
-async function DashboardReportsContent() {
-  const { access } = await getCurrentUser();
+async function DashboardReportsContent({ access }: { access: UserAccess }) {
   const [
     generalOperationReport,
     admissionsReport,
@@ -69,17 +39,6 @@ async function DashboardReportsContent() {
     getDataQualityReport(access),
     getAccessesReportFor(access),
   ]);
-  if (
-    !generalOperationReport &&
-    !admissionsReport &&
-    !guestsReport &&
-    !epicrisesReport &&
-    !clinicalFollowUpReport &&
-    !dataQualityReport &&
-    !accessesReport
-  ) {
-    return <NoReportsEmptyState />;
-  }
   return (
     <div className="flex flex-col gap-10">
       {generalOperationReport && (
@@ -101,10 +60,11 @@ async function DashboardReportsContent() {
   );
 }
 
-export function DashboardReports() {
+export async function ReportsScreen() {
+  const { access } = await requireAnyReportPermission();
   return (
     <Suspense fallback={<LoadingStatus label="Cargando reportes…" />}>
-      <DashboardReportsContent />
+      <DashboardReportsContent access={access} />
     </Suspense>
   );
 }

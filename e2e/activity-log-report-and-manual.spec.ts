@@ -10,10 +10,10 @@ import {
 // Otra IP de documentación: estos ingresos no comparten el límite con los demás archivos.
 test.use({ extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.220" } });
 
-test("RF-DAS-02: el inicio muestra el reporte Accesos y lleva al registro de actividad", async ({
+test("RF-DAS-02: Reportes muestra el reporte Accesos y lleva al registro de actividad", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/reportes");
   await signIn(page);
 
   const report = page.getByRole("region", { name: "Accesos" });
@@ -48,7 +48,7 @@ test("RF-DAS-01, CA-20: con el reporte pero sin permiso de ver el registro, no h
   ]);
   await createFictitiousUser(email, roleId);
 
-  await page.goto("/");
+  await page.goto("/reportes");
   await signIn(page, FICTITIOUS_SUPER_USER.password, email);
 
   const report = page.getByRole("region", { name: "Accesos" });

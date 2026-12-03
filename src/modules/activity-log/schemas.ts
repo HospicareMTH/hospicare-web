@@ -51,6 +51,7 @@ export const RESOURCE_PARAMETERS: Record<AuditResource, string> = {
   role_permission: "permisos-de-rol",
   invitation: "invitacion",
   table_column_preference: "columnas-de-listados",
+  home_view_preference: "vista-del-inicio",
   catalog_option: "opcion-de-catalogo",
   healthcare_professional: "profesional-de-salud",
   admission_interview: "entrevista-de-admision",

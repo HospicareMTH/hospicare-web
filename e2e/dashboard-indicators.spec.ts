@@ -5,10 +5,10 @@ import { signIn } from "./fixtures";
 // Otra IP de documentación: estos ingresos no comparten el límite con los demás archivos.
 test.use({ extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.115" } });
 
-test("RF-DAS-02, 7.2: el inicio abre con el reporte Operación general", async ({
+test("RF-DAS-02, 7.2: Reportes abre con el reporte Operación general", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/reportes");
   await signIn(page);
 
   const report = page.getByRole("region", { name: "Operación general" });
@@ -30,7 +30,7 @@ test("RF-DAS-02, 7.2: el inicio abre con el reporte Operación general", async (
 test("RF-DAS-02, 7.2: Calidad de datos muestra la obra social cargada en entrevistas y huéspedes", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/reportes");
   await signIn(page);
 
   const report = page.getByRole("region", { name: "Calidad de datos" });
