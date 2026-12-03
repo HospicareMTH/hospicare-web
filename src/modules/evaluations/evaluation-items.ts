@@ -25,6 +25,13 @@ export type PhysicalEvaluationBlock = {
   notice: string | null;
 };
 
+export type PhysicalEvaluationPart = {
+  id: "esas" | "nursing";
+  title: string;
+  items: EvaluationItem[];
+  blocks: PhysicalEvaluationBlock[];
+};
+
 const YES_LABEL = "Sí";
 const NO_LABEL = "No";
 const WITHOUT_PAIN_NOTICE = "Sin dolor en la ESAS.";
@@ -78,7 +85,30 @@ export function buildPhysicalEvaluationLeadItems(
   return [buildEvaluationDateItem(evaluation.input.evaluationDate)];
 }
 
-export function buildPhysicalEvaluationBlocks(
+// RF-FIS-02: la pantalla y la carpeta repiten las dos partes del formulario.
+export function buildPhysicalEvaluationParts(
+  evaluation: PhysicalEvaluationView,
+): PhysicalEvaluationPart[] {
+  return [
+    {
+      id: "esas",
+      title: "Escala de síntomas (ESAS)",
+      items: ESAS_SYMPTOMS.map(({ key, label }) => ({
+        label,
+        value: describeScore(evaluation.input[key]),
+      })),
+      blocks: [],
+    },
+    {
+      id: "nursing",
+      title: "Evaluación de ingreso de enfermería",
+      items: [],
+      blocks: buildNursingBlocks(evaluation),
+    },
+  ];
+}
+
+function buildNursingBlocks(
   evaluation: PhysicalEvaluationView,
 ): PhysicalEvaluationBlock[] {
   const { input, optionLabels } = evaluation;
@@ -86,15 +116,6 @@ export function buildPhysicalEvaluationBlocks(
     optionLabels[field].join(", ");
   const hasPain = input.painScore !== null && input.painScore > 0;
   return [
-    {
-      id: "esas",
-      title: "Escala de síntomas (ESAS)",
-      items: ESAS_SYMPTOMS.map(({ key, label }) => ({
-        label,
-        value: describeScore(input[key]),
-      })),
-      notice: null,
-    },
     {
       id: "vital-signs",
       title: "Signos vitales",

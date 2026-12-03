@@ -14,6 +14,7 @@ export type PrintSection = {
   title: string;
   fields: PrintField[];
   notice?: string | null;
+  subsections?: PrintSection[];
 };
 
 export type PrintContext = {
@@ -48,6 +49,7 @@ export const PRINT_TEXT_SIZES = {
 const ROW_GAP = 2.6;
 const SECTION_GAP_BEFORE = 11;
 const SECTION_GAP_AFTER = 5;
+const SUBSECTION_GAP_BEFORE = 8;
 // Un título de sección no queda solo al pie: se reserva lugar para dos renglones.
 const SECTION_TITLE_RESERVE = 52;
 
@@ -432,19 +434,38 @@ function drawSectionTitle(context: PrintContext, title: string): void {
   context.document.y = lineY + SECTION_GAP_AFTER;
 }
 
+function drawSubsectionTitle(context: PrintContext, title: string): void {
+  ensureSpace(context, SUBSECTION_GAP_BEFORE + SECTION_TITLE_RESERVE);
+  context.document.y += SUBSECTION_GAP_BEFORE;
+  context.document
+    .font(PRINT_FONTS.semiBold)
+    .fontSize(PRINT_TEXT_SIZES.body)
+    .fillColor(PRINT_COLORS.brand)
+    .text(title, PAGE.marginX, context.document.y, { width: CONTENT_WIDTH });
+  context.document.y += SECTION_GAP_AFTER;
+}
+
+function drawSectionBody(context: PrintContext, section: PrintSection): void {
+  if (section.notice) {
+    drawParagraph(context, section.notice, {
+      size: PRINT_TEXT_SIZES.body,
+      color: PRINT_COLORS.muted,
+    });
+  }
+  drawFields(context, section.fields);
+}
+
 export function drawSections(
   context: PrintContext,
   sections: readonly PrintSection[],
 ): void {
   for (const section of sections) {
     drawSectionTitle(context, section.title);
-    if (section.notice) {
-      drawParagraph(context, section.notice, {
-        size: PRINT_TEXT_SIZES.body,
-        color: PRINT_COLORS.muted,
-      });
+    drawSectionBody(context, section);
+    for (const subsection of section.subsections ?? []) {
+      drawSubsectionTitle(context, subsection.title);
+      drawSectionBody(context, subsection);
     }
-    drawFields(context, section.fields);
   }
 }
 

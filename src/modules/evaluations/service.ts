@@ -26,8 +26,8 @@ import type { PrintField, PrintSection } from "@/platform/print-document";
 import {
   buildCamEvaluationItems,
   buildEvaluationRecordItems,
-  buildPhysicalEvaluationBlocks,
   buildPhysicalEvaluationLeadItems,
+  buildPhysicalEvaluationParts,
 } from "./evaluation-items";
 import {
   countCamEvaluationsForReport,
@@ -546,10 +546,14 @@ export async function findPhysicalEvaluationPrint(
   return {
     evaluationId: evaluation.id,
     leadFields: buildPhysicalEvaluationLeadItems(evaluation),
-    sections: buildPhysicalEvaluationBlocks(evaluation).map((block) => ({
-      title: block.title,
-      fields: block.items,
-      notice: block.notice,
+    sections: buildPhysicalEvaluationParts(evaluation).map((part) => ({
+      title: part.title,
+      fields: part.items,
+      subsections: part.blocks.map((block) => ({
+        title: block.title,
+        fields: block.items,
+        notice: block.notice,
+      })),
     })),
     recordData: buildEvaluationRecordItems(evaluation),
   };

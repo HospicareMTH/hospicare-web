@@ -118,7 +118,29 @@ const ANNULLED_EVOLUTION: DailyEvolutionPrint = {
 const PHYSICAL_EVALUATION: PhysicalEvaluationPrint = {
   evaluationId: "00000000-0000-4000-8000-000000000003",
   leadFields: [{ label: "Fecha de la evaluación", value: "12/11/2026" }],
-  sections: [{ title: "Dolor", fields: [], notice: "Sin dolor en la ESAS." }],
+  sections: [
+    {
+      title: "Escala de síntomas (ESAS)",
+      fields: [{ label: "Dolor", value: "0 (Nada)" }],
+    },
+    {
+      title: "Evaluación de ingreso de enfermería",
+      fields: [],
+      subsections: [
+        { title: "Dolor", fields: [], notice: "Sin dolor en la ESAS." },
+        {
+          title: "Otros",
+          fields: [
+            {
+              label: "Plan de cuidados",
+              value: "Plan ficticio.",
+              isWide: true,
+            },
+          ],
+        },
+      ],
+    },
+  ],
   recordData: [{ label: "Creada", value: "12/11/2026 10:00 por Ana Prueba" }],
 };
 
