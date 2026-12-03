@@ -46,6 +46,7 @@ type GuestScreenProps = {
   params: Promise<{ id: string }>;
   searchParams: Promise<SearchParams>;
   renderDailyEvolutions: (guest: GuestTabSlot) => ReactNode;
+  renderMedicalOrders: (guest: GuestTabSlot) => ReactNode;
   renderEvaluations: (guest: GuestTabSlot) => ReactNode;
   renderEpicrisis: (guest: GuestTabSlot) => ReactNode;
 };
@@ -68,6 +69,7 @@ async function GuestContent({
   params,
   searchParams,
   renderDailyEvolutions,
+  renderMedicalOrders,
   renderEvaluations,
   renderEpicrisis,
 }: GuestScreenProps) {
@@ -106,6 +108,13 @@ async function GuestContent({
       value: "evolucion-diaria",
       label: "Evolución diaria",
       content: renderDailyEvolutions(tabSlot),
+    });
+  }
+  if (hasPermission(access, "guests.medical_orders.view")) {
+    panels.push({
+      value: "indicaciones",
+      label: "Indicaciones",
+      content: renderMedicalOrders(tabSlot),
     });
   }
   // RF-HUE-04: Evaluaciones aparece con el permiso de ver cualquiera de las dos.

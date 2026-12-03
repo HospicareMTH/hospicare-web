@@ -9,12 +9,21 @@ import { runAction } from "@/components/shared/run-action";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import type { TextLengthLimits } from "@/platform/field-validation";
 import type { ActionResult } from "@/platform/operation-result";
 
-import { DAILY_EVOLUTION_TEXT_LIMITS } from "../tables";
+const NUMBER_FORMAT = new Intl.NumberFormat("es-AR");
 
-export function EvolutionTextForm({
+function describeLengthRange({ minLength, maxLength }: TextLengthLimits) {
+  return `Entre ${NUMBER_FORMAT.format(minLength)} y ${NUMBER_FORMAT.format(maxLength)} caracteres.`;
+}
+
+// Texto clínico firmado: evoluciones, indicaciones y sus notas aclaratorias.
+export function ClinicalTextForm({
   label,
+  limits,
+  hint,
+  textareaClassName = "min-h-32",
   initialText = "",
   signature,
   submitLabel,
@@ -25,6 +34,9 @@ export function EvolutionTextForm({
   onCancel,
 }: {
   label: string;
+  limits: TextLengthLimits;
+  hint?: string;
+  textareaClassName?: string;
   initialText?: string;
   signature?: string;
   submitLabel: string;
@@ -69,7 +81,7 @@ export function EvolutionTextForm({
             setText(event.target.value);
             setErrors(undefined);
           }}
-          maxLength={DAILY_EVOLUTION_TEXT_LIMITS.maxLength}
+          maxLength={limits.maxLength}
           required
           aria-invalid={errors ? true : undefined}
           aria-describedby={[
@@ -79,11 +91,11 @@ export function EvolutionTextForm({
           ]
             .filter((elementId) => elementId !== null)
             .join(" ")}
-          className="min-h-32 text-base md:text-base"
+          className={`${textareaClassName} text-base md:text-base`}
         />
         <FieldDescription id={hintId}>
-          Entre {DAILY_EVOLUTION_TEXT_LIMITS.minLength} y{" "}
-          {DAILY_EVOLUTION_TEXT_LIMITS.maxLength} caracteres.
+          {describeLengthRange(limits)}
+          {hint && ` ${hint}`}
         </FieldDescription>
         <FieldError
           id={errorDescriptionId(fieldId)}

@@ -153,6 +153,11 @@ export async function getDailyEvolutionEditWindow(): Promise<EditWindow> {
   return (await findEditWindowOrFail(DAILY_EVOLUTION_EDIT_WINDOW_KEY)).window;
 }
 
+// RF-CFG-05: la ventana vigente al registrar una indicación.
+export async function getMedicalOrderEditWindow(): Promise<EditWindow> {
+  return (await findEditWindowOrFail(MEDICAL_ORDER_EDIT_WINDOW_KEY)).window;
+}
+
 // RF-CFG-01: la ventana vigente al emitir una epicrisis.
 export async function getEpicrisisEditWindow(): Promise<EditWindow> {
   return (await findEditWindowOrFail(EPICRISIS_EDIT_WINDOW_KEY)).window;
@@ -235,4 +240,9 @@ export function updateMedicalOrderTemplate(
     await saveMedicalOrderTemplateValue(transaction, template, actorUserId);
     return SUCCESS;
   });
+}
+
+// RF-IND-02: el texto con el que empieza una indicación nueva.
+export async function getMedicalOrderTemplate(): Promise<string> {
+  return (await getMedicalOrderTemplateSetting()).template;
 }

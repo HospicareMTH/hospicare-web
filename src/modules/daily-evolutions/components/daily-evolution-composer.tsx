@@ -1,7 +1,9 @@
 "use client";
 
+import { ClinicalTextForm } from "@/components/shared/clinical-text-form";
+
 import { registerDailyEvolutionAction } from "../actions";
-import { EvolutionTextForm } from "./evolution-text-form";
+import { DAILY_EVOLUTION_TEXT_LIMITS } from "../tables";
 
 export function DailyEvolutionComposer({
   guestId,
@@ -11,8 +13,9 @@ export function DailyEvolutionComposer({
   signature: string;
 }) {
   return (
-    <EvolutionTextForm
+    <ClinicalTextForm
       label="Nueva evolución"
+      limits={DAILY_EVOLUTION_TEXT_LIMITS}
       signature={signature}
       submitLabel="Registrar evolución"
       pendingLabel="Registrando…"

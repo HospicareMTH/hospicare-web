@@ -134,6 +134,11 @@ const MILLISECONDS_BY_UNIT: Record<EditWindowUnit, number> = {
   days: 86_400_000,
 };
 
+// RN-07: con bloqueo inmediato el límite es el mismo registro, así que nunca se está dentro.
+export function isWithinEditWindow(editableUntil: Date, now: Date): boolean {
+  return now.getTime() <= editableUntil.getTime();
+}
+
 // RF-CFG-03: el límite de edición de un documento nuevo.
 export function computeEditableUntil(
   window: EditWindow,

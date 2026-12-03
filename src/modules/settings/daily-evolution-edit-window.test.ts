@@ -15,6 +15,7 @@ import { updateDailyEvolutionEditWindowAction } from "./actions";
 import {
   computeEditableUntil,
   describeEditWindow,
+  isWithinEditWindow,
   type EditWindowInput,
   editWindowInputSchema,
 } from "./schemas";
@@ -90,6 +91,16 @@ describe("configuración: ventana de edición de evoluciones", () => {
     expect(computeEditableUntil({ mode: "immediate" }, REGISTERED_AT)).toEqual(
       REGISTERED_AT,
     );
+  });
+
+  it("RN-07: se está dentro de la ventana hasta el límite inclusive", () => {
+    const editableUntil = new Date("2026-11-21T15:00:00.000Z");
+
+    expect(isWithinEditWindow(editableUntil, REGISTERED_AT)).toBe(true);
+    expect(isWithinEditWindow(editableUntil, editableUntil)).toBe(true);
+    expect(
+      isWithinEditWindow(editableUntil, new Date("2026-11-21T15:00:00.001Z")),
+    ).toBe(false);
   });
 
   it("RF-CFG-02, RN-20: guarda la ventana, registra quién la cambió y no registra si no cambió", async () => {
