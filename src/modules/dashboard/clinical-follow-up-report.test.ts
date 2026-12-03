@@ -9,6 +9,7 @@ import {
 } from "@/modules/access";
 import { countRecentDailyEvolutions } from "@/modules/daily-evolutions";
 import { getEvaluationFindingsReport } from "@/modules/evaluations";
+import { countRecentMedicalOrders } from "@/modules/medical-orders";
 
 import { getClinicalFollowUpReportFor } from "./service";
 
@@ -26,6 +27,10 @@ vi.mock("@/modules/daily-evolutions", () => ({
   countRecentDailyEvolutions: vi.fn(async () => 45),
 }));
 
+vi.mock("@/modules/medical-orders", () => ({
+  countRecentMedicalOrders: vi.fn(async () => 12),
+}));
+
 const NOW = new Date("2026-11-24T15:00:00Z");
 
 function createAccess(permissions: readonly Permission[]): UserAccess {
@@ -41,6 +46,7 @@ describe("inicio: reporte Seguimiento clínico", () => {
   beforeEach(() => {
     vi.mocked(getEvaluationFindingsReport).mockClear();
     vi.mocked(countRecentDailyEvolutions).mockClear();
+    vi.mocked(countRecentMedicalOrders).mockClear();
   });
 
   it("RF-DAS-01, CA-20: sin su permiso no consulta ni devuelve el reporte", async () => {
@@ -57,9 +63,10 @@ describe("inicio: reporte Seguimiento clínico", () => {
     ).resolves.toBeNull();
     expect(getEvaluationFindingsReport).not.toHaveBeenCalled();
     expect(countRecentDailyEvolutions).not.toHaveBeenCalled();
+    expect(countRecentMedicalOrders).not.toHaveBeenCalled();
   });
 
-  it("RF-DAS-02, 7.2: con su permiso devuelve los hallazgos, el promedio de la ESAS y las evoluciones de 7 días", async () => {
+  it("RF-DAS-02, 7.2: con su permiso devuelve los hallazgos, el promedio de la ESAS y las evoluciones e indicaciones de 7 días", async () => {
     await expect(
       getClinicalFollowUpReportFor(
         createAccess(["dashboard.clinical_follow_up.view"]),
@@ -73,7 +80,9 @@ describe("inicio: reporte Seguimiento clínico", () => {
       esasAverages: [{ label: "Dolor", average: 3.5 }],
       windowDays: 7,
       recentDailyEvolutionCount: 45,
+      recentMedicalOrderCount: 12,
     });
     expect(countRecentDailyEvolutions).toHaveBeenCalledWith(NOW);
+    expect(countRecentMedicalOrders).toHaveBeenCalledWith(NOW);
   });
 });

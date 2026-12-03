@@ -39,6 +39,7 @@ import {
   type GuestsReport,
   listAcceptedInterviewIds,
 } from "@/modules/guests";
+import { countRecentMedicalOrders } from "@/modules/medical-orders";
 import { getReportWindowStart, REPORT_WINDOW_DAYS } from "@/platform/dates";
 
 export type ActiveCatalogEntryRow = {
@@ -159,6 +160,8 @@ const CLINICAL_RECORD_CREATED_ACTIONS = [
   "physical_evaluation.created",
   "daily_evolution.created",
   "daily_evolution_clarification.created",
+  "medical_order.created",
+  "medical_order_clarification.created",
   "attachment.uploaded",
   "epicrisis.created",
 ];
@@ -257,6 +260,7 @@ export async function getEpicrisesReportFor(
 export type ClinicalFollowUpReport = EvaluationFindingsReport & {
   windowDays: number;
   recentDailyEvolutionCount: number;
+  recentMedicalOrderCount: number;
 };
 
 export async function getClinicalFollowUpReportFor(
@@ -270,5 +274,6 @@ export async function getClinicalFollowUpReportFor(
     ...(await getEvaluationFindingsReport()),
     windowDays: REPORT_WINDOW_DAYS,
     recentDailyEvolutionCount: await countRecentDailyEvolutions(now),
+    recentMedicalOrderCount: await countRecentMedicalOrders(now),
   };
 }

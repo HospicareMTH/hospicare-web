@@ -24,6 +24,7 @@ import {
   HOME_SECTION,
   INVITATIONS_SECTION,
   type ManualSection,
+  MEDICAL_ORDERS_SECTION,
   ROLES_SECTION,
   SETTINGS_SECTION,
   SIGN_IN_SECTION,
@@ -71,6 +72,11 @@ const MANUAL_ENTRIES: readonly ManualEntry[] = [
     section: DAILY_EVOLUTIONS_SECTION,
     isVisibleTo: (access) =>
       hasPermission(access, "guests.daily_evolutions.view"),
+  },
+  {
+    section: MEDICAL_ORDERS_SECTION,
+    isVisibleTo: (access) =>
+      hasPermission(access, "guests.medical_orders.view"),
   },
   {
     section: EPICRISES_SECTION,

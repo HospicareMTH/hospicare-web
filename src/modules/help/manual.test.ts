@@ -46,6 +46,7 @@ describe("manual funcional", () => {
       "huespedes",
       "evaluaciones",
       "evolucion-diaria",
+      "indicaciones",
       "epicrisis",
       "carpeta-del-huesped",
       "usuarios",
@@ -90,7 +91,7 @@ describe("manual funcional", () => {
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
   });
 
-  it("RF-MAN-02: Huéspedes, Evaluaciones, Evolución diaria y Configuración se ven con su permiso de ver", () => {
+  it("RF-MAN-02: Huéspedes, Evaluaciones, Evolución diaria, Indicaciones y Configuración se ven con su permiso de ver", () => {
     expect(
       listSectionIds(["documentation.app.view", "guests.records.view"]),
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "huespedes"]);
@@ -109,6 +110,9 @@ describe("manual funcional", () => {
         "guests.daily_evolutions.view",
       ]),
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "evolucion-diaria"]);
+    expect(
+      listSectionIds(["documentation.app.view", "guests.medical_orders.view"]),
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "indicaciones"]);
     expect(
       listSectionIds(["documentation.app.view", "admin.system_settings.view"]),
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "configuracion"]);
@@ -174,6 +178,26 @@ describe("manual funcional", () => {
     expect(
       listSectionIds(["documentation.app.view", "guests.folders.print"]),
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta"]);
+  });
+
+  it("RF-MAN-02, RF-IND-08: Indicaciones explica cómo registrarlas, corregirlas, aclararlas e imprimirlas", () => {
+    const section = listVisibleManualSections(
+      createAccess(["documentation.app.view", "guests.medical_orders.view"]),
+    ).find(({ id }) => id === "indicaciones");
+
+    expect(section?.topics.map(({ title }) => title)).toEqual([
+      "Registrar una indicación",
+      "La firma",
+      "Ver las indicaciones",
+      "Corregir o anular una indicación",
+      "Agregar una nota aclaratoria",
+      "Imprimir una indicación",
+    ]);
+    expect(section?.states.map(({ name }) => name)).toEqual([
+      "Editable",
+      "Bloqueada",
+      "Anulada",
+    ]);
   });
 
   it("RF-MAN-02, RF-ADJ-01: Admisiones y Evaluaciones explican sus adjuntos", () => {

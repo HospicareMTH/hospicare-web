@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 
 import {
   type DatabaseTransaction,
@@ -11,6 +11,23 @@ export type MedicalOrderRecord = typeof medicalOrders.$inferSelect;
 
 export type MedicalOrderClarificationRecord =
   typeof medicalOrderClarifications.$inferSelect;
+
+export async function countActiveMedicalOrdersSince(
+  windowStart: Date,
+  guestIds: readonly string[],
+): Promise<number> {
+  const [counts] = await getDatabase()
+    .select({ total: count() })
+    .from(medicalOrders)
+    .where(
+      and(
+        isNull(medicalOrders.annulledAt),
+        gte(medicalOrders.createdAt, windowStart),
+        inArray(medicalOrders.guestId, [...guestIds]),
+      ),
+    );
+  return counts?.total ?? 0;
+}
 
 export async function insertMedicalOrder(
   transaction: DatabaseTransaction,

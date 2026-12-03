@@ -6,6 +6,7 @@ export {
 } from "./pdf/medical-order-pdf";
 export { handleMedicalOrderPdfRequest } from "./pdf-route";
 export {
+  countRecentMedicalOrders,
   listMedicalOrderDocuments,
   type MedicalOrderDocument,
 } from "./service";

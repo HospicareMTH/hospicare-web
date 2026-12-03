@@ -8,6 +8,7 @@ import {
 import {
   findGuestPrint,
   guestIdSchema,
+  listActiveGuestIds,
   lockGuestForClinicalChange,
 } from "@/modules/guests";
 import {
@@ -19,6 +20,7 @@ import {
   type DatabaseTransaction,
   runInTransactionAs,
 } from "@/platform/database/client";
+import { getReportWindowStart } from "@/platform/dates";
 import {
   type OperationResult,
   type RejectedOperation,
@@ -29,6 +31,7 @@ import {
 import { medicalOrderIdSchema } from "./schemas";
 import {
   annulMedicalOrderRecord,
+  countActiveMedicalOrdersSince,
   findMedicalOrderGuestId,
   findMedicalOrderRecord,
   insertMedicalOrder,
@@ -445,4 +448,14 @@ export function recordMedicalOrderPrint(
     actorUserId,
     ...client,
   });
+}
+
+// 7.2: indicaciones registradas en la ventana, sin anuladas ni de huéspedes anulados.
+export async function countRecentMedicalOrders(
+  now: Date = new Date(),
+): Promise<number> {
+  return countActiveMedicalOrdersSince(
+    getReportWindowStart(now),
+    await listActiveGuestIds(),
+  );
 }
