@@ -46,9 +46,9 @@ describe("epicrisis: detalle", () => {
     await resetTestDatabase();
   });
 
-  it("RN-09, RF-EPI-04: devuelve la identidad y la firma guardadas, y su estado", async () => {
+  it("RN-09, RF-EPI-04, RF-DOC-01: devuelve la identidad y la firma guardadas, su estado y el número de historia clínica del huésped", async () => {
     const actorUserId = await createActorUserId();
-    const guestId = await insertFictitiousGuestId();
+    const guestId = await insertFictitiousGuestId(57);
     const epicrisisId = await emitAs(actorUserId, guestId);
 
     const epicrisis = await findEpicrisis(epicrisisId);
@@ -56,6 +56,7 @@ describe("epicrisis: detalle", () => {
     expect(epicrisis).toMatchObject({
       id: epicrisisId,
       guestId,
+      guestClinicalRecordNumber: 57,
       guestFirstName: "Persona",
       guestLastName: "Ficticia",
       guestDni: "11222333",

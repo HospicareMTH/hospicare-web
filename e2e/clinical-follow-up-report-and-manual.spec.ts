@@ -12,10 +12,10 @@ test.use({ extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.105" } });
 
 const EVALUATED_SHARE = /(\d+ de \d+ evaluados|Sin evaluaciones)/;
 
-test("RF-DAS-02, 7.2: el inicio muestra el reporte Seguimiento clínico", async ({
+test("RF-DAS-02, 7.2: Reportes muestra el reporte Seguimiento clínico", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/reportes");
   await signIn(page);
 
   const report = page.getByRole("region", { name: "Seguimiento clínico" });
@@ -39,6 +39,11 @@ test("RF-DAS-02, 7.2: el inicio muestra el reporte Seguimiento clínico", async 
     }),
   ).toBeVisible();
   await expect(
+    report.getByRole("row", {
+      name: /Indicaciones registradas en los últimos 7 días \d+/,
+    }),
+  ).toBeVisible();
+  await expect(
     report.getByRole("columnheader", { name: "Síntoma de la ESAS" }),
   ).toBeVisible();
   await expect(
@@ -58,7 +63,7 @@ test("RF-DAS-01, CA-20: un rol con solo este reporte no ve los demás", async ({
   );
   await createFictitiousUser(email, roleId);
 
-  await page.goto("/");
+  await page.goto("/reportes");
   await signIn(page, FICTITIOUS_SUPER_USER.password, email);
 
   await expect(
@@ -70,7 +75,7 @@ test("RF-DAS-01, CA-20: un rol con solo este reporte no ve los demás", async ({
   await expect(page.getByRole("region", { name: "Admisiones" })).toHaveCount(0);
 });
 
-test("RF-MAN-02: el manual tiene las secciones Evaluaciones y Evolución diaria", async ({
+test("RF-MAN-02: el manual tiene las secciones Evaluaciones, Evolución diaria e Indicaciones", async ({
   page,
 }) => {
   await page.goto("/documentacion");
@@ -95,5 +100,13 @@ test("RF-MAN-02: el manual tiene las secciones Evaluaciones y Evolución diaria"
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Agregar una nota aclaratoria" }),
+  ).toBeVisible();
+
+  await manualNavigation.getByRole("link", { name: "Indicaciones" }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Indicaciones" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Imprimir una indicación" }),
   ).toBeVisible();
 });

@@ -210,14 +210,77 @@ export const ACCOUNT_SECTION: ManualSection = {
 export const HOME_SECTION: ManualSection = {
   id: "inicio",
   title: "Inicio",
+  summary:
+    "Muestra lo que conviene tener a mano en el día: la actividad de la semana, los huéspedes internados y las entrevistas a decidir.",
+  audience:
+    "Todas las personas con cuenta. Cada bloque aparece si tu rol tiene su permiso.",
+  topics: [
+    {
+      title: "Actividad de la semana",
+      paragraphs: [
+        "Muestra cuántas evoluciones, indicaciones y entrevistas se registraron hoy y en los 6 días anteriores, por día calendario en hora de Buenos Aires. No cuenta las anuladas, ni las evoluciones e indicaciones de huéspedes anulados.",
+        "Las evoluciones y las indicaciones se ven si tu rol tiene el reporte Seguimiento clínico; las entrevistas, si tiene el reporte Admisiones.",
+        "Podés verla en números, con el total de cada tipo, o en un gráfico de barras con un valor por día. Al pasar el puntero sobre una barra, ves el detalle de ese día.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Huéspedes internados",
+      paragraphs: [
+        "Lista los huéspedes vigentes sin epicrisis activa, ordenados por apellido. De cada uno muestra el nombre, el número de historia clínica, los días de internación y la fecha de ingreso. El día del ingreso cuenta como día 1.",
+        "Tocá un huésped para abrir su ficha. «Ver todos» abre el listado de Huéspedes.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Entrevistas a decidir",
+      paragraphs: [
+        "Lista las entrevistas vigentes que todavía no pasaron a huésped, de la más antigua a la más nueva, con el nombre del huésped y la fecha de la entrevista.",
+        "Tocá una entrevista para abrirla. «Ver todos» abre el listado de Admisiones.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Accesos rápidos",
+      paragraphs: [
+        "Si tu rol puede cargarlos, «Nueva entrevista» y «Nuevo huésped» abren sus formularios.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Personalizar el inicio",
+      paragraphs: [
+        "Podés elegir qué bloques ver y si la actividad se muestra en números o en un gráfico. Tu elección queda guardada para vos y se mantiene la próxima vez que entres, desde cualquier dispositivo.",
+      ],
+      steps: [
+        "Tocá «Personalizar».",
+        "Marcá los bloques que querés ver y desmarcá los que no.",
+        "En «Ver la actividad en», elegí «Números» o «Gráfico».",
+      ],
+    },
+  ],
+  states: [],
+  rules: [
+    "Cada bloque se calcula solo si tu rol tiene su permiso. Los bloques que ocultás tampoco se calculan.",
+    "Si tu rol no tiene permiso para ningún bloque, el inicio te lo avisa.",
+    "Si no se pudo guardar tu elección, el inicio vuelve a como estaba y te avisa.",
+  ],
+  decisions: [
+    "Mientras no cambies nada, se ven todos los bloques y la actividad en números.",
+  ],
+};
+
+export const REPORTS_SECTION: ManualSection = {
+  id: "reportes",
+  title: "Reportes",
   summary: "Muestra los reportes del hospice que tu rol te permite ver.",
-  audience: "Quienes tengan permiso para ver cada reporte.",
+  audience: "Quienes tengan permiso para ver al menos un reporte.",
   topics: [
     {
       title: "Operación general",
       paragraphs: [
         "Muestra cuántos huéspedes están en internación, es decir, vigentes y sin epicrisis activa, y cuántas entrevistas vigentes esperan una decisión sobre el ingreso.",
-        "También muestra cuántos registros clínicos se cargaron en los últimos 7 días: entrevistas, huéspedes, evaluaciones, evoluciones, notas aclaratorias, adjuntos y epicrisis. Cuenta también los que después se anularon, porque igual se cargaron.",
+        "También muestra cuántos registros clínicos se cargaron en los últimos 7 días: entrevistas, huéspedes, evaluaciones, evoluciones, indicaciones, notas aclaratorias, adjuntos y epicrisis. Cuenta también los que después se anularon, porque igual se cargaron.",
       ],
       steps: [],
     },
@@ -250,7 +313,7 @@ export const HOME_SECTION: ManualSection = {
       title: "Seguimiento clínico",
       paragraphs: [
         "Entre los huéspedes vigentes que tienen evaluación CAM, muestra cuántos tienen delirium probable. Entre los que tienen evaluación física de ingreso, cuántos tienen úlceras por presión.",
-        "También muestra cuántas evoluciones diarias se registraron en los últimos 7 días. Las evoluciones anuladas y las de huéspedes anulados no se cuentan.",
+        "También muestra cuántas evoluciones diarias y cuántas indicaciones se registraron en los últimos 7 días. Las anuladas y las de huéspedes anulados no se cuentan.",
         "La tabla de la ESAS muestra el promedio de cada síntoma, de 0 a 10, entre los huéspedes vigentes que tienen evaluación física de ingreso. Debajo dice sobre cuántos huéspedes se calculó.",
       ],
       steps: [],
@@ -280,7 +343,8 @@ export const HOME_SECTION: ManualSection = {
   states: [],
   rules: [
     "Si tu rol no tiene permiso para un reporte, el sistema no lo calcula ni lo muestra.",
-    "Si tu rol no tiene permiso para ningún reporte, el Inicio muestra «Todavía no hay reportes para mostrar».",
+    "Si tu rol no tiene permiso para ningún reporte, Reportes no aparece en el menú y la pantalla no se abre.",
+    "Los reportes cuentan los últimos 7 días como hoy y los 6 días anteriores, por día calendario en hora de Buenos Aires.",
   ],
   decisions: [],
 };
@@ -513,7 +577,7 @@ export const ACTIVITY_LOG_SECTION: ManualSection = {
       title: "Qué se registra",
       paragraphs: [
         "Cada alta, cambio o baja de datos, cada ingreso y cierre de sesión, los intentos de ingreso fallidos y los cambios de seguridad de una cuenta, como la contraseña o el segundo factor.",
-        "También queda cada impresión de una epicrisis o de una carpeta, cada apertura de un adjunto y cada exportación de un listado a Excel.",
+        "También queda cada impresión de una epicrisis, de una indicación o de una carpeta, cada apertura de un adjunto y cada exportación de un listado a Excel.",
       ],
       steps: [],
     },
@@ -709,7 +773,7 @@ export const GUESTS_SECTION: ManualSection = {
       paragraphs: [
         "La pestaña Internación muestra los datos en dos grupos, Datos personales e Internación. Donde no se cargó nada, dice «Sin cargar». También figuran quién cargó al huésped y quién lo modificó por última vez.",
         "El origen dice «Admisión» o «Sin entrevista». Si vino de una entrevista y tu rol puede ver entrevistas, «Ver la entrevista» la abre.",
-        "Según tus permisos, también ves las pestañas Evolución diaria y Evaluaciones.",
+        "Según tus permisos, también ves las pestañas Evolución diaria, Indicaciones y Evaluaciones.",
         "Si el huésped tiene una epicrisis activa, la ficha avisa que el registro está cerrado y, si tu rol puede ver epicrisis, «Ver la epicrisis» la abre. Si no la tiene y tu rol puede emitirla, aparece «Emitir epicrisis».",
         "Si tu rol puede imprimir carpetas, «Imprimir carpeta» abre todo lo registrado del huésped en un solo PDF. Está explicado en Carpeta del huésped.",
       ],
@@ -917,6 +981,104 @@ export const DAILY_EVOLUTIONS_SECTION: ManualSection = {
   ],
 };
 
+export const MEDICAL_ORDERS_SECTION: ManualSection = {
+  id: "indicaciones",
+  title: "Indicaciones",
+  summary:
+    "Cómo registrar, consultar, corregir, anular, aclarar e imprimir las indicaciones médicas de un huésped.",
+  audience:
+    "Quienes tengan permiso para ver indicaciones. Registrar y agregar notas aclaratorias piden «Crear indicaciones»; corregir y anular, sus permisos propios.",
+  topics: [
+    {
+      title: "Registrar una indicación",
+      paragraphs: [
+        "El texto empieza con la plantilla que se define en Configuración. Ajustalo y completalo con lo que corresponde a este huésped: se guarda tal como quede, entre 10 y 10.000 caracteres. Si la plantilla está vacía, empezás en blanco.",
+        "Si no se puede registrar, el texto queda en el campo para que lo corrijas.",
+      ],
+      steps: [
+        "En la ficha del huésped, abrí la pestaña Indicaciones.",
+        "Tocá «Nueva indicación».",
+        "Ajustá el texto de la plantilla para este huésped.",
+        "Tocá «Registrar indicación». Aparece primera en la lista.",
+      ],
+    },
+    {
+      title: "La firma",
+      paragraphs: [
+        "Cada indicación se firma igual que una evolución: con la especialidad del profesional de salud que tiene tu mismo correo o, si no lo hay, con el nombre de tu rol. Antes de registrar ves «Se firma como …».",
+        "La firma no cambia aunque después cambien tu rol o tu especialidad.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Ver las indicaciones",
+      paragraphs: [
+        "La lista muestra las indicaciones, de la más reciente a la más antigua, con fecha y hora, autor, firma y texto. Una indicación larga se ve recortada: «Mostrar completa» la abre entera y «Mostrar menos» la vuelve a recortar.",
+        "«Modificada el …» indica que se corrigió. Las notas aclaratorias aparecen debajo de su indicación.",
+        "Cada indicación es independiente: registrar una nueva no reemplaza ni deja sin efecto a las anteriores.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Corregir o anular una indicación",
+      paragraphs: [
+        "Solo quien la escribió puede corregirla o anularla, y solo dentro de la ventana de edición. Mientras se pueda, ves «Podés corregirla hasta el …». Después queda «Bloqueada».",
+        "«Editar» te deja cambiar el texto y guardarlo con «Guardar cambios». La firma no cambia.",
+        "«Anular» pide un motivo de 10 a 500 caracteres. La indicación sale del historial y ya no se puede modificar ni aclarar. No se borra: quedan registrados quién la anuló, cuándo y el motivo. No se puede deshacer.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Agregar una nota aclaratoria",
+      paragraphs: [
+        "Sirve para completar o aclarar una indicación, también cuando ya está bloqueada. La puede agregar cualquiera con permiso para crear indicaciones. Las notas no se pueden corregir ni anular.",
+      ],
+      steps: [
+        "Tocá «Agregar nota aclaratoria» en la indicación.",
+        "Escribí la nota, entre 10 y 5000 caracteres.",
+        "Tocá «Guardar nota».",
+      ],
+    },
+    {
+      title: "Imprimir una indicación",
+      paragraphs: [
+        "«Imprimir», en cada indicación, abre el documento en PDF en otra pestaña, listo para imprimir o guardar. Alcanza con poder ver indicaciones, y se puede imprimir también cuando la indicación está bloqueada o el huésped tiene una epicrisis activa.",
+        "El documento lleva el logo, los datos del huésped, el texto de la indicación, sus notas aclaratorias, una línea para la firma con el nombre de quien la registró y su matrícula, y los datos de registro. Si no tenía matrícula cargada al registrarla, queda una línea en blanco para completarla a mano.",
+        "Cada vez que se abre el PDF queda registrado quién lo imprimió y cuándo.",
+      ],
+      steps: [],
+    },
+  ],
+  states: [
+    {
+      name: "Editable",
+      description:
+        "Está dentro de la ventana de edición. Su autor puede corregirla o anularla.",
+    },
+    {
+      name: "Bloqueada",
+      description:
+        "Pasó la ventana de edición. Solo se le pueden agregar notas aclaratorias y se puede imprimir. Si el huésped tiene una epicrisis activa, todas sus indicaciones quedan bloqueadas y tampoco se pueden agregar notas.",
+    },
+    {
+      name: "Anulada",
+      description:
+        "Salió del historial. Se imprime en la carpeta del huésped, marcada como anulada, y consta en el registro de actividad.",
+    },
+  ],
+  rules: [
+    "Las indicaciones no se borran: se anulan con un motivo.",
+    "La ventana de edición y la plantilla se fijan en Configuración. Cada indicación toma la ventana vigente al registrarse y guarda su propio texto: si después cambian, las indicaciones ya registradas no cambian.",
+    "A un huésped anulado o con una epicrisis activa no se le pueden registrar indicaciones.",
+    "Cada registro, corrección, anulación, nota e impresión queda en el registro de actividad.",
+  ],
+  decisions: [
+    "Solo el autor corrige su indicación, para que lo escrito responda siempre a quien lo firmó.",
+    "Las correcciones tienen un plazo para que la indicación quede firme. Después, lo que haga falta se agrega como nota aclaratoria o como una indicación nueva.",
+    "El documento se firma con el nombre y la matrícula que tenía quien la registró en ese momento, para que no cambie si después cambian sus datos.",
+  ],
+};
+
 export const EPICRISES_SECTION: ManualSection = {
   id: "epicrisis",
   title: "Epicrisis",
@@ -1036,10 +1198,12 @@ export const CLINICAL_FOLDER_SECTION: ManualSection = {
       title: "Qué contiene",
       paragraphs: [
         "Empieza con una portada con el nombre, el DNI, el número de historia clínica, la fecha de internación, el estado del huésped y quién generó la carpeta y cuándo. En la hoja siguiente, el índice da la página de cada parte y de cada adjunto.",
-        "Después siguen, siempre en este orden y cada una en hoja nueva: Admisión, Internación, Evolución diaria, CAM, Evaluación física de ingreso, Anexos y Epicrisis. Si una parte no tiene registros, lo dice.",
+        "Después siguen, siempre en este orden y cada una en hoja nueva: Admisión, Internación, Evaluaciones, Evolución diaria, Indicaciones, Anexos y Epicrisis. Si una parte no tiene registros, lo dice.",
+        "Internación empieza con el número de historia clínica y termina con un resumen de ingreso: el ECOG y la ESAS de la evaluación física de ingreso, y la fecha y el resultado de la CAM. Evaluaciones muestra completas la evaluación CAM y la evaluación física de ingreso, una debajo de la otra.",
         "Los registros van del más antiguo al más reciente. Las evoluciones anuladas se imprimen en su lugar, con quién las anuló, cuándo y por qué, y las notas aclaratorias van debajo de su evolución. Una entrevista anulada se imprime con la marca «ENTREVISTA ANULADA» y su motivo.",
+        "Cada indicación empieza en hoja nueva y se imprime igual que su PDF propio, con sus notas aclaratorias y su firma. Las anuladas también entran, con la marca «ANULADA», quién la anuló, cuándo y por qué.",
         "Cada epicrisis se imprime igual que su PDF propio, con su firma y su estado, también las anuladas.",
-        "Todas las hojas llevan la marca de agua, el nombre y el DNI del huésped, y «Página X de Y», incluidas las de los adjuntos.",
+        "Todas las hojas llevan la marca de agua, el nombre, el número de historia clínica y el DNI del huésped, y «Página X de Y», incluidas las de los adjuntos.",
       ],
       steps: [],
     },
@@ -1056,11 +1220,11 @@ export const CLINICAL_FOLDER_SECTION: ManualSection = {
   states: [],
   rules: [
     "Imprimir la carpeta pide dos permisos: ver huéspedes e imprimir carpetas completas.",
-    "La carpeta sale completa aunque tu rol no pueda ver alguna de sus partes, como las evoluciones o los adjuntos.",
+    "La carpeta sale completa aunque tu rol no pueda ver alguna de sus partes, como las evoluciones, las indicaciones o los adjuntos.",
     "Cada carpeta impresa queda en el registro de actividad con quién la generó, cuándo, cuántas páginas tiene y cuántos adjuntos se incluyeron o no se pudieron imprimir. Si no se puede registrar, la carpeta no se entrega.",
   ],
   decisions: [
-    "Las evoluciones y entrevistas anuladas se imprimen marcadas, para que la carpeta muestre todo lo que pasó.",
+    "Las evoluciones, indicaciones y entrevistas anuladas se imprimen marcadas, para que la carpeta muestre todo lo que pasó.",
     "Solo entran los adjuntos vigentes: un adjunto eliminado deja de formar parte del registro del huésped.",
   ],
 };
@@ -1069,7 +1233,7 @@ export const SETTINGS_SECTION: ManualSection = {
   id: "configuracion",
   title: "Configuración",
   summary:
-    "Cómo cambiar el último número de historia clínica asignado y las ventanas de edición de las epicrisis y de las evoluciones diarias.",
+    "Cómo cambiar el último número de historia clínica asignado, las ventanas de edición de las epicrisis, las evoluciones diarias y las indicaciones, y la plantilla de indicaciones.",
   audience:
     "Quienes tengan permiso para ver la configuración. Cambiarla pide el permiso de modificar.",
   topics: [
@@ -1108,6 +1272,27 @@ export const SETTINGS_SECTION: ManualSection = {
         "Tocá «Guardar ventana».",
       ],
     },
+    {
+      title: "Ventana de edición de indicaciones",
+      paragraphs: [
+        "Define cuánto tiempo después de registrarla su autor puede corregir o anular una indicación. Con «Bloqueo inmediato» no se puede corregir nunca. Con «Durante un tiempo» elegís la cantidad y la unidad (minutos, horas o días), de 1 minuto a 30 días. Empieza en 24 horas.",
+        "Vale para las indicaciones que se registren desde ahora: las anteriores conservan su límite.",
+      ],
+      steps: [
+        "Elegí el modo y, si corresponde, la cantidad y la unidad.",
+        "Tocá «Guardar ventana».",
+      ],
+    },
+    {
+      title: "Plantilla de indicaciones",
+      paragraphs: [
+        "Es el texto con el que empieza cada indicación nueva. Quien la registra lo ajusta y lo completa para el huésped. Empieza con el bloque «Generales» de la planilla Indicaciones médicas del hospice, copiado tal cual.",
+        "Puede tener hasta 10.000 caracteres; debajo del campo ves cuántos usa. También puede quedar vacía: entonces las indicaciones nuevas empiezan en blanco.",
+        "Los cambios valen para las indicaciones que se registren desde ahora: las ya registradas conservan su texto.",
+        "Si otra persona guardó la plantilla mientras la editabas, tus cambios no se guardan y lo escrito queda en el campo. Actualizá la pantalla para ver la versión actual.",
+      ],
+      steps: ["Corregí el texto en el campo.", "Tocá «Guardar plantilla»."],
+    },
   ],
   states: [],
   rules: [
@@ -1117,6 +1302,7 @@ export const SETTINGS_SECTION: ManualSection = {
   ],
   decisions: [
     "El número no puede bajar para que dos huéspedes nunca compartan historia clínica.",
-    "Cada epicrisis y cada evolución guarda su límite al crearse, para que un cambio de configuración no reabra ni cierre documentos que ya existen.",
+    "Cada epicrisis, evolución e indicación guarda su límite al crearse, para que un cambio de configuración no reabra ni cierre documentos que ya existen.",
+    "Cada indicación guarda su texto completo: cambiar la plantilla no modifica las indicaciones ya registradas.",
   ],
 };

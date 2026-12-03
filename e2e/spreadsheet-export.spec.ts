@@ -12,7 +12,7 @@ test.use({ extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.116" } });
 
 const FILE_DATE = /\d{4}-\d{2}-\d{2}\.xlsx$/;
 
-test("RF-HUE-01, RF-TAB-02, 7.2: exporta los huéspedes a Excel y el inicio cuenta la exportación", async ({
+test("RF-HUE-01, RF-TAB-02, 7.2: exporta los huéspedes a Excel y Reportes cuenta la exportación", async ({
   page,
 }) => {
   await page.goto("/huespedes");
@@ -25,7 +25,7 @@ test("RF-HUE-01, RF-TAB-02, 7.2: exporta los huéspedes a Excel y el inicio cuen
     new RegExp(`^huespedes-${FILE_DATE.source}`),
   );
 
-  await page.goto("/");
+  await page.goto("/reportes");
   const report = page.getByRole("region", { name: "Accesos" });
   await expect(
     report.getByRole("row", {

@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildCamEvaluationItems,
+  buildCamSummaryItems,
   buildEvaluationRecordItems,
-  buildPhysicalEvaluationBlocks,
   buildPhysicalEvaluationLeadItems,
+  buildPhysicalEvaluationParts,
+  buildPhysicalSummaryItems,
 } from "./evaluation-items";
 import {
   buildEmptyCamEvaluation,
@@ -63,16 +65,18 @@ describe("RF-DOC-03: armado compartido de las evaluaciones", () => {
     ]);
   });
 
-  it("RF-DOC-03: la evaluación física arranca con su fecha y sigue los bloques de la pantalla", () => {
+  it("RF-FIS-02: la evaluación física arranca con su fecha y se divide en la ESAS y la evaluación de ingreso de enfermería", () => {
     expect(buildPhysicalEvaluationLeadItems(PHYSICAL_EVALUATION)).toEqual([
       { label: "Fecha de la evaluación", value: "12/11/2026" },
     ]);
-    expect(
-      buildPhysicalEvaluationBlocks(PHYSICAL_EVALUATION).map(
-        ({ title }) => title,
-      ),
-    ).toEqual([
-      "Escala de síntomas (ESAS)",
+    const [esas, nursing] = buildPhysicalEvaluationParts(PHYSICAL_EVALUATION);
+
+    expect(esas?.title).toBe("Escala de síntomas (ESAS)");
+    expect(esas?.items).toHaveLength(10);
+    expect(esas?.blocks).toEqual([]);
+    expect(nursing?.title).toBe("Evaluación de ingreso de enfermería");
+    expect(nursing?.items).toEqual([]);
+    expect(nursing?.blocks.map(({ title }) => title)).toEqual([
       "Signos vitales",
       "Dolor",
       "Movilidad",
@@ -85,18 +89,33 @@ describe("RF-DOC-03: armado compartido de las evaluaciones", () => {
     ]);
   });
 
-  it("RF-DOC-03: sin dolor en la ESAS, Dolor lo avisa en lugar de mostrar campos vacíos", () => {
-    const withoutPain = buildPhysicalEvaluationBlocks(PHYSICAL_EVALUATION).find(
-      ({ id }) => id === "pain",
+  it("RF-FIS-02: piel y plan de cuidados quedan dentro de la evaluación de ingreso de enfermería", () => {
+    const [, nursing] = buildPhysicalEvaluationParts({
+      ...PHYSICAL_EVALUATION,
+      input: { ...PHYSICAL_EVALUATION.input, carePlan: "Plan ficticio." },
+    });
+    const nursingLabels = nursing?.blocks.flatMap(({ items }) =>
+      items.map(({ label }) => label),
     );
-    const withPain = buildPhysicalEvaluationBlocks({
+
+    expect(nursingLabels).toContain("Úlceras por presión");
+    expect(nursingLabels).toContain("Plan de cuidados");
+  });
+
+  it("RF-DOC-03: sin dolor en la ESAS, Dolor lo avisa en lugar de mostrar campos vacíos", () => {
+    const findPainBlock = (evaluation: PhysicalEvaluationView) =>
+      buildPhysicalEvaluationParts(evaluation)
+        .flatMap(({ blocks }) => blocks)
+        .find(({ id }) => id === "pain");
+    const withoutPain = findPainBlock(PHYSICAL_EVALUATION);
+    const withPain = findPainBlock({
       ...PHYSICAL_EVALUATION,
       input: {
         ...PHYSICAL_EVALUATION.input,
         painScore: 6,
         painLocation: "Lumbar",
       },
-    }).find(({ id }) => id === "pain");
+    });
 
     expect(withoutPain).toMatchObject({
       items: [],
@@ -107,6 +126,30 @@ describe("RF-DOC-03: armado compartido de las evaluaciones", () => {
       label: "Localización",
       value: "Lumbar",
     });
+  });
+
+  it("RF-DOC-03: el resumen de ingreso de la CAM lleva su fecha y su resultado", () => {
+    expect(
+      buildCamSummaryItems(CAM_EVALUATION, "Sin delirium probable"),
+    ).toEqual([
+      { label: "Fecha de la evaluación", value: "12/11/2026" },
+      { label: "Resultado", value: "Sin delirium probable" },
+    ]);
+  });
+
+  it("RF-DOC-03: el resumen de ingreso de la evaluación física lleva el ECOG y los 10 puntajes de la ESAS", () => {
+    const items = buildPhysicalSummaryItems({
+      ...PHYSICAL_EVALUATION,
+      input: { ...PHYSICAL_EVALUATION.input, painScore: 6 },
+      optionLabels: {
+        ...PHYSICAL_EVALUATION.optionLabels,
+        ecogScoreOptionId: ["ECOG ficticio"],
+      },
+    });
+
+    expect(items).toHaveLength(11);
+    expect(items[0]).toEqual({ label: "ECOG", value: "ECOG ficticio" });
+    expect(items[1]).toEqual({ label: "Dolor", value: "6 (Bastante)" });
   });
 
   it("RF-DOC-03: los datos de registro suman la última modificación solo si la hubo", () => {

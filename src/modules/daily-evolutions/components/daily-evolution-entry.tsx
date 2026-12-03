@@ -4,13 +4,19 @@ import {
   Cancel01Icon,
   NoteAddIcon,
   PencilEdit02Icon,
-  SquareLock02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
 import { AnnulmentDialog } from "@/components/shared/annulment-dialog";
-import { Badge } from "@/components/ui/badge";
+import {
+  Byline,
+  type ClarificationEntry,
+  ClarificationList,
+  type ClinicalRecordByline,
+  LockedRecordBadge,
+} from "@/components/shared/clinical-record-byline";
+import { ClinicalTextForm } from "@/components/shared/clinical-text-form";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -19,23 +25,11 @@ import {
   updateDailyEvolutionAction,
 } from "../actions";
 import { CLARIFICATION_LABEL } from "../schemas";
-import { EvolutionTextForm } from "./evolution-text-form";
+import { DAILY_EVOLUTION_TEXT_LIMITS } from "../tables";
 
 const ACTION_BUTTON_CLASS_NAME = "h-9 px-2 text-sm";
 
-export type EvolutionByline = {
-  timeLabel: string;
-  timeIso: string;
-  authorLabel: string;
-  signature: string;
-};
-
-export type ClarificationEntry = EvolutionByline & {
-  id: string;
-  text: string;
-};
-
-export type DailyEvolutionEntryData = EvolutionByline & {
+export type DailyEvolutionEntryData = ClinicalRecordByline & {
   id: string;
   version: string;
   text: string;
@@ -47,29 +41,6 @@ export type DailyEvolutionEntryData = EvolutionByline & {
   canAnnul: boolean;
   clarificationSignature: string | null;
 };
-
-function Byline({
-  byline,
-  prefix,
-}: {
-  byline: EvolutionByline;
-  prefix?: string;
-}) {
-  return (
-    <>
-      {prefix && (
-        <span className="font-medium text-foreground">{prefix} · </span>
-      )}
-      <time
-        dateTime={byline.timeIso}
-        className="font-medium text-foreground tabular-nums"
-      >
-        {byline.timeLabel}
-      </time>{" "}
-      · {byline.authorLabel} · {byline.signature}
-    </>
-  );
-}
 
 type EntryMode = "reading" | "editing" | "clarifying";
 
@@ -89,21 +60,13 @@ export function DailyEvolutionEntry({
         <p className="text-sm text-muted-foreground">
           <Byline byline={evolution} />
         </p>
-        {evolution.isLocked && (
-          <Badge variant="outline">
-            <HugeiconsIcon
-              icon={SquareLock02Icon}
-              data-icon="inline-start"
-              aria-hidden="true"
-            />
-            Bloqueada
-          </Badge>
-        )}
+        {evolution.isLocked && <LockedRecordBadge />}
       </div>
 
       {mode === "editing" ? (
-        <EvolutionTextForm
+        <ClinicalTextForm
           label="Evolución"
+          limits={DAILY_EVOLUTION_TEXT_LIMITS}
           initialText={evolution.text}
           submitLabel="Guardar cambios"
           pendingLabel="Guardando…"
@@ -129,24 +92,15 @@ export function DailyEvolutionEntry({
         </p>
       )}
 
-      {evolution.clarifications.length > 0 && (
-        <ol className="ml-1 flex flex-col gap-3 border-l pl-4">
-          {evolution.clarifications.map((clarification) => (
-            <li key={clarification.id} className="flex flex-col gap-1">
-              <p className="text-sm text-muted-foreground">
-                <Byline byline={clarification} prefix={CLARIFICATION_LABEL} />
-              </p>
-              <p className="max-w-prose text-base whitespace-pre-line">
-                {clarification.text}
-              </p>
-            </li>
-          ))}
-        </ol>
-      )}
+      <ClarificationList
+        clarifications={evolution.clarifications}
+        label={CLARIFICATION_LABEL}
+      />
 
       {mode === "clarifying" && evolution.clarificationSignature && (
-        <EvolutionTextForm
+        <ClinicalTextForm
           label="Nota aclaratoria"
+          limits={DAILY_EVOLUTION_TEXT_LIMITS}
           signature={evolution.clarificationSignature}
           submitLabel="Guardar nota"
           pendingLabel="Guardando…"

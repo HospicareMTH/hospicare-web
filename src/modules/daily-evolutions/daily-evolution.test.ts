@@ -15,7 +15,7 @@ import {
 import { closeGuestWithEpicrisis } from "@/testing/epicrisis-closure";
 
 import { registerDailyEvolutionAction } from "./actions";
-import { listDailyEvolutions, resolveSignature } from "./service";
+import { listDailyEvolutions } from "./service";
 import { dailyEvolutions } from "./tables";
 
 vi.mock("next/headers", async () => {
@@ -104,28 +104,6 @@ describe("evolución diaria: registrar y consultar", () => {
     expect(auditEntries.rows).toEqual([
       { action: "daily_evolution.created", actor_user_id: actorUserId },
     ]);
-  });
-
-  it("RF-EVO-03: firma con la especialidad del profesional activo con el mismo correo", async () => {
-    const actorUserId = await signInAsSuperUser();
-    await insertProfessional("Enfermería");
-
-    await expect(resolveSignature(actorUserId)).resolves.toBe("Enfermería");
-  });
-
-  it("CA-09, RF-EVO-03: sin especialidad o con el profesional inactivo, firma con el nombre del rol", async () => {
-    const actorUserId = await signInAsSuperUser();
-    await insertProfessional(null);
-    await expect(resolveSignature(actorUserId)).resolves.toBe(
-      SUPER_USER_ROLE_NAME,
-    );
-
-    await getDatabase().execute(
-      sql`update healthcare_professionals set specialty = 'Psicología', is_active = false`,
-    );
-    await expect(resolveSignature(actorUserId)).resolves.toBe(
-      SUPER_USER_ROLE_NAME,
-    );
   });
 
   it("RN-08: la firma guardada no cambia si después cambia la especialidad", async () => {

@@ -9,6 +9,7 @@ const ISSUED_AT = new Date("2026-11-20T12:00:00Z");
 const EPICRISIS: EpicrisisView = {
   id: "00000000-0000-4000-8000-000000000001",
   guestId: "00000000-0000-4000-8000-000000000002",
+  guestClinicalRecordNumber: 31,
   guestFirstName: "Persona",
   guestLastName: "Ficticia",
   guestDni: "11222333",

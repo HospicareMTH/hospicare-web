@@ -46,6 +46,7 @@ export const GUEST_TAB_PARAMETER = "pestana";
 export const GUEST_TABS = [
   "internacion",
   "evolucion-diaria",
+  "indicaciones",
   "evaluaciones",
 ] as const;
 

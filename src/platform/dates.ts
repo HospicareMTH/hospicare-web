@@ -106,16 +106,71 @@ export const REPORT_WINDOW_DAYS = 7;
 
 const MILLISECONDS_PER_DAY = 86_400_000;
 
-export function getReportWindowStart(now: Date): Date {
-  return new Date(now.getTime() - REPORT_WINDOW_DAYS * MILLISECONDS_PER_DAY);
-}
-
 function parseIsoDateParts(isoDate: string): [number, number, number] {
   const [year, month, day] = isoDate.split("-").map(Number);
   if (year === undefined || month === undefined || day === undefined) {
     throw new Error(`La fecha ${isoDate} no tiene el formato AAAA-MM-DD.`);
   }
   return [year, month, day];
+}
+
+export function addDaysToIsoDate(isoDate: string, days: number): string {
+  const [year, month, day] = parseIsoDateParts(isoDate);
+  return new Date(Date.UTC(year, month - 1, day + days))
+    .toISOString()
+    .slice(0, 10);
+}
+
+// RN-01: el instante en que empieza ese día en Buenos Aires.
+export function getBusinessDayStart(isoDate: string): Date {
+  const [year, month, day] = parseIsoDateParts(isoDate);
+  const utcMidnight = Date.UTC(year, month - 1, day);
+  const offset = toBusinessClock(new Date(utcMidnight)).getTime() - utcMidnight;
+  return new Date(utcMidnight - offset);
+}
+
+// 7.2: hoy y los 6 días anteriores en Buenos Aires, del más antiguo a hoy.
+export function listReportWindowDates(now: Date): string[] {
+  const today = getBusinessDate(now);
+  return Array.from({ length: REPORT_WINDOW_DAYS }, (_, position) =>
+    addDaysToIsoDate(today, position - REPORT_WINDOW_DAYS + 1),
+  );
+}
+
+const weekdayFormatter = new Intl.DateTimeFormat("es-AR", {
+  timeZone: "UTC",
+  weekday: "short",
+});
+
+// 7.2: el día de un gráfico, como «lun 30/11».
+export function formatIsoWeekdayAndDay(isoDate: string): string {
+  const [year, month, day] = parseIsoDateParts(isoDate);
+  const weekday = weekdayFormatter
+    .format(new Date(Date.UTC(year, month - 1, day)))
+    .replace(".", "");
+  return `${weekday} ${formatIsoDate(isoDate).slice(0, 5)}`;
+}
+
+export type DailyCount = { date: string; count: number };
+
+// 7.2: un valor por cada día de la ventana, con cero en los días sin registros.
+export function spreadOverReportWindow(
+  now: Date,
+  counts: readonly DailyCount[],
+): DailyCount[] {
+  const countByDate = new Map(counts.map(({ date, count }) => [date, count]));
+  return listReportWindowDates(now).map((date) => ({
+    date,
+    count: countByDate.get(date) ?? 0,
+  }));
+}
+
+export function getReportWindowStart(now: Date): Date {
+  const [firstDate] = listReportWindowDates(now);
+  if (!firstDate) {
+    throw new Error("La ventana de los reportes no tiene días.");
+  }
+  return getBusinessDayStart(firstDate);
 }
 
 // Años cumplidos a una fecha, con la misma regla que age() de PostgreSQL.

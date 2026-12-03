@@ -18,7 +18,7 @@ Antes de cualquier tarea:
 | --- | --- | --- |
 | Pantallas, permisos y administración | 3 y 5 | `RF-ROL`, `RF-USR`, `RF-INV`, `RF-CFG`, `RF-ADM`, `RF-LOG` |
 | Acceso y cuenta | 4 | `RF-ACC` |
-| Operación clínica | 6 | `RF-ENT`, `RF-HUE`, `RF-EVO`, `RF-CAM`, `RF-FIS`, `RF-ADJ`, `RF-EPI`, `RF-DOC` |
+| Operación clínica | 6 | `RF-ENT`, `RF-HUE`, `RF-EVO`, `RF-IND`, `RF-CAM`, `RF-FIS`, `RF-ADJ`, `RF-EPI`, `RF-DOC` |
 | Catálogos, tablero y comunes | 7 | `RF-CAT`, `RF-DAS`, `RF-BUS`, `RF-TAB`, `RF-MAN`, `RF-UX` |
 | Flujos y estados | 8 | |
 | Modelo de datos | 9 | |
@@ -98,7 +98,7 @@ El sistema debe ser modular, profesional, entendible, manejable y escalable (`RN
 Quien lea el código por primera vez debe entender qué hace y por qué sin preguntar.
 
 - **Idioma:** identificadores en inglés; textos de usuario y mensajes de error visibles en español rioplatense.
-- **Vocabulario único:** huésped `guest`, entrevista `admissionInterview`, evolución `dailyEvolution`, nota aclaratoria `clarification`, epicrisis `epicrisis`, obra social `healthInsurance`, registro de actividad `auditLog`, anular `annul`. No uses sinónimos.
+- **Vocabulario único:** huésped `guest`, entrevista `admissionInterview`, evolución `dailyEvolution`, indicación `medicalOrder`, nota aclaratoria `clarification`, epicrisis `epicrisis`, obra social `healthInsurance`, registro de actividad `auditLog`, anular `annul`. No uses sinónimos.
 - **Nombres:** completos y descriptivos, sin abreviaturas. Los booleanos se leen como pregunta: `isLocked`, `canEdit`.
 - **Funciones:** una sola responsabilidad. Si no se puede explicar en una frase, dividila.
 - **Flujo:** retornos tempranos en lugar de anidación profunda.
@@ -192,7 +192,7 @@ Una función de producto no está terminada sin:
 
 - permisos declarados y verificados en el servidor;
 - entrada en el registro de actividad por cada cambio de datos;
-- métrica o reporte en el inicio, con su permiso de visualización (`RF-DAS-02`);
+- métrica o reporte en Reportes, con su permiso de visualización (`RF-DAS-02`);
 - manual funcional actualizado y accesible desde Documentación (`RF-MAN-02`);
 - metadatos SEO, con decisión explícita de indexación (`RNF-20`); las pantallas privadas no se indexan.
 

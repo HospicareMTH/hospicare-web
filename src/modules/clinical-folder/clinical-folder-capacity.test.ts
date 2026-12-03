@@ -24,6 +24,8 @@ vi.mock("next/headers", async () => {
 // CS-06: la carpeta más grande que se puede cargar.
 const EVOLUTION_COUNT = 365;
 const EVOLUTION_TEXT_LENGTH = 2000;
+const MEDICAL_ORDER_COUNT = 365;
+const MEDICAL_ORDER_TEXT_LENGTH = 4000;
 const PDF_COUNT = 10;
 const PDF_PAGE_COUNT = 4;
 // Cuatro hojas de este tamaño dejan el PDF justo debajo de su máximo de 16 MB.
@@ -50,6 +52,21 @@ async function insertFictitiousEvolutions(guestId: string): Promise<void> {
           now() - make_interval(days => day), now() - make_interval(days => day),
           now() - make_interval(days => day)
         from generate_series(1, ${EVOLUTION_COUNT}) as day`,
+  );
+}
+
+async function insertFictitiousMedicalOrders(guestId: string): Promise<void> {
+  await getDatabase().execute(
+    sql`insert into medical_orders (
+          guest_id, signature, signer_name, signer_license_number, text,
+          created_at, editable_until, updated_at
+        )
+        select
+          ${guestId}, 'Medicina', 'Ana Prueba', 'MN 12345',
+          left(repeat('Indicación médica ficticia para la prueba de capacidad. ', 80), ${MEDICAL_ORDER_TEXT_LENGTH}),
+          now() - make_interval(days => day), now() - make_interval(days => day),
+          now() - make_interval(days => day)
+        from generate_series(1, ${MEDICAL_ORDER_COUNT}) as day`,
   );
 }
 
@@ -96,6 +113,7 @@ describe("carpeta completa: capacidad", () => {
       const guestId = await insertFictitiousGuestId();
       const evaluationId = await insertFictitiousPhysicalEvaluationId(guestId);
       await insertFictitiousEvolutions(guestId);
+      await insertFictitiousMedicalOrders(guestId);
       const pdf = await buildFictitiousPdf({
         pageCount: PDF_PAGE_COUNT,
         extraContentBytesPerPage: PDF_EXTRA_CONTENT_BYTES_PER_PAGE,

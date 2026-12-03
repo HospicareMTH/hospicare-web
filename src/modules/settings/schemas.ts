@@ -4,6 +4,7 @@ import {
   EDIT_WINDOW_MAXIMUM_AMOUNTS,
   EDIT_WINDOW_UNITS,
   type EditWindowUnit,
+  MEDICAL_ORDER_TEMPLATE_MAX_LENGTH,
 } from "./tables";
 
 // El número del huésped se guarda como entero de PostgreSQL: el último más 1 tiene que entrar.
@@ -104,6 +105,21 @@ export const editWindowInputSchema = z
 
 export type EditWindowInput = z.input<typeof editWindowInputSchema>;
 
+export const medicalOrderTemplateInputSchema = z.object({
+  template: z
+    .string()
+    .max(
+      MEDICAL_ORDER_TEMPLATE_MAX_LENGTH,
+      "La plantilla puede tener hasta 10.000 caracteres.",
+    ),
+});
+
+export type MedicalOrderTemplateInput = z.input<
+  typeof medicalOrderTemplateInputSchema
+>;
+
+export const storedMedicalOrderTemplateSchema = z.string();
+
 export function describeEditWindow(window: EditWindow): string {
   if (window.mode === IMMEDIATE_LOCK_MODE) {
     return "Bloqueo inmediato";
@@ -117,6 +133,11 @@ const MILLISECONDS_BY_UNIT: Record<EditWindowUnit, number> = {
   hours: 3_600_000,
   days: 86_400_000,
 };
+
+// RN-07: con bloqueo inmediato el límite es el mismo registro, así que nunca se está dentro.
+export function isWithinEditWindow(editableUntil: Date, now: Date): boolean {
+  return now.getTime() <= editableUntil.getTime();
+}
 
 // RF-CFG-03: el límite de edición de un documento nuevo.
 export function computeEditableUntil(

@@ -17,12 +17,17 @@ import {
   type PhysicalEvaluationPrint,
 } from "@/modules/evaluations";
 import type { GuestPrint } from "@/modules/guests";
+import {
+  listMedicalOrderDocuments,
+  type MedicalOrderDocument,
+} from "@/modules/medical-orders";
 import { getReportWindowStart } from "@/platform/dates";
 
 export type ClinicalFolder = {
   guest: GuestPrint;
   interview: AdmissionInterviewPrint | null;
   dailyEvolutions: DailyEvolutionPrint[];
+  medicalOrders: MedicalOrderDocument[];
   camEvaluation: EvaluationPrint | null;
   physicalEvaluation: PhysicalEvaluationPrint | null;
   annexes: AnnexPrint[];
@@ -57,12 +62,14 @@ export async function loadClinicalFolder(
   const [
     interview,
     dailyEvolutions,
+    medicalOrders,
     camEvaluation,
     physicalEvaluation,
     epicrises,
   ] = await Promise.all([
     findLinkedInterview(access, admissionInterviewId),
     listDailyEvolutionPrints(guestId),
+    listMedicalOrderDocuments(guest.guest),
     findCamEvaluationPrint(guestId),
     findPhysicalEvaluationPrint(guestId),
     listEpicrisisPrints(guestId),
@@ -75,6 +82,7 @@ export async function loadClinicalFolder(
     guest,
     interview,
     dailyEvolutions,
+    medicalOrders,
     camEvaluation,
     physicalEvaluation,
     annexes,

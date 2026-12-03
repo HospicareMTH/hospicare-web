@@ -192,6 +192,54 @@ describe("carpeta completa: impresión", () => {
     ]);
   });
 
+  it("RF-DOC-02, RF-DOC-03: reúne todas las indicaciones, también las anuladas, de la más antigua a la más reciente", async () => {
+    await signInAsSuperUser();
+    const guestId = await insertFictitiousGuestId();
+    await getDatabase().execute(
+      sql`insert into medical_orders (
+            guest_id, signature, signer_name, text, created_at, editable_until, updated_at
+          ) values
+            (${guestId}, 'Medicina', 'Ana Prueba', 'Indicación ficticia más reciente.',
+             '2026-11-21T12:00:00Z', '2026-11-22T12:00:00Z', '2026-11-21T12:00:00Z'),
+            (${guestId}, 'Medicina', 'Ana Prueba', 'Indicación ficticia más antigua.',
+             '2026-11-20T12:00:00Z', '2026-11-21T12:00:00Z', '2026-11-20T12:00:00Z')`,
+    );
+    await getDatabase().execute(
+      sql`update medical_orders
+          set annulled_at = now(), annulment_reason = ${ANNULMENT_REASON}
+          where text = 'Indicación ficticia más antigua.'`,
+    );
+    await restrictSignedInUserTo([
+      "guests.records.view",
+      "guests.folders.print",
+    ]);
+    const guest = await findGuestPrint(guestId);
+    if (!guest) {
+      throw new Error("No se encontró el huésped de prueba.");
+    }
+    const { name, access } = await getCurrentUser();
+
+    const folder = await loadClinicalFolder(access, guest, name);
+    const response = await handleClinicalFolderPdfRequest(
+      buildRequest(guestId),
+      guestId,
+    );
+
+    expect(
+      folder.medicalOrders.map(({ text, annulment }) => ({
+        text,
+        reason: annulment?.reason ?? null,
+      })),
+    ).toEqual([
+      { text: "Indicación ficticia más antigua.", reason: ANNULMENT_REASON },
+      { text: "Indicación ficticia más reciente.", reason: null },
+    ]);
+    expect(response.status).toBe(200);
+    await expect(listPrintEntries(guestId)).resolves.toMatchObject([
+      { details: { pageCount: 10 } },
+    ]);
+  });
+
   it("RF-DOC-05, RF-DOC-06, CA-17: incluye los adjuntos vigentes en orden y registra cuántos entraron y cuántos no", async () => {
     await signInAsSuperUser();
     const interviewId = await insertFictitiousInterviewId();

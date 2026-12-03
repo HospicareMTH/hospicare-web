@@ -89,6 +89,14 @@ describe("CamEvaluationDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("RF-CAM-01: las observaciones arrancan con dos renglones y admiten hasta 100 caracteres", () => {
+    renderDialog();
+
+    const observations = screen.getByRole("textbox", { name: "Observaciones" });
+    expect(observations).toHaveAttribute("rows", "2");
+    expect(observations).toHaveAttribute("maxlength", "100");
+  });
+
   it("RF-CAM-02, RF-CAM-03: muestra los criterios en orden y calcula el resultado al responderlos", () => {
     renderDialog();
 

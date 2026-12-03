@@ -4,10 +4,12 @@ import {
   count,
   desc,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
   ne,
+  notInArray,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -16,6 +18,8 @@ import {
   type DatabaseTransaction,
   getDatabase,
 } from "@/platform/database/client";
+import { toBusinessDateSql } from "@/platform/database/business-date";
+import type { DailyCount } from "@/platform/dates";
 import {
   containsNormalizedTextSql,
   normalizeTextSql,
@@ -369,6 +373,57 @@ export type AdmissionInterviewCounts = {
   acceptedCount: number;
   withHealthInsuranceCount: number;
 };
+
+export type PendingDecisionInterviewRecord = {
+  id: string;
+  guestFirstName: string;
+  guestLastName: string;
+  interviewDate: string;
+};
+
+// 7.2: pendientes de decisión son las vigentes sin huésped vigente, la que más espera primero.
+export function listPendingDecisionInterviewRecords(
+  acceptedInterviewIds: readonly string[],
+): Promise<PendingDecisionInterviewRecord[]> {
+  const isPending = isNull(admissionInterviews.annulledAt);
+  return getDatabase()
+    .select({
+      id: admissionInterviews.id,
+      guestFirstName: admissionInterviews.guestFirstName,
+      guestLastName: admissionInterviews.guestLastName,
+      interviewDate: admissionInterviews.interviewDate,
+    })
+    .from(admissionInterviews)
+    .where(
+      acceptedInterviewIds.length === 0
+        ? isPending
+        : and(
+            isPending,
+            notInArray(admissionInterviews.id, [...acceptedInterviewIds]),
+          ),
+    )
+    .orderBy(
+      asc(admissionInterviews.interviewDate),
+      asc(admissionInterviews.createdAt),
+      asc(admissionInterviews.id),
+    );
+}
+
+export function countActiveAdmissionInterviewsByBusinessDay(
+  windowStart: Date,
+): Promise<DailyCount[]> {
+  const businessDate = toBusinessDateSql(admissionInterviews.createdAt);
+  return getDatabase()
+    .select({ date: businessDate, count: count() })
+    .from(admissionInterviews)
+    .where(
+      and(
+        isNull(admissionInterviews.annulledAt),
+        gte(admissionInterviews.createdAt, windowStart),
+      ),
+    )
+    .groupBy(businessDate);
+}
 
 export async function countAdmissionInterviewsForReport(
   windowStart: Date,

@@ -12,8 +12,8 @@ export {
 } from "./service";
 export {
   findActiveProfessionalLicenseNumber,
-  findActiveProfessionalSpecialty,
   listSelectableHealthcareProfessionals,
+  resolveProfessionalSignature,
   validateHealthcareProfessionalSelection,
 } from "./professionals/service";
 export {

@@ -1,3 +1,4 @@
+import { findSigner } from "@/modules/access";
 import {
   type DatabaseTransaction,
   runInTransactionAs,
@@ -247,11 +248,16 @@ export async function validateHealthcareProfessionalSelection(
   );
 }
 
-// RF-EVO-03: la especialidad con la que firma un profesional activo, buscado por correo.
-export function findActiveProfessionalSpecialty(
-  email: string,
-): Promise<string | null> {
-  return findActiveProfessionalSpecialtyByEmail(email);
+// RF-EVO-03, RF-IND-03 y CA-09: la especialidad del profesional activo con el mismo correo; si no la hay, el rol.
+export async function resolveProfessionalSignature(
+  userId: string,
+): Promise<string> {
+  const signer = await findSigner(userId);
+  if (!signer?.roleName) {
+    throw new Error("La persona que registra no tiene un rol asignado.");
+  }
+  const specialty = await findActiveProfessionalSpecialtyByEmail(signer.email);
+  return specialty ?? signer.roleName;
 }
 
 // RF-DOC-01: la matrícula que acompaña la firma de la epicrisis, del profesional activo con ese correo.

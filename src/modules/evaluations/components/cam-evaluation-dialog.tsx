@@ -60,6 +60,8 @@ const DIALOG_TEXTS = {
   },
 } as const;
 
+const CAM_OBSERVATIONS_VISIBLE_ROWS = 2;
+
 const PENDING_RESULT_TEXT =
   "El resultado aparece cuando respondas los criterios.";
 
@@ -186,6 +188,7 @@ export function CamEvaluationDialog({
                   changeField("observations", event.target.value)
                 }
                 maxLength={CAM_OBSERVATIONS_MAX_LENGTH}
+                rows={CAM_OBSERVATIONS_VISIBLE_ROWS}
                 aria-invalid={fieldErrors.observations ? true : undefined}
                 aria-describedby={[
                   observationsHintId,
@@ -195,7 +198,7 @@ export function CamEvaluationDialog({
                 ]
                   .filter((elementId) => elementId !== null)
                   .join(" ")}
-                className="min-h-20 text-base md:text-base"
+                className="text-base md:text-base"
               />
               <FieldDescription id={observationsHintId}>
                 Hasta {CAM_OBSERVATIONS_MAX_LENGTH} caracteres.

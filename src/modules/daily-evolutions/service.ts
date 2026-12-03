@@ -1,7 +1,7 @@
 import { describeRecordAuthor } from "@/components/shared/record-author";
-import { findSigner, findUserNames } from "@/modules/access";
+import { findUserNames } from "@/modules/access";
 import { findLatestActionActors } from "@/modules/audit";
-import { findActiveProfessionalSpecialty } from "@/modules/catalogs";
+import { resolveProfessionalSignature } from "@/modules/catalogs";
 import {
   guestIdSchema,
   listActiveGuestIds,
@@ -10,12 +10,18 @@ import {
 import {
   computeEditableUntil,
   getDailyEvolutionEditWindow,
+  isWithinEditWindow,
 } from "@/modules/settings";
 import {
   type DatabaseTransaction,
   runInTransactionAs,
 } from "@/platform/database/client";
-import { formatDateTime, getReportWindowStart } from "@/platform/dates";
+import {
+  type DailyCount,
+  formatDateTime,
+  getReportWindowStart,
+  spreadOverReportWindow,
+} from "@/platform/dates";
 import {
   type OperationResult,
   type RejectedOperation,
@@ -25,6 +31,7 @@ import {
 
 import {
   annulDailyEvolutionRecord,
+  countActiveDailyEvolutionsByBusinessDay,
   countActiveDailyEvolutionsSince,
   type DailyEvolutionRecord,
   findDailyEvolutionGuestId,
@@ -48,26 +55,8 @@ export const DAILY_EVOLUTION_REJECTION_MESSAGES = {
     "Otra persona cambió esta evolución mientras la editabas, así que tus cambios no se guardaron. Actualizá la pantalla para ver la versión actual.",
 } as const;
 
-// RF-EVO-03 y CA-09: la especialidad del profesional activo con el mismo correo; si no la hay, el rol.
-export async function resolveSignature(userId: string): Promise<string> {
-  const signer = await findSigner(userId);
-  if (!signer?.roleName) {
-    throw new Error("La persona que registra no tiene un rol asignado.");
-  }
-  const specialty = await findActiveProfessionalSpecialty(signer.email);
-  return specialty ?? signer.roleName;
-}
-
 function toVersion(updatedAt: Date): string {
   return updatedAt.toISOString();
-}
-
-// RN-07: con bloqueo inmediato el límite es el mismo registro, así que nunca se está dentro.
-export function isWithinEditWindow(
-  evolution: Pick<DailyEvolutionRecord, "editableUntil">,
-  now: Date,
-): boolean {
-  return now.getTime() <= evolution.editableUntil.getTime();
 }
 
 export async function registerDailyEvolution(
@@ -76,7 +65,7 @@ export async function registerDailyEvolution(
   text: string,
 ): Promise<OperationResult> {
   const [signature, editWindow] = await Promise.all([
-    resolveSignature(actorUserId),
+    resolveProfessionalSignature(actorUserId),
     getDailyEvolutionEditWindow(),
   ]);
   return runInTransactionAs(actorUserId, async (transaction) => {
@@ -132,7 +121,7 @@ function findAuthorChangeRejection(
   if (evolution.authorUserId !== actorUserId) {
     return reject(DAILY_EVOLUTION_REJECTION_MESSAGES.notAuthor);
   }
-  if (!isWithinEditWindow(evolution, now)) {
+  if (!isWithinEditWindow(evolution.editableUntil, now)) {
     return reject(DAILY_EVOLUTION_REJECTION_MESSAGES.outOfWindow);
   }
   return null;
@@ -196,7 +185,7 @@ export async function addClarification(
   evolutionId: string,
   text: string,
 ): Promise<OperationResult> {
-  const signature = await resolveSignature(actorUserId);
+  const signature = await resolveProfessionalSignature(actorUserId);
   return runInTransactionAs(actorUserId, async (transaction) => {
     const locked = await lockActiveEvolution(transaction, evolutionId);
     if (locked.status === "rejected") {
@@ -368,4 +357,15 @@ export async function countRecentDailyEvolutions(
     getReportWindowStart(now),
     await listActiveGuestIds(),
   );
+}
+
+// 7.2: las evoluciones de cada día de la ventana, con la misma regla que su total.
+export async function countRecentDailyEvolutionsByDay(
+  now: Date = new Date(),
+): Promise<DailyCount[]> {
+  const counts = await countActiveDailyEvolutionsByBusinessDay(
+    getReportWindowStart(now),
+    await listActiveGuestIds(),
+  );
+  return spreadOverReportWindow(now, counts);
 }

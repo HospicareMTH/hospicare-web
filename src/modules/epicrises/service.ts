@@ -19,6 +19,7 @@ import {
 } from "@/modules/catalogs";
 import { recordDocumentAccess, recordListExport } from "@/modules/audit";
 import {
+  findGuestSummary,
   findGuestToClose,
   type GuestToClose,
   lockGuestToClose,
@@ -340,6 +341,7 @@ export type EpicrisisView = Omit<
   EpicrisisRecord,
   "updatedByUserId" | "annulledByUserId" | "annulledAt" | "annulmentReason"
 > & {
+  guestClinicalRecordNumber: number;
   sedation: SedationSelections;
   lastUpdate: RecordEvent | null;
   annulment: (RecordEvent & { reason: string }) | null;
@@ -369,13 +371,18 @@ async function toEpicrisisView(
   const actorIds = [updatedByUserId, annulledByUserId].filter(
     (userId) => userId !== null,
   );
-  const [userNames, sedation] = await Promise.all([
+  const [userNames, sedation, guest] = await Promise.all([
     findUserNames(actorIds),
     findSedationSelections(record.id),
+    findGuestSummary(record.guestId),
   ]);
+  if (!guest) {
+    throw new Error("No existe el huésped de la epicrisis.");
+  }
   const wasUpdated = record.updatedAt.getTime() !== record.createdAt.getTime();
   return {
     ...details,
+    guestClinicalRecordNumber: guest.clinicalRecordNumber,
     sedation,
     lastUpdate: wasUpdated
       ? toRecordEvent(record.updatedAt, updatedByUserId, userNames)

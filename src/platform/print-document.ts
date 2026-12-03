@@ -5,6 +5,7 @@ import PDFDocument from "pdfkit";
 
 import { EMPTY_VALUE_LABEL } from "@/components/shared/detail-list";
 
+import { formatDni } from "./dni";
 import { INSTITUTION_NAME } from "./institution";
 
 export type PrintField = { label: string; value: string; isWide?: boolean };
@@ -14,6 +15,7 @@ export type PrintSection = {
   title: string;
   fields: PrintField[];
   notice?: string | null;
+  subsections?: PrintSection[];
 };
 
 export type PrintContext = {
@@ -48,6 +50,7 @@ export const PRINT_TEXT_SIZES = {
 const ROW_GAP = 2.6;
 const SECTION_GAP_BEFORE = 11;
 const SECTION_GAP_AFTER = 5;
+const SUBSECTION_GAP_BEFORE = 8;
 // Un título de sección no queda solo al pie: se reserva lugar para dos renglones.
 const SECTION_TITLE_RESERVE = 52;
 
@@ -415,7 +418,7 @@ export function drawFields(
   }
 }
 
-function drawSectionTitle(context: PrintContext, title: string): void {
+export function drawSectionTitle(context: PrintContext, title: string): void {
   ensureSpace(context, SECTION_GAP_BEFORE + SECTION_TITLE_RESERVE);
   context.document.y += SECTION_GAP_BEFORE;
   const y = context.document.y;
@@ -432,19 +435,38 @@ function drawSectionTitle(context: PrintContext, title: string): void {
   context.document.y = lineY + SECTION_GAP_AFTER;
 }
 
+function drawSubsectionTitle(context: PrintContext, title: string): void {
+  ensureSpace(context, SUBSECTION_GAP_BEFORE + SECTION_TITLE_RESERVE);
+  context.document.y += SUBSECTION_GAP_BEFORE;
+  context.document
+    .font(PRINT_FONTS.semiBold)
+    .fontSize(PRINT_TEXT_SIZES.body)
+    .fillColor(PRINT_COLORS.brand)
+    .text(title, PAGE.marginX, context.document.y, { width: CONTENT_WIDTH });
+  context.document.y += SECTION_GAP_AFTER;
+}
+
+function drawSectionBody(context: PrintContext, section: PrintSection): void {
+  if (section.notice) {
+    drawParagraph(context, section.notice, {
+      size: PRINT_TEXT_SIZES.body,
+      color: PRINT_COLORS.muted,
+    });
+  }
+  drawFields(context, section.fields);
+}
+
 export function drawSections(
   context: PrintContext,
   sections: readonly PrintSection[],
 ): void {
   for (const section of sections) {
     drawSectionTitle(context, section.title);
-    if (section.notice) {
-      drawParagraph(context, section.notice, {
-        size: PRINT_TEXT_SIZES.body,
-        color: PRINT_COLORS.muted,
-      });
+    drawSectionBody(context, section);
+    for (const subsection of section.subsections ?? []) {
+      drawSubsectionTitle(context, subsection.title);
+      drawSectionBody(context, subsection);
     }
-    drawFields(context, section.fields);
   }
 }
 
@@ -491,6 +513,16 @@ export function drawRecordData(
   });
 }
 
+const PAGE_NUMBER_WIDTH = 80;
+
+// RF-DOC-04: el pie identifica al huésped por su nombre, su número de historia clínica y su DNI.
+export function describeGuestFooter(
+  documentName: string,
+  guest: { fullName: string; clinicalRecordNumber: number; dni: string },
+): string {
+  return `${documentName} de ${guest.fullName} · Historia clínica N.° ${guest.clinicalRecordNumber} · DNI ${formatDni(guest.dni)}`;
+}
+
 // RF-DOC-04: cada hoja identifica el documento y su número de página.
 export function drawFooters(
   document: PDFKit.PDFDocument,
@@ -511,7 +543,7 @@ export function drawFooters(
       .fontSize(PRINT_TEXT_SIZES.footer)
       .fillColor(PRINT_COLORS.muted)
       .text(identification, PAGE.marginX, textY, {
-        width: CONTENT_WIDTH / 2 + 60,
+        width: CONTENT_WIDTH - PAGE_NUMBER_WIDTH,
         ...textOptions,
       })
       .text(`Página ${index + 1} de ${range.count}`, PAGE.marginX, textY, {

@@ -24,6 +24,8 @@ import {
   HOME_SECTION,
   INVITATIONS_SECTION,
   type ManualSection,
+  MEDICAL_ORDERS_SECTION,
+  REPORTS_SECTION,
   ROLES_SECTION,
   SETTINGS_SECTION,
   SIGN_IN_SECTION,
@@ -41,8 +43,9 @@ const MANUAL_ENTRIES: readonly ManualEntry[] = [
   { section: GENERAL_USE_SECTION, isVisibleTo: EVERYONE_WITH_MANUAL_ACCESS },
   { section: SIGN_IN_SECTION, isVisibleTo: EVERYONE_WITH_MANUAL_ACCESS },
   { section: ACCOUNT_SECTION, isVisibleTo: EVERYONE_WITH_MANUAL_ACCESS },
+  { section: HOME_SECTION, isVisibleTo: EVERYONE_WITH_MANUAL_ACCESS },
   {
-    section: HOME_SECTION,
+    section: REPORTS_SECTION,
     isVisibleTo: (access) =>
       hasPermission(access, "dashboard.general_operation.view") ||
       hasPermission(access, "dashboard.admissions.view") ||
@@ -71,6 +74,11 @@ const MANUAL_ENTRIES: readonly ManualEntry[] = [
     section: DAILY_EVOLUTIONS_SECTION,
     isVisibleTo: (access) =>
       hasPermission(access, "guests.daily_evolutions.view"),
+  },
+  {
+    section: MEDICAL_ORDERS_SECTION,
+    isVisibleTo: (access) =>
+      hasPermission(access, "guests.medical_orders.view"),
   },
   {
     section: EPICRISES_SECTION,

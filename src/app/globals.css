@@ -74,9 +74,9 @@
   --border: #e1e7ec;
   --input: #7a90a4;
   --ring: #005591;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
+  --chart-1: #00579a;
+  --chart-2: #3287d3;
+  --chart-3: #75bbf6;
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
@@ -113,9 +113,9 @@
   --border: #263442;
   --input: #5f7387;
   --ring: #5aa9e6;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
+  --chart-1: #2d6ac1;
+  --chart-2: #499fe3;
+  --chart-3: #8cd1fa;
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --sidebar: #0f1821;

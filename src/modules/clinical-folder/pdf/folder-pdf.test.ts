@@ -7,8 +7,12 @@ import type { AdmissionInterviewPrint } from "@/modules/admissions";
 import type { AnnexPrint } from "@/modules/attachments";
 import type { DailyEvolutionPrint } from "@/modules/daily-evolutions";
 import type { EpicrisisPrint } from "@/modules/epicrises";
-import type { PhysicalEvaluationPrint } from "@/modules/evaluations";
+import type {
+  EvaluationPrint,
+  PhysicalEvaluationPrint,
+} from "@/modules/evaluations";
 import type { GuestPrint } from "@/modules/guests";
+import type { MedicalOrderDocument } from "@/modules/medical-orders";
 
 import {
   buildFictitiousPdf,
@@ -80,6 +84,7 @@ const FOLDER: ClinicalFolder = {
   guest: GUEST_PRINT,
   interview: null,
   dailyEvolutions: [],
+  medicalOrders: [],
   camEvaluation: null,
   physicalEvaluation: null,
   annexes: [],
@@ -106,6 +111,35 @@ function buildEpicrisisPrint(isAnnulled: boolean): EpicrisisPrint {
   };
 }
 
+function buildMedicalOrder(isAnnulled: boolean): MedicalOrderDocument {
+  const registeredAt = new Date("2026-11-13T12:00:00Z");
+  return {
+    id: "00000000-0000-4000-8000-000000000011",
+    guest: {
+      firstName: GUEST.firstName,
+      lastName: GUEST.lastName,
+      fullName: GUEST.fullName,
+      clinicalRecordNumber: GUEST.clinicalRecordNumber,
+      dni: GUEST.dni,
+    },
+    signature: "Medicina",
+    signerName: "Ana Prueba",
+    signerLicenseNumber: "MN 12345",
+    text: "GENERALES:\n1. Indicación ficticia.",
+    registeredAt,
+    updatedAt: registeredAt,
+    editableUntil: new Date("2026-11-14T12:00:00Z"),
+    annulment: isAnnulled
+      ? {
+          occurredAt: new Date("2026-11-13T13:00:00Z"),
+          responsibleLabel: "Ana Prueba",
+          reason: "Se cargó dos veces.",
+        }
+      : null,
+    clarifications: [],
+  };
+}
+
 const ANNULLED_EVOLUTION: DailyEvolutionPrint = {
   heading: "12/11/2026 10:00 · Ana Prueba · Medicina",
   text: "Texto ficticio de una evolución.",
@@ -118,8 +152,44 @@ const ANNULLED_EVOLUTION: DailyEvolutionPrint = {
 const PHYSICAL_EVALUATION: PhysicalEvaluationPrint = {
   evaluationId: "00000000-0000-4000-8000-000000000003",
   leadFields: [{ label: "Fecha de la evaluación", value: "12/11/2026" }],
-  sections: [{ title: "Dolor", fields: [], notice: "Sin dolor en la ESAS." }],
+  sections: [
+    {
+      title: "Escala de síntomas (ESAS)",
+      fields: [{ label: "Dolor", value: "0 (Nada)" }],
+    },
+    {
+      title: "Evaluación de ingreso de enfermería",
+      fields: [],
+      subsections: [
+        { title: "Dolor", fields: [], notice: "Sin dolor en la ESAS." },
+        {
+          title: "Otros",
+          fields: [
+            {
+              label: "Plan de cuidados",
+              value: "Plan ficticio.",
+              isWide: true,
+            },
+          ],
+        },
+      ],
+    },
+  ],
   recordData: [{ label: "Creada", value: "12/11/2026 10:00 por Ana Prueba" }],
+  summaryFields: [
+    { label: "ECOG", value: "ECOG 2" },
+    { label: "Dolor", value: "0 (Nada)" },
+  ],
+};
+
+const CAM_EVALUATION: EvaluationPrint = {
+  leadFields: [{ label: "Resultado", value: "Sin delirium probable" }],
+  sections: [],
+  recordData: [{ label: "Creada", value: "12/11/2026 10:00 por Ana Prueba" }],
+  summaryFields: [
+    { label: "Fecha de la evaluación", value: "12/11/2026" },
+    { label: "Resultado", value: "Sin delirium probable" },
+  ],
 };
 
 function buildAnnex(
@@ -170,9 +240,11 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     expect(indexEntries).toEqual([
       { title: "Admisión", pageNumber: 3 },
       { title: "Internación", pageNumber: 4 },
-      { title: "Evolución diaria", pageNumber: 5 },
-      { title: "CAM", pageNumber: 6 },
-      { title: "Evaluación física de ingreso", pageNumber: 7 },
+      { title: "Evaluaciones", pageNumber: 5 },
+      { title: "Evaluación CAM", pageNumber: 5, isNested: true },
+      { title: "Evaluación física de ingreso", pageNumber: 5, isNested: true },
+      { title: "Evolución diaria", pageNumber: 6 },
+      { title: "Indicaciones", pageNumber: 7 },
       { title: "Anexos", pageNumber: 8 },
       { title: "Epicrisis", pageNumber: 9 },
     ]);
@@ -190,24 +262,88 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       notice: "Este huésped se registró sin entrevista de admisión.",
       leadFields: [],
       sections: [],
+      evaluations: [],
       dailyEvolutions: [],
       recordData: [],
+      closingSections: [],
     });
   });
 
   it("RF-DOC-03: las partes sin registros siguen presentes y lo indican", () => {
     const content = buildClinicalFolderPdfContent(FOLDER);
-    const [, , dailyEvolutions, camEvaluation, physicalEvaluation] =
-      content.parts;
+    const [, , evaluations, dailyEvolutions] = content.parts;
 
+    expect(evaluations?.title).toBe("Evaluaciones");
+    expect(evaluations?.evaluations).toEqual([
+      {
+        title: "Evaluación CAM",
+        notice: "No se registró la evaluación CAM.",
+        leadFields: [],
+        sections: [],
+        recordData: [],
+      },
+      {
+        title: "Evaluación física de ingreso",
+        notice: "No se registró la evaluación física de ingreso.",
+        leadFields: [],
+        sections: [],
+        recordData: [],
+      },
+    ]);
     expect(dailyEvolutions?.notice).toBe("No hay evoluciones registradas.");
-    expect(camEvaluation?.notice).toBe("No se registró la evaluación CAM.");
-    expect(physicalEvaluation?.notice).toBe(
-      "No se registró la evaluación física de ingreso.",
+    expect(content.medicalOrdersNotice?.notice).toBe(
+      "No se registró ninguna indicación.",
     );
     expect(content.epicrisesNotice?.notice).toBe(
       "No se emitió ninguna epicrisis.",
     );
+  });
+
+  it("RF-DOC-03: Internación empieza con el número de historia clínica y termina con el resumen de ingreso", () => {
+    const [, hospitalization] = buildClinicalFolderPdfContent({
+      ...FOLDER,
+      camEvaluation: CAM_EVALUATION,
+      physicalEvaluation: PHYSICAL_EVALUATION,
+    }).parts;
+
+    expect(hospitalization?.leadFields).toEqual([
+      { label: "Número de historia clínica", value: "42" },
+    ]);
+    expect(hospitalization?.closingSections).toEqual([
+      {
+        title: "Resumen de ingreso",
+        fields: [],
+        subsections: [
+          {
+            title: "Evaluación física de ingreso",
+            fields: PHYSICAL_EVALUATION.summaryFields,
+            notice: null,
+          },
+          {
+            title: "Evaluación CAM",
+            fields: CAM_EVALUATION.summaryFields,
+            notice: null,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("RF-DOC-03: si falta una evaluación, el resumen de ingreso lo indica", () => {
+    const [, hospitalization] = buildClinicalFolderPdfContent(FOLDER).parts;
+
+    expect(hospitalization?.closingSections[0]?.subsections).toEqual([
+      {
+        title: "Evaluación física de ingreso",
+        fields: [],
+        notice: "No se registró la evaluación física de ingreso.",
+      },
+      {
+        title: "Evaluación CAM",
+        fields: [],
+        notice: "No se registró la evaluación CAM.",
+      },
+    ]);
   });
 
   it("RF-DOC-03: cada epicrisis se imprime como su documento, en hoja nueva y con su entrada en el índice", async () => {
@@ -227,23 +363,56 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     expect(countPages(pdf)).toBe(10);
   });
 
-  it("RF-DOC-03, R-12: la evolución diaria incluye las anuladas y cada evaluación sale como la pantalla", () => {
-    const [, , dailyEvolutions, camEvaluation, physicalEvaluation] =
-      buildClinicalFolderPdfContent({
-        ...FOLDER,
-        dailyEvolutions: [ANNULLED_EVOLUTION],
-        physicalEvaluation: PHYSICAL_EVALUATION,
-      }).parts;
+  it("RF-DOC-03, R-12: la evolución diaria incluye las anuladas y cada evaluación sale como la pantalla, una debajo de la otra", () => {
+    const [, , evaluations, dailyEvolutions] = buildClinicalFolderPdfContent({
+      ...FOLDER,
+      dailyEvolutions: [ANNULLED_EVOLUTION],
+      camEvaluation: CAM_EVALUATION,
+      physicalEvaluation: PHYSICAL_EVALUATION,
+    }).parts;
 
     expect(dailyEvolutions?.notice).toBeNull();
     expect(dailyEvolutions?.dailyEvolutions).toEqual([ANNULLED_EVOLUTION]);
-    expect(camEvaluation?.notice).toBe("No se registró la evaluación CAM.");
-    expect(physicalEvaluation).toMatchObject({
-      notice: null,
-      leadFields: PHYSICAL_EVALUATION.leadFields,
-      sections: PHYSICAL_EVALUATION.sections,
-      recordData: PHYSICAL_EVALUATION.recordData,
+    expect(evaluations?.evaluations).toEqual([
+      {
+        title: "Evaluación CAM",
+        notice: null,
+        leadFields: CAM_EVALUATION.leadFields,
+        sections: CAM_EVALUATION.sections,
+        recordData: CAM_EVALUATION.recordData,
+      },
+      {
+        title: "Evaluación física de ingreso",
+        notice: null,
+        leadFields: PHYSICAL_EVALUATION.leadFields,
+        sections: PHYSICAL_EVALUATION.sections,
+        recordData: PHYSICAL_EVALUATION.recordData,
+      },
+    ]);
+  });
+
+  it("RF-DOC-03: una evaluación que no entra en la hoja sigue en la siguiente, con su entrada en el índice", async () => {
+    const longCamEvaluation: EvaluationPrint = {
+      ...CAM_EVALUATION,
+      leadFields: Array.from({ length: 40 }, (_, position) => ({
+        label: `Dato ficticio ${position}`,
+        value: "Valor ficticio de una línea.",
+        isWide: true,
+      })),
+    };
+
+    const { indexEntries, pageCount, pdf } = await renderClinicalFolderPdf({
+      ...FOLDER,
+      camEvaluation: longCamEvaluation,
+      physicalEvaluation: PHYSICAL_EVALUATION,
     });
+
+    expect(indexEntries.slice(2, 5)).toEqual([
+      { title: "Evaluaciones", pageNumber: 5 },
+      { title: "Evaluación CAM", pageNumber: 5, isNested: true },
+      { title: "Evaluación física de ingreso", pageNumber: 6, isNested: true },
+    ]);
+    expect(countPages(pdf)).toBe(pageCount);
   });
 
   it("RF-DOC-03, R-21: una entrevista anulada se imprime marcada como anulada", () => {
@@ -295,9 +464,9 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     });
   });
 
-  it("RF-DOC-04: identifica cada hoja con el nombre y el DNI", () => {
+  it("RF-DOC-04: identifica cada hoja con el nombre, el número de historia clínica y el DNI", () => {
     expect(buildClinicalFolderPdfContent(FOLDER).footer).toBe(
-      "Carpeta de José María Núñez, DNI 11.222.333",
+      "Carpeta de José María Núñez · Historia clínica N.° 42 · DNI 11.222.333",
     );
   });
 
@@ -310,6 +479,27 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(pageCount).toBe(9);
     expect(countPages(pdf)).toBe(9);
+  });
+
+  it("RF-DOC-03, RF-IND-08: cada indicación sale con su formato en hoja nueva, también las anuladas, con una sola entrada en el índice", async () => {
+    const medicalOrders = [buildMedicalOrder(true), buildMedicalOrder(false)];
+    const folder = { ...FOLDER, medicalOrders };
+
+    const content = buildClinicalFolderPdfContent(folder);
+    const { pdf, pageCount, indexEntries } =
+      await renderClinicalFolderPdf(folder);
+
+    expect(content.medicalOrdersNotice).toBeNull();
+    expect(content.medicalOrders.map(({ isAnnulled }) => isAnnulled)).toEqual([
+      true,
+      false,
+    ]);
+    expect(indexEntries.slice(6, 8)).toEqual([
+      { title: "Indicaciones", pageNumber: 7 },
+      { title: "Anexos", pageNumber: 9 },
+    ]);
+    expect(pageCount).toBe(10);
+    expect(countPages(pdf)).toBe(10);
   });
 
   it("CS-06: una evolución diaria larga sigue en hojas nuevas de la misma parte", async () => {
@@ -351,7 +541,7 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       updateMetadata: false,
     });
 
-    expect(result.indexEntries.slice(5)).toEqual([
+    expect(result.indexEntries.slice(7)).toEqual([
       { title: "Anexos", pageNumber: 8 },
       { title: "estudio.pdf", pageNumber: 8, isNested: true },
       { title: "foto.png", pageNumber: 10, isNested: true },
@@ -415,7 +605,7 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       annexes: [buildAnnex("informe.docx", "word", null)],
     });
 
-    expect(indexEntries.slice(5, 7)).toEqual([
+    expect(indexEntries.slice(7, 9)).toEqual([
       { title: "Anexos", pageNumber: 8 },
       {
         title: "informe.docx · No se imprime: es un archivo de Word",

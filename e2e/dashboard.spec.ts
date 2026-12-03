@@ -13,7 +13,7 @@ test.use({ extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.110" } });
 test("RF-DAS-02: el reporte Calidad de datos muestra las opciones activas y enlaza al catálogo", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/reportes");
   await signIn(page);
 
   const report = page.getByRole("region", { name: "Calidad de datos" });
@@ -29,7 +29,7 @@ test("RF-DAS-02: el reporte Calidad de datos muestra las opciones activas y enla
 test("RF-DAS-02, 7.2: el reporte Calidad de datos muestra los adjuntos clínicos vigentes", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/reportes");
   await signIn(page);
 
   const report = page.getByRole("region", { name: "Calidad de datos" });
@@ -50,7 +50,7 @@ test("RF-DAS-02, 7.2: el reporte Calidad de datos muestra los adjuntos clínicos
   await expect(report.getByRole("row", { name: /^Total \d+$/ })).toBeVisible();
 });
 
-test("CA-20, RF-DAS-01: un rol sin permiso del reporte no lo ve", async ({
+test("CA-20, RF-DAS-01: un rol sin permisos de reportes no abre Reportes y su inicio no muestra datos", async ({
   page,
 }) => {
   const email = "sin.reportes@hospicare.test";
@@ -59,24 +59,27 @@ test("CA-20, RF-DAS-01: un rol sin permiso del reporte no lo ve", async ({
   ]);
   await createFictitiousUser(email, roleId);
 
-  await page.goto("/");
+  await page.goto("/reportes");
   await signIn(page, FICTITIOUS_SUPER_USER.password, email);
 
   await expect(
-    page.getByText("Todavía no hay reportes para mostrar."),
+    page.getByRole("heading", { name: "Acceso restringido" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Calidad de datos" }),
   ).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Reportes" })).toHaveCount(0);
+
+  await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Operación general" }),
-  ).toHaveCount(0);
+    page.getByText("No hay nada para mostrar en el inicio con tus permisos."),
+  ).toBeVisible();
 });
 
 test("RF-DAS-02, 7.2: el reporte Epicrisis muestra sus indicadores y enlaza al listado", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/reportes");
   await signIn(page);
 
   const report = page.getByRole("region", { name: "Epicrisis" });

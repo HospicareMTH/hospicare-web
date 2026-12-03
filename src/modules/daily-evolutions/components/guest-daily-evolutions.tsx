@@ -4,15 +4,12 @@ import {
   hasPermission,
   type UserAccess,
 } from "@/modules/access";
+import { resolveProfessionalSignature } from "@/modules/catalogs";
 import type { GuestTabSlot } from "@/modules/guests";
+import { isWithinEditWindow } from "@/modules/settings";
 import { formatDateTime } from "@/platform/dates";
 
-import {
-  type DailyEvolutionView,
-  isWithinEditWindow,
-  listDailyEvolutions,
-  resolveSignature,
-} from "../service";
+import { type DailyEvolutionView, listDailyEvolutions } from "../service";
 import { DailyEvolutionComposer } from "./daily-evolution-composer";
 import {
   DailyEvolutionEntry,
@@ -30,7 +27,7 @@ function toEntryData(
   clarificationSignature: string | null,
   now: Date,
 ): DailyEvolutionEntryData {
-  const isWithinWindow = isWithinEditWindow(evolution, now);
+  const isWithinWindow = isWithinEditWindow(evolution.editableUntil, now);
   const isAuthor = evolution.authorUserId === access.userId;
   const canChange = canChangeGuestRecords(guest) && isAuthor && isWithinWindow;
   const wasModified =
@@ -75,7 +72,7 @@ export async function GuestDailyEvolutions({ guest }: { guest: GuestTabSlot }) {
     hasPermission(access, "guests.daily_evolutions.create");
   const [evolutions, signature] = await Promise.all([
     listDailyEvolutions(guest.id),
-    canWrite ? resolveSignature(access.userId) : null,
+    canWrite ? resolveProfessionalSignature(access.userId) : null,
   ]);
   const now = new Date();
 

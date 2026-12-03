@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { resetTestDatabase } from "@/platform/database/test-database";
 
-import { getAdmissionsReport } from "./service";
+import {
+  countRecentAdmissionInterviewsByDay,
+  getAdmissionsReport,
+  listPendingDecisionInterviews,
+} from "./service";
 import { insertInterview } from "./test-fixtures";
 
 type InterviewOverrides = Parameters<typeof insertInterview>[0];
@@ -86,5 +90,59 @@ describe("admisiones: reporte del inicio", () => {
       pendingDecisionCount: 0,
       withHealthInsuranceCount: 0,
     });
+  });
+
+  it("7.2, RN-01: reparte las entrevistas por día calendario en hora de Buenos Aires, sin anuladas", async () => {
+    await insertInterview({ createdAt: new Date("2026-11-17T02:30:00Z") });
+    await insertInterview({ createdAt: new Date("2026-11-17T03:30:00Z") });
+    await insertInterview({ createdAt: NOW });
+    await insertInterview({
+      createdAt: NOW,
+      annulledAt: NOW,
+      annulmentReason: "Motivo ficticio",
+    });
+    await insertInterview({ createdAt: EIGHT_DAYS_AGO });
+
+    expect(await countRecentAdmissionInterviewsByDay(NOW)).toEqual([
+      { date: "2026-11-11", count: 0 },
+      { date: "2026-11-12", count: 0 },
+      { date: "2026-11-13", count: 0 },
+      { date: "2026-11-14", count: 0 },
+      { date: "2026-11-15", count: 0 },
+      { date: "2026-11-16", count: 1 },
+      { date: "2026-11-17", count: 2 },
+    ]);
+  });
+
+  it("7.2: las entrevistas a decidir son las no anuladas sin huésped, la más antigua primero", async () => {
+    const acceptedId = await insertInterviewId({ interviewDate: "2026-11-01" });
+    await insertInterview({
+      interviewDate: "2026-11-02",
+      annulledAt: SIX_DAYS_AGO,
+      annulmentReason: "Motivo ficticio",
+    });
+    const newerId = await insertInterviewId({
+      interviewDate: "2026-11-15",
+      guestFirstName: "Beatriz",
+      guestLastName: "Ficticia",
+    });
+    const olderId = await insertInterviewId({
+      interviewDate: "2026-11-05",
+      guestFirstName: "Alba",
+      guestLastName: "Inventada",
+    });
+
+    expect(await listPendingDecisionInterviews([acceptedId])).toEqual([
+      {
+        id: olderId,
+        guestFullName: "Alba Inventada",
+        interviewDate: "2026-11-05",
+      },
+      {
+        id: newerId,
+        guestFullName: "Beatriz Ficticia",
+        interviewDate: "2026-11-15",
+      },
+    ]);
   });
 });

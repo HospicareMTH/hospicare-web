@@ -33,6 +33,7 @@ describe("buscador global", () => {
       "Cómo se usa el sistema",
       "Ingreso",
       "Mi cuenta",
+      "Inicio",
     ]);
   });
 

@@ -11,17 +11,26 @@ import {
 export const LAST_CLINICAL_RECORD_NUMBER_KEY = "last_clinical_record_number";
 export const DAILY_EVOLUTION_EDIT_WINDOW_KEY = "daily_evolution_edit_window";
 export const EPICRISIS_EDIT_WINDOW_KEY = "epicrisis_edit_window";
+export const MEDICAL_ORDER_EDIT_WINDOW_KEY = "medical_order_edit_window";
+export const MEDICAL_ORDER_TEMPLATE_KEY = "medical_order_template";
 
 export const SYSTEM_SETTING_KEYS = [
   LAST_CLINICAL_RECORD_NUMBER_KEY,
   DAILY_EVOLUTION_EDIT_WINDOW_KEY,
   EPICRISIS_EDIT_WINDOW_KEY,
+  MEDICAL_ORDER_EDIT_WINDOW_KEY,
+  MEDICAL_ORDER_TEMPLATE_KEY,
 ] as const;
 
 export type SystemSettingKey = (typeof SYSTEM_SETTING_KEYS)[number];
 
 export type EditWindowSettingKey =
-  typeof DAILY_EVOLUTION_EDIT_WINDOW_KEY | typeof EPICRISIS_EDIT_WINDOW_KEY;
+  | typeof DAILY_EVOLUTION_EDIT_WINDOW_KEY
+  | typeof EPICRISIS_EDIT_WINDOW_KEY
+  | typeof MEDICAL_ORDER_EDIT_WINDOW_KEY;
+
+// RF-CFG-06: la plantilla puede quedar vacía y llega hasta 10.000 caracteres.
+export const MEDICAL_ORDER_TEMPLATE_MAX_LENGTH = 10_000;
 
 export const EDIT_WINDOW_UNITS = ["minutes", "hours", "days"] as const;
 
@@ -67,7 +76,7 @@ export const systemSettings = pgTable(
   (table) => [
     check(
       "system_settings_key_values",
-      sql`${table.key} in ('last_clinical_record_number', 'daily_evolution_edit_window', 'epicrisis_edit_window')`,
+      sql`${table.key} in ('last_clinical_record_number', 'daily_evolution_edit_window', 'epicrisis_edit_window', 'medical_order_edit_window', 'medical_order_template')`,
     ),
     check(
       "system_settings_last_clinical_record_number_format",
@@ -84,6 +93,16 @@ export const systemSettings = pgTable(
       EPICRISIS_EDIT_WINDOW_KEY,
       table.key,
       table.value,
+    ),
+    editWindowFormatCheck(
+      "system_settings_medical_order_edit_window_format",
+      MEDICAL_ORDER_EDIT_WINDOW_KEY,
+      table.key,
+      table.value,
+    ),
+    check(
+      "system_settings_medical_order_template_format",
+      sql`${table.key} <> 'medical_order_template' or (jsonb_typeof(${table.value}) = 'string' and char_length(${table.value} #>> '{}') <= ${sql.raw(String(MEDICAL_ORDER_TEMPLATE_MAX_LENGTH))})`,
     ),
   ],
 );

@@ -18,7 +18,12 @@ import {
   runInTransactionAs,
 } from "@/platform/database/client";
 import { isClosedRecordViolation } from "@/platform/database/errors";
-import { getReportWindowStart, REPORT_WINDOW_DAYS } from "@/platform/dates";
+import {
+  type DailyCount,
+  getReportWindowStart,
+  REPORT_WINDOW_DAYS,
+  spreadOverReportWindow,
+} from "@/platform/dates";
 import { formatDni, removeDniSeparators } from "@/platform/dni";
 import {
   formatListSort,
@@ -54,12 +59,14 @@ import {
   type AdmissionInterviewSearch,
   annulAdmissionInterviewRecord,
   countAdmissionInterviewRecords,
+  countActiveAdmissionInterviewsByBusinessDay,
   countAdmissionInterviewsForReport,
   findAdmissionInterviewRecord,
   hasActiveInterviewWithDni,
   insertAdmissionInterview,
   listActiveInterviewIdsWithDni,
   listAdmissionInterviewRecords,
+  listPendingDecisionInterviewRecords,
   listUsedFilterIds,
   listActiveAdmissionInterviewIds,
   lockAdmissionInterviewAnnulment,
@@ -850,6 +857,34 @@ export async function loadInterviewFormOptions(
     },
     religionOtherOptionId,
   };
+}
+
+export type PendingDecisionInterview = {
+  id: string;
+  guestFullName: string;
+  interviewDate: string;
+};
+
+export async function listPendingDecisionInterviews(
+  acceptedInterviewIds: readonly string[],
+): Promise<PendingDecisionInterview[]> {
+  const records =
+    await listPendingDecisionInterviewRecords(acceptedInterviewIds);
+  return records.map((record) => ({
+    id: record.id,
+    guestFullName: `${record.guestFirstName} ${record.guestLastName}`,
+    interviewDate: record.interviewDate,
+  }));
+}
+
+// 7.2: las entrevistas registradas cada día de la ventana, sin anuladas.
+export async function countRecentAdmissionInterviewsByDay(
+  now: Date = new Date(),
+): Promise<DailyCount[]> {
+  const counts = await countActiveAdmissionInterviewsByBusinessDay(
+    getReportWindowStart(now),
+  );
+  return spreadOverReportWindow(now, counts);
 }
 
 export type AdmissionsReport = {

@@ -6,28 +6,34 @@ import {
 import {
   type ActionResult,
   type OperationResult,
+  reject,
   SUCCESS,
 } from "@/platform/operation-result";
 
 import {
   findEditWindowRecord,
   findLastClinicalRecordNumberRecord,
+  findMedicalOrderTemplateRecord,
   lockEditWindowValue,
+  lockMedicalOrderTemplateRecord,
   saveEditWindowValue,
   lockLastClinicalRecordNumberValue,
   saveAssignedClinicalRecordNumberValue,
   saveLastClinicalRecordNumberValue,
+  saveMedicalOrderTemplateValue,
 } from "./repository";
 import {
   describeMinimumNumber,
   type EditWindow,
   storedClinicalRecordNumberSchema,
   storedEditWindowSchema,
+  storedMedicalOrderTemplateSchema,
 } from "./schemas";
 import {
   DAILY_EVOLUTION_EDIT_WINDOW_KEY,
   type EditWindowSettingKey,
   EPICRISIS_EDIT_WINDOW_KEY,
+  MEDICAL_ORDER_EDIT_WINDOW_KEY,
 } from "./tables";
 
 export type ClinicalRecordNumberSetting = {
@@ -123,6 +129,8 @@ const MISSING_EDIT_WINDOW_MESSAGES: Record<EditWindowSettingKey, string> = {
     "Falta el parámetro de la ventana de edición de evoluciones.",
   [EPICRISIS_EDIT_WINDOW_KEY]:
     "Falta el parámetro de la ventana de edición de epicrisis.",
+  [MEDICAL_ORDER_EDIT_WINDOW_KEY]:
+    "Falta el parámetro de la ventana de edición de indicaciones.",
 };
 
 async function findEditWindowOrFail(key: EditWindowSettingKey) {
@@ -143,6 +151,11 @@ export async function getEditWindowSetting(
 // RF-CFG-02: la ventana vigente al registrar una evolución.
 export async function getDailyEvolutionEditWindow(): Promise<EditWindow> {
   return (await findEditWindowOrFail(DAILY_EVOLUTION_EDIT_WINDOW_KEY)).window;
+}
+
+// RF-CFG-05: la ventana vigente al registrar una indicación.
+export async function getMedicalOrderEditWindow(): Promise<EditWindow> {
+  return (await findEditWindowOrFail(MEDICAL_ORDER_EDIT_WINDOW_KEY)).window;
 }
 
 // RF-CFG-01: la ventana vigente al emitir una epicrisis.
@@ -175,4 +188,61 @@ export function updateEditWindow(
     await saveEditWindowValue(transaction, key, nextWindow, actorUserId);
     return SUCCESS;
   });
+}
+
+export const MEDICAL_ORDER_TEMPLATE_REJECTION_MESSAGES = {
+  changedMeanwhile:
+    "Otra persona cambió la plantilla mientras la editabas, así que tus cambios no se guardaron. Actualizá la pantalla para ver la versión actual.",
+} as const;
+
+const MISSING_MEDICAL_ORDER_TEMPLATE_MESSAGE =
+  "Falta el parámetro de la plantilla de indicaciones.";
+
+export type MedicalOrderTemplateSetting = {
+  template: string;
+  version: string;
+  lastModification: SettingModification | null;
+};
+
+function toVersion(updatedAt: Date): string {
+  return updatedAt.toISOString();
+}
+
+// RF-CFG-06: la plantilla vigente y su versión, para no pisar el cambio de otra persona.
+export async function getMedicalOrderTemplateSetting(): Promise<MedicalOrderTemplateSetting> {
+  const record = await findMedicalOrderTemplateRecord();
+  if (!record) {
+    throw new Error(MISSING_MEDICAL_ORDER_TEMPLATE_MESSAGE);
+  }
+  return {
+    template: storedMedicalOrderTemplateSchema.parse(record.value),
+    version: toVersion(record.updatedAt),
+    lastModification: await describeModification(record),
+  };
+}
+
+export function updateMedicalOrderTemplate(
+  actorUserId: string,
+  expectedVersion: string,
+  template: string,
+): Promise<OperationResult> {
+  return runInTransactionAs(actorUserId, async (transaction) => {
+    const saved = await lockMedicalOrderTemplateRecord(transaction);
+    if (!saved) {
+      throw new Error(MISSING_MEDICAL_ORDER_TEMPLATE_MESSAGE);
+    }
+    if (toVersion(saved.updatedAt) !== expectedVersion) {
+      return reject(MEDICAL_ORDER_TEMPLATE_REJECTION_MESSAGES.changedMeanwhile);
+    }
+    if (storedMedicalOrderTemplateSchema.parse(saved.value) === template) {
+      return SUCCESS;
+    }
+    await saveMedicalOrderTemplateValue(transaction, template, actorUserId);
+    return SUCCESS;
+  });
+}
+
+// RF-IND-02: el texto con el que empieza una indicación nueva.
+export async function getMedicalOrderTemplate(): Promise<string> {
+  return (await getMedicalOrderTemplateSetting()).template;
 }

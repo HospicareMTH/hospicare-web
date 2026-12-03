@@ -1,10 +1,13 @@
 "use server";
 
+import { z } from "zod";
+
 import { requirePermission } from "@/modules/access";
 import {
   type ActionResult,
   refreshOnSuccess,
   toInvalidResult,
+  toRejectedResult,
 } from "@/platform/operation-result";
 
 import {
@@ -12,12 +15,20 @@ import {
   editWindowInputSchema,
   type LastClinicalRecordNumberInput,
   lastClinicalRecordNumberInputSchema,
+  type MedicalOrderTemplateInput,
+  medicalOrderTemplateInputSchema,
 } from "./schemas";
-import { updateEditWindow, updateLastClinicalRecordNumber } from "./service";
+import {
+  MEDICAL_ORDER_TEMPLATE_REJECTION_MESSAGES,
+  updateEditWindow,
+  updateLastClinicalRecordNumber,
+  updateMedicalOrderTemplate,
+} from "./service";
 import {
   DAILY_EVOLUTION_EDIT_WINDOW_KEY,
   type EditWindowSettingKey,
   EPICRISIS_EDIT_WINDOW_KEY,
+  MEDICAL_ORDER_EDIT_WINDOW_KEY,
 } from "./tables";
 
 export async function updateLastClinicalRecordNumberAction(
@@ -59,4 +70,36 @@ export async function updateEpicrisisEditWindowAction(
   input: EditWindowInput,
 ): Promise<ActionResult> {
   return saveEditWindow(EPICRISIS_EDIT_WINDOW_KEY, input);
+}
+
+export async function updateMedicalOrderEditWindowAction(
+  input: EditWindowInput,
+): Promise<ActionResult> {
+  return saveEditWindow(MEDICAL_ORDER_EDIT_WINDOW_KEY, input);
+}
+
+const templateVersionSchema = z.iso.datetime({
+  error: MEDICAL_ORDER_TEMPLATE_REJECTION_MESSAGES.changedMeanwhile,
+});
+
+export async function updateMedicalOrderTemplateAction(
+  version: string,
+  input: MedicalOrderTemplateInput,
+): Promise<ActionResult> {
+  const { access } = await requirePermission("admin.system_settings.update");
+  const parsedVersion = templateVersionSchema.safeParse(version);
+  if (!parsedVersion.success) {
+    return toRejectedResult(parsedVersion.error);
+  }
+  const parsedInput = medicalOrderTemplateInputSchema.safeParse(input);
+  if (!parsedInput.success) {
+    return toInvalidResult(parsedInput.error);
+  }
+  return refreshOnSuccess(
+    await updateMedicalOrderTemplate(
+      access.userId,
+      parsedVersion.data,
+      parsedInput.data.template,
+    ),
+  );
 }

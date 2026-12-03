@@ -1,20 +1,26 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import { LoadingStatus } from "@/components/shared/loading-status";
 import { HOME_DESTINATION } from "@/components/shared/navigation";
 import { SectionSheet } from "@/components/shared/section-sheet";
 import { EmailVerificationNotice } from "@/modules/access";
-import { DashboardReports } from "@/modules/dashboard";
+import { HomeScreen } from "@/modules/dashboard";
 
 export const metadata: Metadata = {
   title: "Inicio",
-  description: "Reportes operativos del Hospice Madre Teresa.",
+  description:
+    "Actividad de la semana, huéspedes internados y entrevistas a decidir.",
+  robots: { index: false, follow: false },
 };
 
 export default function HomePage() {
   return (
     <SectionSheet destination={HOME_DESTINATION}>
       <EmailVerificationNotice />
-      <DashboardReports />
+      <Suspense fallback={<LoadingStatus label="Cargando el inicio…" />}>
+        <HomeScreen />
+      </Suspense>
     </SectionSheet>
   );
 }

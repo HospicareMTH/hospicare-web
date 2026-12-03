@@ -1,7 +1,13 @@
+import { forbidden } from "next/navigation";
+
+import { REPORTS_DESTINATION } from "@/components/shared/navigation";
 import {
   countActiveUsers,
   countPendingInvitations,
   countRoles,
+  type CurrentUser,
+  filterAllowedDestinations,
+  getCurrentUser,
   hasPermission,
   type UserAccess,
 } from "@/modules/access";
@@ -9,7 +15,10 @@ import { ACTIVITY_LOG_LIST_EXPORTED_ACTION } from "@/modules/activity-log";
 import {
   ADMISSION_INTERVIEW_LIST_EXPORTED_ACTION,
   type AdmissionsReport,
+  countRecentAdmissionInterviewsByDay,
   getAdmissionsReport,
+  listPendingDecisionInterviews,
+  type PendingDecisionInterview,
 } from "@/modules/admissions";
 import {
   type AttachmentsReport,
@@ -23,7 +32,10 @@ import {
   listVisibleCatalogs,
 } from "@/modules/catalogs";
 import { countRecentFolderPrints } from "@/modules/clinical-folder";
-import { countRecentDailyEvolutions } from "@/modules/daily-evolutions";
+import {
+  countRecentDailyEvolutions,
+  countRecentDailyEvolutionsByDay,
+} from "@/modules/daily-evolutions";
 import {
   EPICRISIS_LIST_EXPORTED_ACTION,
   type EpicrisesReport,
@@ -36,10 +48,27 @@ import {
 import {
   GUEST_LIST_EXPORTED_ACTION,
   getGuestsReport,
+  type GuestInCare,
   type GuestsReport,
   listAcceptedInterviewIds,
+  listGuestsInCare,
 } from "@/modules/guests";
-import { getReportWindowStart, REPORT_WINDOW_DAYS } from "@/platform/dates";
+import {
+  countRecentMedicalOrders,
+  countRecentMedicalOrdersByDay,
+} from "@/modules/medical-orders";
+import { runInTransactionAs } from "@/platform/database/client";
+import {
+  type DailyCount,
+  getReportWindowStart,
+  listReportWindowDates,
+  REPORT_WINDOW_DAYS,
+} from "@/platform/dates";
+import { type OperationResult, SUCCESS } from "@/platform/operation-result";
+
+import { findHomeViewPreference, upsertHomeViewPreference } from "./repository";
+import type { HomeViewPreference } from "./schemas";
+import type { HomeBlock } from "./tables";
 
 export type ActiveCatalogEntryRow = {
   slug: string;
@@ -159,6 +188,8 @@ const CLINICAL_RECORD_CREATED_ACTIONS = [
   "physical_evaluation.created",
   "daily_evolution.created",
   "daily_evolution_clarification.created",
+  "medical_order.created",
+  "medical_order_clarification.created",
   "attachment.uploaded",
   "epicrisis.created",
 ];
@@ -257,6 +288,7 @@ export async function getEpicrisesReportFor(
 export type ClinicalFollowUpReport = EvaluationFindingsReport & {
   windowDays: number;
   recentDailyEvolutionCount: number;
+  recentMedicalOrderCount: number;
 };
 
 export async function getClinicalFollowUpReportFor(
@@ -270,5 +302,159 @@ export async function getClinicalFollowUpReportFor(
     ...(await getEvaluationFindingsReport()),
     windowDays: REPORT_WINDOW_DAYS,
     recentDailyEvolutionCount: await countRecentDailyEvolutions(now),
+    recentMedicalOrderCount: await countRecentMedicalOrders(now),
   };
+}
+
+// RF-DAS-01: Reportes se abre con el permiso de al menos uno de sus reportes.
+export async function requireAnyReportPermission(): Promise<CurrentUser> {
+  const currentUser = await getCurrentUser();
+  if (
+    filterAllowedDestinations(currentUser.access, [REPORTS_DESTINATION])
+      .length === 0
+  ) {
+    forbidden();
+  }
+  return currentUser;
+}
+
+// RF-DAS-03: sin preferencia guardada, todos los bloques visibles y la actividad en números.
+export const DEFAULT_HOME_VIEW_PREFERENCE: HomeViewPreference = {
+  hiddenBlocks: [],
+  weeklyActivityView: "numbers",
+};
+
+export async function getHomeViewPreference(
+  userId: string,
+): Promise<HomeViewPreference> {
+  return (await findHomeViewPreference(userId)) ?? DEFAULT_HOME_VIEW_PREFERENCE;
+}
+
+export async function saveHomeViewPreference(
+  userId: string,
+  preference: HomeViewPreference,
+): Promise<OperationResult> {
+  await runInTransactionAs(userId, (transaction) =>
+    upsertHomeViewPreference(transaction, userId, preference),
+  );
+  return SUCCESS;
+}
+
+export type WeeklyActivityKind =
+  "dailyEvolutions" | "medicalOrders" | "admissionInterviews";
+
+export type WeeklyActivitySeries = {
+  kind: WeeklyActivityKind;
+  total: number;
+  dailyCounts: DailyCount[];
+};
+
+export type WeeklyActivity = {
+  windowDates: string[];
+  series: WeeklyActivitySeries[];
+};
+
+export type HomeOverview = {
+  availableBlocks: HomeBlock[];
+  preference: HomeViewPreference;
+  weeklyActivity: WeeklyActivity | null;
+  guestsInCare: GuestInCare[] | null;
+  pendingInterviews: PendingDecisionInterview[] | null;
+  canCreateInterview: boolean;
+  canCreateGuest: boolean;
+};
+
+function toSeries(
+  kind: WeeklyActivityKind,
+  dailyCounts: DailyCount[],
+): WeeklyActivitySeries {
+  return {
+    kind,
+    total: dailyCounts.reduce((total, { count }) => total + count, 0),
+    dailyCounts,
+  };
+}
+
+// 7.2: evoluciones e indicaciones con el reporte Seguimiento clínico; entrevistas con el de Admisiones.
+async function getWeeklyActivityFor(
+  access: UserAccess,
+  now: Date,
+): Promise<WeeklyActivity | null> {
+  const canViewClinicalActivity = hasPermission(
+    access,
+    "dashboard.clinical_follow_up.view",
+  );
+  const canViewAdmissionsActivity = hasPermission(
+    access,
+    "dashboard.admissions.view",
+  );
+  if (!canViewClinicalActivity && !canViewAdmissionsActivity) {
+    return null;
+  }
+  const [dailyEvolutions, medicalOrders, admissionInterviews] =
+    await Promise.all([
+      canViewClinicalActivity ? countRecentDailyEvolutionsByDay(now) : null,
+      canViewClinicalActivity ? countRecentMedicalOrdersByDay(now) : null,
+      canViewAdmissionsActivity
+        ? countRecentAdmissionInterviewsByDay(now)
+        : null,
+    ]);
+  const series = [
+    dailyEvolutions && toSeries("dailyEvolutions", dailyEvolutions),
+    medicalOrders && toSeries("medicalOrders", medicalOrders),
+    admissionInterviews && toSeries("admissionInterviews", admissionInterviews),
+  ].filter((entry): entry is WeeklyActivitySeries => entry !== null);
+  return { windowDates: listReportWindowDates(now), series };
+}
+
+async function getPendingInterviewsFor(
+  access: UserAccess,
+): Promise<PendingDecisionInterview[] | null> {
+  if (!hasPermission(access, "admissions.interviews.view")) {
+    return null;
+  }
+  return listPendingDecisionInterviews(await listAcceptedInterviewIds());
+}
+
+// RF-DAS-01: cada bloque se consulta solo si el rol tiene su permiso; los ocultos tampoco se consultan.
+export async function getHomeOverviewFor(
+  { access }: CurrentUser,
+  now: Date = new Date(),
+): Promise<HomeOverview> {
+  const preference = await getHomeViewPreference(access.userId);
+  const isShown = (block: HomeBlock) =>
+    !preference.hiddenBlocks.includes(block);
+  const [weeklyActivity, guestsInCare, pendingInterviews] = await Promise.all([
+    isShown("weekly_activity") ? getWeeklyActivityFor(access, now) : null,
+    isShown("guests_in_care") && hasPermission(access, "guests.records.view")
+      ? listGuestsInCare(now)
+      : null,
+    isShown("pending_interviews") ? getPendingInterviewsFor(access) : null,
+  ]);
+  return {
+    availableBlocks: listAvailableBlocks(access),
+    preference,
+    weeklyActivity,
+    guestsInCare,
+    pendingInterviews,
+    canCreateInterview: hasPermission(access, "admissions.interviews.create"),
+    canCreateGuest: hasPermission(access, "guests.records.manual_create"),
+  };
+}
+
+function listAvailableBlocks(access: UserAccess): HomeBlock[] {
+  const blocks: HomeBlock[] = [];
+  if (
+    hasPermission(access, "dashboard.clinical_follow_up.view") ||
+    hasPermission(access, "dashboard.admissions.view")
+  ) {
+    blocks.push("weekly_activity");
+  }
+  if (hasPermission(access, "guests.records.view")) {
+    blocks.push("guests_in_care");
+  }
+  if (hasPermission(access, "admissions.interviews.view")) {
+    blocks.push("pending_interviews");
+  }
+  return blocks;
 }
