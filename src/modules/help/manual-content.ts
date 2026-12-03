@@ -210,8 +210,71 @@ export const ACCOUNT_SECTION: ManualSection = {
 export const HOME_SECTION: ManualSection = {
   id: "inicio",
   title: "Inicio",
+  summary:
+    "Muestra lo que conviene tener a mano en el día: la actividad de la semana, los huéspedes internados y las entrevistas a decidir.",
+  audience:
+    "Todas las personas con cuenta. Cada bloque aparece si tu rol tiene su permiso.",
+  topics: [
+    {
+      title: "Actividad de la semana",
+      paragraphs: [
+        "Muestra cuántas evoluciones, indicaciones y entrevistas se registraron hoy y en los 6 días anteriores, por día calendario en hora de Buenos Aires. No cuenta las anuladas, ni las evoluciones e indicaciones de huéspedes anulados.",
+        "Las evoluciones y las indicaciones se ven si tu rol tiene el reporte Seguimiento clínico; las entrevistas, si tiene el reporte Admisiones.",
+        "Podés verla en números, con el total de cada tipo, o en un gráfico de barras con un valor por día. Al pasar el puntero sobre una barra, ves el detalle de ese día.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Huéspedes internados",
+      paragraphs: [
+        "Lista los huéspedes vigentes sin epicrisis activa, ordenados por apellido. De cada uno muestra el nombre, el número de historia clínica, los días de internación y la fecha de ingreso. El día del ingreso cuenta como día 1.",
+        "Tocá un huésped para abrir su ficha. «Ver todos» abre el listado de Huéspedes.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Entrevistas a decidir",
+      paragraphs: [
+        "Lista las entrevistas vigentes que todavía no pasaron a huésped, de la más antigua a la más nueva, con el nombre del huésped y la fecha de la entrevista.",
+        "Tocá una entrevista para abrirla. «Ver todos» abre el listado de Admisiones.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Accesos rápidos",
+      paragraphs: [
+        "Si tu rol puede cargarlos, «Nueva entrevista» y «Nuevo huésped» abren sus formularios.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Personalizar el inicio",
+      paragraphs: [
+        "Podés elegir qué bloques ver y si la actividad se muestra en números o en un gráfico. Tu elección queda guardada para vos y se mantiene la próxima vez que entres, desde cualquier dispositivo.",
+      ],
+      steps: [
+        "Tocá «Personalizar».",
+        "Marcá los bloques que querés ver y desmarcá los que no.",
+        "En «Ver la actividad en», elegí «Números» o «Gráfico».",
+      ],
+    },
+  ],
+  states: [],
+  rules: [
+    "Cada bloque se calcula solo si tu rol tiene su permiso. Los bloques que ocultás tampoco se calculan.",
+    "Si tu rol no tiene permiso para ningún bloque, el inicio te lo avisa.",
+    "Si no se pudo guardar tu elección, el inicio vuelve a como estaba y te avisa.",
+  ],
+  decisions: [
+    "Mientras no cambies nada, se ven todos los bloques y la actividad en números.",
+  ],
+};
+
+export const REPORTS_SECTION: ManualSection = {
+  id: "reportes",
+  title: "Reportes",
   summary: "Muestra los reportes del hospice que tu rol te permite ver.",
-  audience: "Quienes tengan permiso para ver cada reporte.",
+  audience: "Quienes tengan permiso para ver al menos un reporte.",
   topics: [
     {
       title: "Operación general",
@@ -280,7 +343,8 @@ export const HOME_SECTION: ManualSection = {
   states: [],
   rules: [
     "Si tu rol no tiene permiso para un reporte, el sistema no lo calcula ni lo muestra.",
-    "Si tu rol no tiene permiso para ningún reporte, el Inicio muestra «Todavía no hay reportes para mostrar».",
+    "Si tu rol no tiene permiso para ningún reporte, Reportes no aparece en el menú y la pantalla no se abre.",
+    "Los reportes cuentan los últimos 7 días como hoy y los 6 días anteriores, por día calendario en hora de Buenos Aires.",
   ],
   decisions: [],
 };

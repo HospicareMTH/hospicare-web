@@ -33,6 +33,7 @@ describe("manual funcional", () => {
       "como-se-usa",
       "ingreso",
       "mi-cuenta",
+      "inicio",
     ]);
   });
 
@@ -42,6 +43,7 @@ describe("manual funcional", () => {
       "ingreso",
       "mi-cuenta",
       "inicio",
+      "reportes",
       "admisiones",
       "huespedes",
       "evaluaciones",
@@ -70,82 +72,124 @@ describe("manual funcional", () => {
     ).toContain("catalogos");
     expect(
       listSectionIds(["documentation.app.view", "admin.invitations.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "invitaciones"]);
+    ).toEqual([
+      "como-se-usa",
+      "ingreso",
+      "mi-cuenta",
+      "inicio",
+      "invitaciones",
+    ]);
   });
 
-  it("RF-MAN-02: Admisiones se ve con permiso de ver entrevistas, e Inicio con cualquiera de sus reportes", () => {
+  it("RF-MAN-02: Admisiones se ve con permiso de ver entrevistas, y Reportes con cualquiera de sus reportes", () => {
     expect(
       listSectionIds(["documentation.app.view", "admissions.interviews.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "admisiones"]);
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "admisiones"]);
     expect(
       listSectionIds(["documentation.app.view", "dashboard.admissions.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "reportes"]);
   });
 
-  it("RF-MAN-02, RF-LOG-01: el Registro de actividad se ve con su permiso, e Inicio con el reporte Accesos", () => {
+  it("RF-MAN-02, RF-LOG-01: el Registro de actividad se ve con su permiso, y Reportes con el reporte Accesos", () => {
     expect(
       listSectionIds(["documentation.app.view", "admin.logs.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "registro-de-actividad"]);
+    ).toEqual([
+      "como-se-usa",
+      "ingreso",
+      "mi-cuenta",
+      "inicio",
+      "registro-de-actividad",
+    ]);
     expect(
       listSectionIds(["documentation.app.view", "dashboard.accesses.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "reportes"]);
   });
 
   it("RF-MAN-02: Huéspedes, Evaluaciones, Evolución diaria, Indicaciones y Configuración se ven con su permiso de ver", () => {
     expect(
       listSectionIds(["documentation.app.view", "guests.records.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "huespedes"]);
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "huespedes"]);
     expect(
       listSectionIds(["documentation.app.view", "guests.cam_evaluations.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "evaluaciones"]);
+    ).toEqual([
+      "como-se-usa",
+      "ingreso",
+      "mi-cuenta",
+      "inicio",
+      "evaluaciones",
+    ]);
     expect(
       listSectionIds([
         "documentation.app.view",
         "guests.physical_evaluations.view",
       ]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "evaluaciones"]);
+    ).toEqual([
+      "como-se-usa",
+      "ingreso",
+      "mi-cuenta",
+      "inicio",
+      "evaluaciones",
+    ]);
     expect(
       listSectionIds([
         "documentation.app.view",
         "guests.daily_evolutions.view",
       ]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "evolucion-diaria"]);
+    ).toEqual([
+      "como-se-usa",
+      "ingreso",
+      "mi-cuenta",
+      "inicio",
+      "evolucion-diaria",
+    ]);
     expect(
       listSectionIds(["documentation.app.view", "guests.medical_orders.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "indicaciones"]);
+    ).toEqual([
+      "como-se-usa",
+      "ingreso",
+      "mi-cuenta",
+      "inicio",
+      "indicaciones",
+    ]);
     expect(
       listSectionIds(["documentation.app.view", "admin.system_settings.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "configuracion"]);
+    ).toEqual([
+      "como-se-usa",
+      "ingreso",
+      "mi-cuenta",
+      "inicio",
+      "configuracion",
+    ]);
   });
 
-  it("RF-MAN-02, 7.2: Inicio se ve con el reporte Operación general", () => {
+  it("RF-MAN-02, 7.2: Reportes se ve con el reporte Operación general", () => {
     expect(
       listSectionIds([
         "documentation.app.view",
         "dashboard.general_operation.view",
       ]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "reportes"]);
   });
 
-  it("RF-MAN-02: Inicio se ve con el reporte Huéspedes o con Seguimiento clínico", () => {
+  it("RF-MAN-02: Reportes se ve con el reporte Huéspedes o con Seguimiento clínico", () => {
     expect(
       listSectionIds(["documentation.app.view", "dashboard.guests.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "reportes"]);
     expect(
       listSectionIds([
         "documentation.app.view",
         "dashboard.clinical_follow_up.view",
       ]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "reportes"]);
   });
 
-  it("RF-MAN-02, RF-EPI-01: Epicrisis se ve con permiso de ver epicrisis, e Inicio con su reporte", () => {
+  it("RF-MAN-02, RF-EPI-01: Epicrisis se ve con permiso de ver epicrisis, y Reportes con su reporte", () => {
     expect(
       listSectionIds(["documentation.app.view", "epicrises.records.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "epicrisis"]);
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "epicrisis"]);
     expect(
       listSectionIds(["documentation.app.view", "dashboard.epicrises.view"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "reportes"]);
   });
 
   it("RF-MAN-02: cada sección dice qué hace, quién la usa, cómo se usa y sus reglas", () => {
@@ -172,12 +216,27 @@ describe("manual funcional", () => {
       "como-se-usa",
       "ingreso",
       "mi-cuenta",
+      "inicio",
       "huespedes",
       "carpeta-del-huesped",
     ]);
     expect(
       listSectionIds(["documentation.app.view", "guests.folders.print"]),
-    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta"]);
+    ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio"]);
+  });
+
+  it("RF-MAN-02, RF-DAS-03: Inicio se ve para todos y explica sus bloques y cómo personalizarlo", () => {
+    const section = listVisibleManualSections(
+      createAccess(["documentation.app.view"]),
+    ).find(({ id }) => id === "inicio");
+
+    expect(section?.topics.map(({ title }) => title)).toEqual([
+      "Actividad de la semana",
+      "Huéspedes internados",
+      "Entrevistas a decidir",
+      "Accesos rápidos",
+      "Personalizar el inicio",
+    ]);
   });
 
   it("RF-MAN-02, RF-IND-08: Indicaciones explica cómo registrarlas, corregirlas, aclararlas e imprimirlas", () => {
