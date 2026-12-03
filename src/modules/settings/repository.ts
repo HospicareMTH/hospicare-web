@@ -9,6 +9,7 @@ import type { EditWindow } from "./schemas";
 import {
   type EditWindowSettingKey,
   LAST_CLINICAL_RECORD_NUMBER_KEY,
+  MEDICAL_ORDER_TEMPLATE_KEY,
   systemSettings,
 } from "./tables";
 
@@ -107,4 +108,50 @@ export async function saveEditWindowValue(
     .update(systemSettings)
     .set({ value, updatedByUserId: actorUserId, updatedAt: new Date() })
     .where(eq(systemSettings.key, key));
+}
+
+const byMedicalOrderTemplate = eq(
+  systemSettings.key,
+  MEDICAL_ORDER_TEMPLATE_KEY,
+);
+
+export async function findMedicalOrderTemplateRecord(): Promise<SystemSettingRecord | null> {
+  const [record] = await getDatabase()
+    .select({
+      value: systemSettings.value,
+      updatedByUserId: systemSettings.updatedByUserId,
+      updatedAt: systemSettings.updatedAt,
+    })
+    .from(systemSettings)
+    .where(byMedicalOrderTemplate);
+  return record ?? null;
+}
+
+export async function lockMedicalOrderTemplateRecord(
+  transaction: DatabaseTransaction,
+): Promise<{ value: unknown; updatedAt: Date } | null> {
+  const [record] = await transaction
+    .select({
+      value: systemSettings.value,
+      updatedAt: systemSettings.updatedAt,
+    })
+    .from(systemSettings)
+    .where(byMedicalOrderTemplate)
+    .for("update");
+  return record ?? null;
+}
+
+export async function saveMedicalOrderTemplateValue(
+  transaction: DatabaseTransaction,
+  template: string,
+  actorUserId: string,
+): Promise<void> {
+  await transaction
+    .update(systemSettings)
+    .set({
+      value: template,
+      updatedByUserId: actorUserId,
+      updatedAt: new Date(),
+    })
+    .where(byMedicalOrderTemplate);
 }

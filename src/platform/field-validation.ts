@@ -33,7 +33,7 @@ export function pastOrTodayDateSchema(fieldLabel: string) {
     });
 }
 
-type TextLengthLimits = {
+export type TextLengthLimits = {
   minLength: number;
   maxLength: number;
 };

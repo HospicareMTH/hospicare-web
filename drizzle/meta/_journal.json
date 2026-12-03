@@ -239,6 +239,20 @@
       "when": 1796147368531,
       "tag": "0033_attachments_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796275396472,
+      "tag": "0034_medical_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796275416581,
+      "tag": "0035_medical_orders_audit",
+      "breakpoints": true
     }
   ]
 }

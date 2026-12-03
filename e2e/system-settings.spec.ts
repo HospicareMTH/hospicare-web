@@ -116,6 +116,48 @@ test("RF-CFG-01, RN-20: Administración cambia la ventana de edición de epicris
   ).toBeVisible();
 });
 
+test("RF-CFG-06, RN-20: Administración cambia la plantilla de indicaciones y el cambio queda firmado", async ({
+  page,
+}) => {
+  await page.goto(SYSTEM_SETTINGS_PATH);
+  await signIn(page);
+  const templateSection = page.getByRole("region", {
+    name: "Plantilla de indicaciones",
+  });
+  const templateField = templateSection.getByRole("textbox", {
+    name: "Texto de la plantilla",
+  });
+  const initialTemplate = await templateField.inputValue();
+  expect(initialTemplate.startsWith("GENERALES:")).toBe(true);
+
+  await templateField.fill("GENERALES:\n1. Indicación ficticia de prueba.");
+  await expect(
+    templateSection.getByText("44 de 10.000 caracteres"),
+  ).toBeVisible();
+  await templateSection
+    .getByRole("button", { name: "Guardar plantilla" })
+    .click();
+  await expect(
+    page.getByText("Guardaste la plantilla de indicaciones."),
+  ).toBeVisible();
+  await expect(templateSection).toContainText(
+    `Última modificación: ${FICTITIOUS_SUPER_USER.name}`,
+  );
+
+  await page.reload();
+  await expect(templateField).toHaveValue(
+    "GENERALES:\n1. Indicación ficticia de prueba.",
+  );
+
+  await templateField.fill(initialTemplate);
+  await templateSection
+    .getByRole("button", { name: "Guardar plantilla" })
+    .click();
+  await expect(
+    page.getByText("Guardaste la plantilla de indicaciones."),
+  ).toBeVisible();
+});
+
 test("RF-ROL-09: con permiso de ver solamente, el número se muestra sin formulario", async ({
   page,
 }) => {

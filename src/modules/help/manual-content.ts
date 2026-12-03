@@ -1070,7 +1070,7 @@ export const SETTINGS_SECTION: ManualSection = {
   id: "configuracion",
   title: "Configuración",
   summary:
-    "Cómo cambiar el último número de historia clínica asignado y las ventanas de edición de las epicrisis y de las evoluciones diarias.",
+    "Cómo cambiar el último número de historia clínica asignado, las ventanas de edición de las epicrisis, las evoluciones diarias y las indicaciones, y la plantilla de indicaciones.",
   audience:
     "Quienes tengan permiso para ver la configuración. Cambiarla pide el permiso de modificar.",
   topics: [
@@ -1109,6 +1109,27 @@ export const SETTINGS_SECTION: ManualSection = {
         "Tocá «Guardar ventana».",
       ],
     },
+    {
+      title: "Ventana de edición de indicaciones",
+      paragraphs: [
+        "Define cuánto tiempo después de registrarla su autor puede corregir o anular una indicación. Con «Bloqueo inmediato» no se puede corregir nunca. Con «Durante un tiempo» elegís la cantidad y la unidad (minutos, horas o días), de 1 minuto a 30 días. Empieza en 24 horas.",
+        "Vale para las indicaciones que se registren desde ahora: las anteriores conservan su límite.",
+      ],
+      steps: [
+        "Elegí el modo y, si corresponde, la cantidad y la unidad.",
+        "Tocá «Guardar ventana».",
+      ],
+    },
+    {
+      title: "Plantilla de indicaciones",
+      paragraphs: [
+        "Es el texto con el que empieza cada indicación nueva. Quien la registra lo ajusta y lo completa para el huésped. Empieza con el bloque «Generales» de la planilla Indicaciones médicas del hospice, copiado tal cual.",
+        "Puede tener hasta 10.000 caracteres; debajo del campo ves cuántos usa. También puede quedar vacía: entonces las indicaciones nuevas empiezan en blanco.",
+        "Los cambios valen para las indicaciones que se registren desde ahora: las ya registradas conservan su texto.",
+        "Si otra persona guardó la plantilla mientras la editabas, tus cambios no se guardan y lo escrito queda en el campo. Actualizá la pantalla para ver la versión actual.",
+      ],
+      steps: ["Corregí el texto en el campo.", "Tocá «Guardar plantilla»."],
+    },
   ],
   states: [],
   rules: [
@@ -1118,6 +1139,7 @@ export const SETTINGS_SECTION: ManualSection = {
   ],
   decisions: [
     "El número no puede bajar para que dos huéspedes nunca compartan historia clínica.",
-    "Cada epicrisis y cada evolución guarda su límite al crearse, para que un cambio de configuración no reabra ni cierre documentos que ya existen.",
+    "Cada epicrisis, evolución e indicación guarda su límite al crearse, para que un cambio de configuración no reabra ni cierre documentos que ya existen.",
+    "Cada indicación guarda su texto completo: cambiar la plantilla no modifica las indicaciones ya registradas.",
   ],
 };

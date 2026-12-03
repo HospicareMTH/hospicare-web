@@ -4,6 +4,7 @@ import {
   EDIT_WINDOW_MAXIMUM_AMOUNTS,
   EDIT_WINDOW_UNITS,
   type EditWindowUnit,
+  MEDICAL_ORDER_TEMPLATE_MAX_LENGTH,
 } from "./tables";
 
 // El número del huésped se guarda como entero de PostgreSQL: el último más 1 tiene que entrar.
@@ -103,6 +104,21 @@ export const editWindowInputSchema = z
   });
 
 export type EditWindowInput = z.input<typeof editWindowInputSchema>;
+
+export const medicalOrderTemplateInputSchema = z.object({
+  template: z
+    .string()
+    .max(
+      MEDICAL_ORDER_TEMPLATE_MAX_LENGTH,
+      "La plantilla puede tener hasta 10.000 caracteres.",
+    ),
+});
+
+export type MedicalOrderTemplateInput = z.input<
+  typeof medicalOrderTemplateInputSchema
+>;
+
+export const storedMedicalOrderTemplateSchema = z.string();
 
 export function describeEditWindow(window: EditWindow): string {
   if (window.mode === IMMEDIATE_LOCK_MODE) {

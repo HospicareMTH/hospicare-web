@@ -67,6 +67,8 @@ export const RESOURCE_PARAMETERS: Record<AuditResource, string> = {
     "consistencia-de-catarsis-de-evaluacion-fisica",
   daily_evolution: "evolucion-diaria",
   daily_evolution_clarification: "nota-aclaratoria",
+  medical_order: "indicacion",
+  medical_order_clarification: "nota-aclaratoria-de-indicacion",
   epicrisis: "epicrisis",
   epicrisis_sedation_medication: "medicacion-de-sedacion",
   epicrisis_sedation_reason: "motivo-de-sedacion",
