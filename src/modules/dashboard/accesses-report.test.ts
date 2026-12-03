@@ -37,6 +37,9 @@ function createAccess(permissions: readonly Permission[]): UserAccess {
   };
 }
 
+// 7.2, RN-01: la ventana empieza a las 00:00 de Buenos Aires del sexto día anterior.
+const WINDOW_START = new Date("2026-11-11T00:00:00-03:00");
+
 describe("inicio: reporte Accesos", () => {
   beforeEach(() => {
     vi.mocked(countAuditEntriesSince).mockClear();
@@ -71,9 +74,7 @@ describe("inicio: reporte Accesos", () => {
       spreadsheetExportsInWindowCount: 3,
       canViewActivityLog: true,
     });
-    expect(countAuditEntriesSince).toHaveBeenCalledWith(
-      new Date("2026-11-10T12:00:00-03:00"),
-    );
+    expect(countAuditEntriesSince).toHaveBeenCalledWith(WINDOW_START);
     expect(countActionsSince).toHaveBeenCalledWith(
       [
         "guest.list_exported",
@@ -81,7 +82,7 @@ describe("inicio: reporte Accesos", () => {
         "epicrisis.list_exported",
         "audit_log.list_exported",
       ],
-      new Date("2026-11-10T12:00:00-03:00"),
+      WINDOW_START,
     );
     await expect(
       getAccessesReportFor(createAccess(["dashboard.accesses.view"]), now),

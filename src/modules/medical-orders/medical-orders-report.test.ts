@@ -6,7 +6,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getDatabase } from "@/platform/database/client";
 import { resetTestDatabase } from "@/platform/database/test-database";
 
-import { countRecentMedicalOrders } from "./service";
+import {
+  countRecentMedicalOrders,
+  countRecentMedicalOrdersByDay,
+} from "./service";
 import { medicalOrders } from "./tables";
 
 const NOW = new Date("2026-11-24T15:00:00Z");
@@ -78,5 +81,26 @@ describe("indicaciones: reporte Seguimiento clínico", () => {
 
   it("RF-DAS-02: sin indicaciones, el indicador queda en cero", async () => {
     expect(await countRecentMedicalOrders(NOW)).toBe(0);
+  });
+
+  it("7.2, RN-01: reparte las indicaciones por día calendario en hora de Buenos Aires, sin anuladas", async () => {
+    const guestId = await insertFictitiousGuestId(1);
+    await insertMedicalOrder(guestId, new Date("2026-11-24T02:30:00Z"));
+    await insertMedicalOrder(guestId, new Date("2026-11-24T03:30:00Z"));
+    await insertMedicalOrder(guestId, SIX_DAYS_AGO, {
+      annulledAt: SIX_DAYS_AGO,
+      annulmentReason: "Motivo ficticio de anulación",
+    });
+    await insertMedicalOrder(guestId, EIGHT_DAYS_AGO);
+
+    expect(await countRecentMedicalOrdersByDay(NOW)).toEqual([
+      { date: "2026-11-18", count: 0 },
+      { date: "2026-11-19", count: 0 },
+      { date: "2026-11-20", count: 0 },
+      { date: "2026-11-21", count: 0 },
+      { date: "2026-11-22", count: 0 },
+      { date: "2026-11-23", count: 1 },
+      { date: "2026-11-24", count: 1 },
+    ]);
   });
 });

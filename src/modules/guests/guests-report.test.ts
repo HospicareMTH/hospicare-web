@@ -9,6 +9,7 @@ import {
   getGuestsReport,
   listAcceptedInterviewIds,
   listActiveGuestIds,
+  listGuestsInCare,
 } from "./service";
 import {
   findSeededOptionId,
@@ -113,5 +114,46 @@ describe("huéspedes: reporte del inicio", () => {
     await insertGuest({ clinicalRecordNumber: 2, ...ANNULMENT });
 
     expect(await listActiveGuestIds()).toEqual([activeGuestId]);
+  });
+
+  it("7.2: los internados son los vigentes sin epicrisis activa, por apellido, con el día del ingreso como día 1", async () => {
+    const now = new Date("2026-11-20T02:30:00Z");
+    const zuluId = await insertGuestId({
+      clinicalRecordNumber: 7,
+      firstName: "Celia",
+      lastName: "Zárate",
+      hospitalizationDate: "2026-11-10",
+    });
+    const alvarezId = await insertGuestId({
+      clinicalRecordNumber: 8,
+      firstName: "Dora",
+      lastName: "Álvarez",
+      hospitalizationDate: "2026-11-19",
+    });
+    await closeGuestWithEpicrisis(
+      await insertGuestId({ clinicalRecordNumber: 9, lastName: "Bermúdez" }),
+    );
+    await insertGuest({
+      clinicalRecordNumber: 10,
+      lastName: "Castro",
+      ...ANNULMENT,
+    });
+
+    expect(await listGuestsInCare(now)).toEqual([
+      {
+        id: alvarezId,
+        fullName: "Dora Álvarez",
+        clinicalRecordNumber: 8,
+        hospitalizationDate: "2026-11-19",
+        daysInCare: 1,
+      },
+      {
+        id: zuluId,
+        fullName: "Celia Zárate",
+        clinicalRecordNumber: 7,
+        hospitalizationDate: "2026-11-10",
+        daysInCare: 10,
+      },
+    ]);
   });
 });

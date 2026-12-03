@@ -4,6 +4,8 @@ import {
   type DatabaseTransaction,
   getDatabase,
 } from "@/platform/database/client";
+import { toBusinessDateSql } from "@/platform/database/business-date";
+import type { DailyCount } from "@/platform/dates";
 
 import { medicalOrderClarifications, medicalOrders } from "./tables";
 
@@ -11,6 +13,24 @@ export type MedicalOrderRecord = typeof medicalOrders.$inferSelect;
 
 export type MedicalOrderClarificationRecord =
   typeof medicalOrderClarifications.$inferSelect;
+
+export function countActiveMedicalOrdersByBusinessDay(
+  windowStart: Date,
+  guestIds: readonly string[],
+): Promise<DailyCount[]> {
+  const businessDate = toBusinessDateSql(medicalOrders.createdAt);
+  return getDatabase()
+    .select({ date: businessDate, count: count() })
+    .from(medicalOrders)
+    .where(
+      and(
+        isNull(medicalOrders.annulledAt),
+        gte(medicalOrders.createdAt, windowStart),
+        inArray(medicalOrders.guestId, [...guestIds]),
+      ),
+    )
+    .groupBy(businessDate);
+}
 
 export async function countActiveMedicalOrdersSince(
   windowStart: Date,

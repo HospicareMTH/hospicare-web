@@ -519,6 +519,33 @@ export async function listActiveGuestRecordIds(): Promise<string[]> {
   return rows.map(({ id }) => id);
 }
 
+export type GuestInCareRecord = {
+  id: string;
+  clinicalRecordNumber: number;
+  firstName: string;
+  lastName: string;
+  hospitalizationDate: string;
+};
+
+// 7.2: los huéspedes en internación son los vigentes sin epicrisis activa.
+export function listGuestInCareRecords(): Promise<GuestInCareRecord[]> {
+  return getDatabase()
+    .select({
+      id: guests.id,
+      clinicalRecordNumber: guests.clinicalRecordNumber,
+      firstName: guests.firstName,
+      lastName: guests.lastName,
+      hospitalizationDate: guests.hospitalizationDate,
+    })
+    .from(guests)
+    .where(and(isNull(guests.annulledAt), isNull(guests.activeEpicrisisId)))
+    .orderBy(
+      asc(normalizeTextSql(sql`${guests.lastName}`)),
+      asc(normalizeTextSql(sql`${guests.firstName}`)),
+      asc(guests.id),
+    );
+}
+
 export type OpenGuestRecord = {
   id: string;
   clinicalRecordNumber: number;

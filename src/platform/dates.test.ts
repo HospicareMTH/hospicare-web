@@ -6,9 +6,14 @@ import {
   formatDate,
   formatDateTime,
   formatIsoDate,
+  formatIsoWeekdayAndDay,
   getBusinessDate,
   isAfterBusinessToday,
   parseDisplayDate,
+  addDaysToIsoDate,
+  getBusinessDayStart,
+  getReportWindowStart,
+  listReportWindowDates,
 } from "./dates";
 
 describe("parseDisplayDate", () => {
@@ -96,5 +101,45 @@ describe("countDaysBetween", () => {
     expect(countDaysBetween("2026-11-20", "2026-11-20")).toBe(0);
     expect(countDaysBetween("2026-11-12", "2026-11-20")).toBe(8);
     expect(countDaysBetween("2026-02-27", "2026-03-02")).toBe(3);
+  });
+});
+
+describe("ventana de los reportes", () => {
+  it("7.2, RN-01: son hoy y los 6 días anteriores en Buenos Aires", () => {
+    const lateNightInBuenosAires = new Date("2026-11-25T02:30:00Z");
+
+    expect(listReportWindowDates(lateNightInBuenosAires)).toEqual([
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-24",
+    ]);
+  });
+
+  it("7.2, RN-01: empieza a la medianoche de Buenos Aires del primer día", () => {
+    expect(getReportWindowStart(new Date("2026-11-24T15:00:00Z"))).toEqual(
+      new Date("2026-11-18T03:00:00Z"),
+    );
+  });
+
+  it("RN-01: el día de Buenos Aires empieza a las 03:00 UTC", () => {
+    expect(getBusinessDayStart("2026-03-01")).toEqual(
+      new Date("2026-03-01T03:00:00Z"),
+    );
+  });
+
+  it("suma días cruzando el mes y el año", () => {
+    expect(addDaysToIsoDate("2026-12-30", 3)).toBe("2027-01-02");
+    expect(addDaysToIsoDate("2026-03-01", -1)).toBe("2026-02-28");
+  });
+});
+
+describe("día del gráfico", () => {
+  it("7.2: muestra el día de la semana abreviado y la fecha sin año", () => {
+    expect(formatIsoWeekdayAndDay("2026-11-30")).toBe("lun 30/11");
+    expect(formatIsoWeekdayAndDay("2026-12-06")).toBe("dom 06/12");
   });
 });

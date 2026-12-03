@@ -16,6 +16,7 @@ export {
 export {
   type AdmissionInterviewPrint,
   type AdmissionsReport,
+  countRecentAdmissionInterviewsByDay,
   filterActiveInterviewIds,
   findActiveInterviewIdsWithDni,
   findAdmissionInterviewPrint,
@@ -24,6 +25,8 @@ export {
   getAdmissionsReport,
   type InterviewForAttachment,
   type InterviewToAccept,
+  listPendingDecisionInterviews,
+  type PendingDecisionInterview,
   lockInterviewForAttachment,
   lockInterviewToAccept,
 } from "./service";

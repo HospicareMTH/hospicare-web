@@ -17,7 +17,7 @@ import {
   getDatabase,
   runInTransactionAs,
 } from "@/platform/database/client";
-import { getBusinessDate } from "@/platform/dates";
+import { countDaysBetween, getBusinessDate } from "@/platform/dates";
 import { formatDni, removeDniSeparators } from "@/platform/dni";
 import {
   formatListSort,
@@ -62,6 +62,7 @@ import {
   insertGuest,
   listActiveGuestRecordIds,
   listAllInterviewIdsWithActiveGuest,
+  listGuestInCareRecords,
   listGuestRecords,
   listInterviewIdsWithActiveGuest,
   listInterviewIdsWithClosedGuestRecord,
@@ -898,6 +899,29 @@ export type GuestsReport = GuestReportCounts;
 
 export function getGuestsReport(): Promise<GuestsReport> {
   return countGuestsForReport();
+}
+
+export type GuestInCare = {
+  id: string;
+  fullName: string;
+  clinicalRecordNumber: number;
+  hospitalizationDate: string;
+  daysInCare: number;
+};
+
+// 7.2: el día del ingreso es el día 1 de internación.
+export async function listGuestsInCare(
+  now: Date = new Date(),
+): Promise<GuestInCare[]> {
+  const today = getBusinessDate(now);
+  const records = await listGuestInCareRecords();
+  return records.map((record) => ({
+    id: record.id,
+    fullName: `${record.firstName} ${record.lastName}`,
+    clinicalRecordNumber: record.clinicalRecordNumber,
+    hospitalizationDate: record.hospitalizationDate,
+    daysInCare: countDaysBetween(record.hospitalizationDate, today) + 1,
+  }));
 }
 
 export function listAcceptedInterviewIds(): Promise<string[]> {
