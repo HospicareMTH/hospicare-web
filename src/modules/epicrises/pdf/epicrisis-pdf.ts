@@ -1,8 +1,8 @@
 import { describeRecordAuthor } from "@/components/shared/record-author";
 import { formatDateTime, getBusinessDate } from "@/platform/dates";
-import { formatDni } from "@/platform/dni";
 import {
   createPrintDocument,
+  describeGuestFooter,
   drawBand,
   drawCenteredText,
   drawFields,
@@ -108,7 +108,11 @@ export function buildEpicrisisPdfContent(
     })),
     signatureLines: buildSignatureLines(epicrisis),
     recordData: buildRecordData(epicrisis),
-    footer: `Epicrisis de ${fullName}, DNI ${formatDni(epicrisis.guestDni)}`,
+    footer: describeGuestFooter("Epicrisis", {
+      fullName,
+      clinicalRecordNumber: epicrisis.guestClinicalRecordNumber,
+      dni: epicrisis.guestDni,
+    }),
   };
 }
 

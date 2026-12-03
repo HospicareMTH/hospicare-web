@@ -14,6 +14,7 @@ const ISSUED_AT = new Date("2026-11-20T14:30:00Z");
 const EPICRISIS: EpicrisisView = {
   id: "00000000-0000-4000-8000-000000000001",
   guestId: "00000000-0000-4000-8000-000000000002",
+  guestClinicalRecordNumber: 31,
   guestFirstName: "Persona",
   guestLastName: "Ficticia",
   guestDni: "11222333",
@@ -114,7 +115,7 @@ describe("RF-DOC-01: PDF de la epicrisis", () => {
       "Sedación y comentario",
     ]);
     expect(content.footer).toBe(
-      "Epicrisis de Persona Ficticia, DNI 11.222.333",
+      "Epicrisis de Persona Ficticia · Historia clínica N.° 31 · DNI 11.222.333",
     );
     expect(content.isAnnulled).toBe(false);
   });

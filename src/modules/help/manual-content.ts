@@ -1036,10 +1036,11 @@ export const CLINICAL_FOLDER_SECTION: ManualSection = {
       title: "Qué contiene",
       paragraphs: [
         "Empieza con una portada con el nombre, el DNI, el número de historia clínica, la fecha de internación, el estado del huésped y quién generó la carpeta y cuándo. En la hoja siguiente, el índice da la página de cada parte y de cada adjunto.",
-        "Después siguen, siempre en este orden y cada una en hoja nueva: Admisión, Internación, Evolución diaria, CAM, Evaluación física de ingreso, Anexos y Epicrisis. Si una parte no tiene registros, lo dice.",
+        "Después siguen, siempre en este orden y cada una en hoja nueva: Admisión, Internación, Evaluaciones, Evolución diaria, Anexos y Epicrisis. Si una parte no tiene registros, lo dice.",
+        "Internación empieza con el número de historia clínica y termina con un resumen de ingreso: el ECOG y la ESAS de la evaluación física de ingreso, y la fecha y el resultado de la CAM. Evaluaciones muestra completas la evaluación CAM y la evaluación física de ingreso, una debajo de la otra.",
         "Los registros van del más antiguo al más reciente. Las evoluciones anuladas se imprimen en su lugar, con quién las anuló, cuándo y por qué, y las notas aclaratorias van debajo de su evolución. Una entrevista anulada se imprime con la marca «ENTREVISTA ANULADA» y su motivo.",
         "Cada epicrisis se imprime igual que su PDF propio, con su firma y su estado, también las anuladas.",
-        "Todas las hojas llevan la marca de agua, el nombre y el DNI del huésped, y «Página X de Y», incluidas las de los adjuntos.",
+        "Todas las hojas llevan la marca de agua, el nombre, el número de historia clínica y el DNI del huésped, y «Página X de Y», incluidas las de los adjuntos.",
       ],
       steps: [],
     },

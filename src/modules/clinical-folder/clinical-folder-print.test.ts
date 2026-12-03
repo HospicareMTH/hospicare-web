@@ -112,7 +112,7 @@ describe("carpeta completa: impresión", () => {
         ip_address: CLIENT_IP,
         user_agent: "Navegador de prueba",
         details: {
-          pageCount: 9,
+          pageCount: 8,
           includedAttachmentCount: 0,
           unprintableAttachmentCount: 0,
         },
@@ -188,7 +188,7 @@ describe("carpeta completa: impresión", () => {
     ]);
     expect(response.status).toBe(200);
     await expect(listPrintEntries(guestId)).resolves.toMatchObject([
-      { details: { pageCount: 10 } },
+      { details: { pageCount: 9 } },
     ]);
   });
 

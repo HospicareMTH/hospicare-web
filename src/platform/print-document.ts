@@ -5,6 +5,7 @@ import PDFDocument from "pdfkit";
 
 import { EMPTY_VALUE_LABEL } from "@/components/shared/detail-list";
 
+import { formatDni } from "./dni";
 import { INSTITUTION_NAME } from "./institution";
 
 export type PrintField = { label: string; value: string; isWide?: boolean };
@@ -512,6 +513,16 @@ export function drawRecordData(
   });
 }
 
+const PAGE_NUMBER_WIDTH = 80;
+
+// RF-DOC-04: el pie identifica al huésped por su nombre, su número de historia clínica y su DNI.
+export function describeGuestFooter(
+  documentName: string,
+  guest: { fullName: string; clinicalRecordNumber: number; dni: string },
+): string {
+  return `${documentName} de ${guest.fullName} · Historia clínica N.° ${guest.clinicalRecordNumber} · DNI ${formatDni(guest.dni)}`;
+}
+
 // RF-DOC-04: cada hoja identifica el documento y su número de página.
 export function drawFooters(
   document: PDFKit.PDFDocument,
@@ -532,7 +543,7 @@ export function drawFooters(
       .fontSize(PRINT_TEXT_SIZES.footer)
       .fillColor(PRINT_COLORS.muted)
       .text(identification, PAGE.marginX, textY, {
-        width: CONTENT_WIDTH / 2 + 60,
+        width: CONTENT_WIDTH - PAGE_NUMBER_WIDTH,
         ...textOptions,
       })
       .text(`Página ${index + 1} de ${range.count}`, PAGE.marginX, textY, {

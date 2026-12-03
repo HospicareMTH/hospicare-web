@@ -11,6 +11,7 @@ import { formatDni } from "@/platform/dni";
 import {
   countIndexLinesThatFit,
   createPrintDocument,
+  describeGuestFooter,
   drawBand,
   drawCenteredText,
   drawFields,
@@ -62,15 +63,26 @@ const EVOLUTION_GAP = 9;
 const EVOLUTION_LINE_GAP = 3;
 // El encabezado de una evolución no queda solo al pie: se reservan tres renglones.
 const EVOLUTION_HEADING_RESERVE = 44;
+const EVALUATION_TITLE_SIZE = 12.5;
+const EVALUATION_GAP_BEFORE = 16;
+const EVALUATION_RULE_WIDTH = 1.5;
+const EVALUATION_RULE_GAP_AFTER = 7;
+// El título de una evaluación no queda solo al pie: se reservan su línea y cuatro renglones.
+const EVALUATION_HEADING_RESERVE = 90;
+const ADMISSION_SUMMARY_TITLE = "Resumen de ingreso";
 
 export const FOLDER_PART_TITLES = {
   admission: "Admisión",
   hospitalization: "Internación",
+  evaluations: "Evaluaciones",
   dailyEvolutions: "Evolución diaria",
-  camEvaluation: "CAM",
-  physicalEvaluation: "Evaluación física de ingreso",
   annexes: "Anexos",
   epicrises: "Epicrisis",
+} as const;
+
+const EVALUATION_TITLES = {
+  cam: "Evaluación CAM",
+  physical: "Evaluación física de ingreso",
 } as const;
 
 const GUEST_STATUS_LABELS = {
@@ -79,14 +91,24 @@ const GUEST_STATUS_LABELS = {
   annulled: "Anulado",
 } as const;
 
+type FolderEvaluation = {
+  title: string;
+  notice: string | null;
+  leadFields: PrintField[];
+  sections: PrintSection[];
+  recordData: PrintField[];
+};
+
 type FolderPartContent = {
   title: string;
   bandText: string | null;
   notice: string | null;
   leadFields: PrintField[];
   sections: PrintSection[];
+  evaluations: FolderEvaluation[];
   dailyEvolutions: DailyEvolutionPrint[];
   recordData: PrintField[];
+  closingSections: PrintSection[];
 };
 
 function buildPart(
@@ -99,8 +121,10 @@ function buildPart(
     notice: null,
     leadFields: [],
     sections: [],
+    evaluations: [],
     dailyEvolutions: [],
     recordData: [],
+    closingSections: [],
     ...body,
   };
 }
@@ -172,10 +196,47 @@ function buildEpicrisesNotice(
   });
 }
 
+function buildSummarySubsection(
+  title: string,
+  evaluation: EvaluationPrint | null,
+  withoutEvaluationNotice: string,
+): PrintSection {
+  return {
+    title,
+    fields: evaluation?.summaryFields ?? [],
+    notice: evaluation ? null : withoutEvaluationNotice,
+  };
+}
+
+// RF-DOC-03: Internación abre con el número de historia clínica y cierra con el resumen de ingreso.
 function buildHospitalizationPart(folder: ClinicalFolder): FolderPartContent {
   return buildPart(FOLDER_PART_TITLES.hospitalization, {
+    leadFields: [
+      {
+        label: "Número de historia clínica",
+        value: String(folder.guest.guest.clinicalRecordNumber),
+      },
+    ],
     sections: folder.guest.sections,
     recordData: folder.guest.recordData,
+    closingSections: [
+      {
+        title: ADMISSION_SUMMARY_TITLE,
+        fields: [],
+        subsections: [
+          buildSummarySubsection(
+            EVALUATION_TITLES.physical,
+            folder.physicalEvaluation,
+            WITHOUT_PHYSICAL_EVALUATION_NOTICE,
+          ),
+          buildSummarySubsection(
+            EVALUATION_TITLES.cam,
+            folder.camEvaluation,
+            WITHOUT_CAM_EVALUATION_NOTICE,
+          ),
+        ],
+      },
+    ],
   });
 }
 
@@ -189,18 +250,35 @@ function buildDailyEvolutionsPart(folder: ClinicalFolder): FolderPartContent {
   });
 }
 
-function buildEvaluationPart(
+function buildFolderEvaluation(
   title: string,
   evaluation: EvaluationPrint | null,
   withoutEvaluationNotice: string,
-): FolderPartContent {
-  if (!evaluation) {
-    return buildPart(title, { notice: withoutEvaluationNotice });
-  }
-  return buildPart(title, {
-    leadFields: evaluation.leadFields,
-    sections: evaluation.sections,
-    recordData: evaluation.recordData,
+): FolderEvaluation {
+  return {
+    title,
+    notice: evaluation ? null : withoutEvaluationNotice,
+    leadFields: evaluation?.leadFields ?? [],
+    sections: evaluation?.sections ?? [],
+    recordData: evaluation?.recordData ?? [],
+  };
+}
+
+// RF-DOC-03: la CAM y la evaluación física de ingreso van completas, una debajo de la otra.
+function buildEvaluationsPart(folder: ClinicalFolder): FolderPartContent {
+  return buildPart(FOLDER_PART_TITLES.evaluations, {
+    evaluations: [
+      buildFolderEvaluation(
+        EVALUATION_TITLES.cam,
+        folder.camEvaluation,
+        WITHOUT_CAM_EVALUATION_NOTICE,
+      ),
+      buildFolderEvaluation(
+        EVALUATION_TITLES.physical,
+        folder.physicalEvaluation,
+        WITHOUT_PHYSICAL_EVALUATION_NOTICE,
+      ),
+    ],
   });
 }
 
@@ -231,22 +309,13 @@ export function buildClinicalFolderPdfContent(
     parts: [
       buildAdmissionPart(folder),
       buildHospitalizationPart(folder),
+      buildEvaluationsPart(folder),
       buildDailyEvolutionsPart(folder),
-      buildEvaluationPart(
-        FOLDER_PART_TITLES.camEvaluation,
-        folder.camEvaluation,
-        WITHOUT_CAM_EVALUATION_NOTICE,
-      ),
-      buildEvaluationPart(
-        FOLDER_PART_TITLES.physicalEvaluation,
-        folder.physicalEvaluation,
-        WITHOUT_PHYSICAL_EVALUATION_NOTICE,
-      ),
     ],
     annexes: folder.annexes,
     epicrises: folder.epicrises,
     epicrisesNotice: buildEpicrisesNotice(folder),
-    footer: `Carpeta de ${guest.fullName}, DNI ${formatDni(guest.dni)}`,
+    footer: describeGuestFooter("Carpeta", guest),
   };
 }
 
@@ -391,21 +460,68 @@ function drawDailyEvolution(
   }
 }
 
-function drawPart(context: PrintContext, part: FolderPartContent): number {
+function drawNotice(context: PrintContext, notice: string): void {
+  drawParagraph(context, notice, {
+    size: PRINT_TEXT_SIZES.body,
+    color: PRINT_COLORS.text,
+  });
+}
+
+function drawEvaluationTitle(
+  context: PrintContext,
+  title: string,
+  isFirst: boolean,
+): void {
+  const gapBefore = isFirst ? 0 : EVALUATION_GAP_BEFORE;
+  ensureSpace(context, gapBefore + EVALUATION_HEADING_RESERVE);
+  context.document.y += gapBefore;
+  drawSemiBoldLine(context, title, {
+    size: EVALUATION_TITLE_SIZE,
+    color: PRINT_COLORS.brand,
+  });
+  drawRule(context.document, context.document.y, {
+    color: PRINT_COLORS.brand,
+    width: EVALUATION_RULE_WIDTH,
+  });
+  context.document.y += EVALUATION_RULE_GAP_AFTER;
+}
+
+// RF-DOC-03: cada evaluación lleva su título y su entrada en el índice, en la hoja donde empieza.
+function drawEvaluation(
+  context: PrintContext,
+  evaluation: FolderEvaluation,
+  isFirst: boolean,
+): PrintIndexEntry {
+  drawEvaluationTitle(context, evaluation.title, isFirst);
+  const pageNumber = currentPageNumber(context.document);
+  if (evaluation.notice) {
+    drawNotice(context, evaluation.notice);
+  }
+  drawFields(context, evaluation.leadFields);
+  drawSections(context, evaluation.sections);
+  if (evaluation.recordData.length > 0) {
+    drawRecordData(context, evaluation.recordData);
+  }
+  return { title: evaluation.title, pageNumber, isNested: true };
+}
+
+type DrawnPart = { pageNumber: number; evaluationEntries: PrintIndexEntry[] };
+
+function drawPart(context: PrintContext, part: FolderPartContent): DrawnPart {
   context.drawPageHeader = () => drawPartHeader(context.document, part.title);
   startNewPage(context);
-  const firstPageNumber = currentPageNumber(context.document);
+  const pageNumber = currentPageNumber(context.document);
   if (part.bandText) {
     drawAnnulledBand(context, part.bandText);
   }
   if (part.notice) {
-    drawParagraph(context, part.notice, {
-      size: PRINT_TEXT_SIZES.body,
-      color: PRINT_COLORS.text,
-    });
+    drawNotice(context, part.notice);
   }
   drawFields(context, part.leadFields);
   drawSections(context, part.sections);
+  const evaluationEntries = part.evaluations.map((evaluation, position) =>
+    drawEvaluation(context, evaluation, position === 0),
+  );
   part.dailyEvolutions.forEach((evolution, position) => {
     if (position > 0) {
       drawEvolutionSeparator(context);
@@ -415,7 +531,8 @@ function drawPart(context: PrintContext, part: FolderPartContent): number {
   if (part.recordData.length > 0) {
     drawRecordData(context, part.recordData);
   }
-  return firstPageNumber;
+  drawSections(context, part.closingSections);
+  return { pageNumber, evaluationEntries };
 }
 
 // RF-DOC-03: la epicrisis conserva su encabezado; el pie lo pone la carpeta.
@@ -483,7 +600,7 @@ async function drawAnnexesPart(
             ? WITHOUT_ANNEXES_NOTICE
             : WITHOUT_PRINTABLE_ANNEXES_NOTICE,
       }),
-    );
+    ).pageNumber;
   return {
     ...pages,
     entries: [
@@ -501,7 +618,7 @@ function drawEpicrisesPart(
     return [
       {
         title: content.epicrisesNotice.title,
-        pageNumber: drawPart(context, content.epicrisesNotice),
+        pageNumber: drawPart(context, content.epicrisesNotice).pageNumber,
       },
     ];
   }
@@ -513,8 +630,13 @@ function drawEpicrisesPart(
 
 function countIndexEntries(content: ClinicalFolderPdfContent): number {
   const annexesPartEntry = 1;
+  const evaluationEntries = content.parts.reduce(
+    (count, part) => count + part.evaluations.length,
+    0,
+  );
   return (
     content.parts.length +
+    evaluationEntries +
     annexesPartEntry +
     content.annexes.length +
     Math.max(content.epicrises.length, 1)
@@ -538,10 +660,10 @@ export async function renderClinicalFolderPdf(
   const { pdf, drawn } = await renderPrintDocument(document, async () => {
     drawCover(context, content.cover);
     const index = reserveIndexPages(context, countIndexEntries(content));
-    const partEntries = content.parts.map((part) => ({
-      title: part.title,
-      pageNumber: drawPart(context, part),
-    }));
+    const partEntries = content.parts.flatMap((part) => {
+      const { pageNumber, evaluationEntries } = drawPart(context, part);
+      return [{ title: part.title, pageNumber }, ...evaluationEntries];
+    });
     const annexPages = await drawAnnexesPart(context, content.annexes);
     const indexEntries = [
       ...partEntries,

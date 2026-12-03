@@ -25,9 +25,11 @@ import type { PrintField, PrintSection } from "@/platform/print-document";
 
 import {
   buildCamEvaluationItems,
+  buildCamSummaryItems,
   buildEvaluationRecordItems,
   buildPhysicalEvaluationLeadItems,
   buildPhysicalEvaluationParts,
+  buildPhysicalSummaryItems,
 } from "./evaluation-items";
 import {
   countCamEvaluationsForReport,
@@ -510,6 +512,7 @@ export type EvaluationPrint = {
   leadFields: PrintField[];
   sections: PrintSection[];
   recordData: PrintField[];
+  summaryFields: PrintField[];
 };
 
 // RF-DOC-03: la carpeta imprime la CAM como la pantalla.
@@ -520,13 +523,12 @@ export async function findCamEvaluationPrint(
   if (!evaluation) {
     return null;
   }
+  const result = describeCamResult(evaluation.isDeliriumLikely);
   return {
-    leadFields: buildCamEvaluationItems(
-      evaluation,
-      describeCamResult(evaluation.isDeliriumLikely),
-    ),
+    leadFields: buildCamEvaluationItems(evaluation, result),
     sections: [],
     recordData: buildEvaluationRecordItems(evaluation),
+    summaryFields: buildCamSummaryItems(evaluation, result),
   };
 }
 
@@ -556,6 +558,7 @@ export async function findPhysicalEvaluationPrint(
       })),
     })),
     recordData: buildEvaluationRecordItems(evaluation),
+    summaryFields: buildPhysicalSummaryItems(evaluation),
   };
 }
 

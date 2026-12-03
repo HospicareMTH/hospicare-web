@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildCamEvaluationItems,
+  buildCamSummaryItems,
   buildEvaluationRecordItems,
   buildPhysicalEvaluationLeadItems,
   buildPhysicalEvaluationParts,
+  buildPhysicalSummaryItems,
 } from "./evaluation-items";
 import {
   buildEmptyCamEvaluation,
@@ -124,6 +126,30 @@ describe("RF-DOC-03: armado compartido de las evaluaciones", () => {
       label: "Localización",
       value: "Lumbar",
     });
+  });
+
+  it("RF-DOC-03: el resumen de ingreso de la CAM lleva su fecha y su resultado", () => {
+    expect(
+      buildCamSummaryItems(CAM_EVALUATION, "Sin delirium probable"),
+    ).toEqual([
+      { label: "Fecha de la evaluación", value: "12/11/2026" },
+      { label: "Resultado", value: "Sin delirium probable" },
+    ]);
+  });
+
+  it("RF-DOC-03: el resumen de ingreso de la evaluación física lleva el ECOG y los 10 puntajes de la ESAS", () => {
+    const items = buildPhysicalSummaryItems({
+      ...PHYSICAL_EVALUATION,
+      input: { ...PHYSICAL_EVALUATION.input, painScore: 6 },
+      optionLabels: {
+        ...PHYSICAL_EVALUATION.optionLabels,
+        ecogScoreOptionId: ["ECOG ficticio"],
+      },
+    });
+
+    expect(items).toHaveLength(11);
+    expect(items[0]).toEqual({ label: "ECOG", value: "ECOG ficticio" });
+    expect(items[1]).toEqual({ label: "Dolor", value: "6 (Bastante)" });
   });
 
   it("RF-DOC-03: los datos de registro suman la última modificación solo si la hubo", () => {
