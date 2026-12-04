@@ -6,8 +6,11 @@ colors:
   primary-foreground: "#ffffff"
   ring: "#005591"
   section-blue: "#005591"
-  section-green: "#2f7d5c"
-  section-ochre: "#b9791c"
+  section-green: "#276f50"
+  section-green-foreground: "#ffffff"
+  section-green-border: "#5a9a7b"
+  section-green-muted: "#e6f2eb"
+  section-ochre: "#83540f"
   section-plum: "#9c3557"
   background: "#ffffff"
   foreground: "#14212d"
@@ -26,9 +29,13 @@ colors:
   sidebar-border: "#e1e7ec"
   primary-dark: "#5aa9e6"
   primary-foreground-dark: "#06213a"
-  section-blue-dark: "#2a78bd"
-  section-ochre-dark: "#c58423"
-  section-plum-dark: "#b9496f"
+  section-blue-dark: "#5aa9e6"
+  section-green-dark: "#4fae80"
+  section-green-foreground-dark: "#06231a"
+  section-green-border-dark: "#3d7f60"
+  section-green-muted-dark: "#1b3329"
+  section-ochre-dark: "#d69a3c"
+  section-plum-dark: "#db7f9c"
   background-dark: "#16212c"
   foreground-dark: "#e8eef4"
   card-dark: "#1c2935"
@@ -192,15 +199,15 @@ components:
 
 Hospicare usa los componentes de shadcn/ui sin disfrazarlos: la `Sidebar` en variante inset y contraíble a íconos, campos, botones, `Empty`, menús. La identidad no sale de una metáfora ni de bloques de color, sino de tres decisiones chicas y constantes: el azul institucional del logo (`primary`) es la única voz de acción, una sola familia tipográfica (IBM Plex Sans) y esquinas suaves en todo. El resto es neutro con un leve tinte azul, para que nada decorativo compita con el dato clínico.
 
-El color de sección sigue existiendo, pero en su medida más chica: tiñe solo el ícono del destino en la barra lateral y el ícono del título de la pantalla. Inicio es azul, Admisiones verde, Huéspedes ocre y Epicrisis ciruela; Administración, Documentación y Mi cuenta son neutras. Así cada sección se reconoce sin que el color se mezcle con la acción.
+Cada sección con color se reconoce solo por su color. En la barra lateral, su destino lleva el color en el ícono, el rótulo, el fondo al pasar el puntero y el fondo activo. Dentro de la sección, su color reemplaza al azul como acento (acción, enlace, foco, pestaña y destino activos) y tiñe los bordes de campos, botones con borde y tablas, y el encabezado de las tablas. El fondo sigue blanco. Inicio es azul, Admisiones verde, Huéspedes ocre y Epicrisis ciruela; Reportes, Administración, Documentación y Mi cuenta son neutras y usan el azul de la casa.
 
 Dos superficies están construidas y son la base de este registro: el inicio de sesión (una columna centrada sobre blanco, tomada de una imagen de referencia del usuario) y el shell autenticado con Inicio (el bloque sidebar-08 de shadcn/ui, fijado por el usuario). CLAUDE.md, sección 7, manda sobre componentes, tipografía e íconos.
 
 **Key Characteristics:**
 
 - Componentes de shadcn/ui con sus variantes; los ajustes son de tamaño, no de identidad.
-- Un solo azul para acción, enlace, foco y destino activo.
-- Color de sección solo en íconos de navegación y de título.
+- Un solo acento por pantalla: el color de su sección, o el azul en las neutras.
+- Cada destino con color lo lleva en ícono, rótulo, hover y activo de la barra lateral.
 - Una familia tipográfica, tres pesos (400, 500, 600).
 - Esquinas suaves: curva de control, curva de panel y círculo para la píldora y los íconos redondos.
 - Planos y tonales; la única sombra con intención es la del botón de ingreso.
@@ -216,14 +223,14 @@ Azul institucional sobre neutros de tinte azul, cuatro colores de sección reduc
 
 ### Secondary
 
-Cada color de sección pertenece a una sola sección y se aplica solo como color del ícono:
+Cada color de sección pertenece a una sola sección. En la barra lateral marca su destino y, dentro de la sección, ocupa el lugar de `primary`, `ring` e `input`, y tiñe el borde y el encabezado de las tablas. Las ventanas y menús de la sección también lo heredan:
 
 - **Azul de Inicio** (`section-blue`): Inicio. En claro coincide con `primary`; en oscuro, `section-blue-dark`.
-- **Verde de Admisiones** (`section-green`): Admisiones. Usa el mismo valor en claro y en oscuro.
+- **Verde de Admisiones** (`section-green`, con `section-green-foreground`): Admisiones. Su borde de controles es `section-green-border` (3.3:1 sobre blanco, igual que `input`) y el encabezado de tabla, `section-green-muted`. En oscuro, `section-green-dark`, `section-green-foreground-dark`, `section-green-border-dark` y `section-green-muted-dark`.
 - **Ocre de Huéspedes** (`section-ochre`): Huéspedes. En oscuro, `section-ochre-dark`.
 - **Ciruela de Epicrisis** (`section-plum`): Epicrisis. En oscuro, `section-plum-dark`.
 
-Los destinos neutros llevan el ícono en `sidebar-foreground`; Reportes es neutro. Hoy solo Inicio está declarado en el registro de navegación; los otros tres colores están definidos y mapeados, pero ninguna pantalla los ejercita todavía.
+Los cuatro colores llegan a 4.5:1 como texto sobre `sidebar` y sobre sus tintes de hover (10%) y activo (15%), en claro y en oscuro; por eso el ocre claro y los tres oscuros son más profundos o más claros que un color de ícono. Los destinos neutros llevan el ícono en `sidebar-foreground`; Reportes es neutro. Admisiones es la primera sección con el tema completo; Huéspedes y Epicrisis por ahora lo llevan solo en la barra lateral.
 
 ### Tertiary
 
@@ -243,9 +250,7 @@ Los destinos neutros llevan el ícono en `sidebar-foreground`; Reportes es neutr
 
 El gráfico de actividad del inicio usa tres tonos del azul de la casa, uno por tipo de registro, con leyenda: `chart-1` (`#00579a`), `chart-2` (`#3287d3`) y `chart-3` (`#75bbf6`); en oscuro, `#2d6ac1`, `#499fe3` y `#8cd1fa`. En cada modo un tono no llega a 3:1 contra el fondo (el más claro en claro, el más oscuro en oscuro), así que el gráfico siempre lleva leyenda, detalle al pasar el puntero y una tabla para lectores de pantalla. Nunca usa los colores de sección. Los tokens `chart-4` y `chart-5` siguen siendo grises de fábrica y ninguna superficie los usa.
 
-**La Regla del Azul Único.** Acción, enlace, foco y destino activo usan siempre `primary`; ningún color de sección cumple esas funciones.
-
-**La Regla del Color en el Ícono.** El color de sección solo tiñe el ícono del destino y el ícono del título de su pantalla. No rellena fondos, bandas, insignias ni texto.
+**La Regla del Color de Sección.** Dentro de una sección con color, ese color es el único acento: acción, enlace, foco, pestaña activa y destino activo. También tiñe los bordes de campos, botones con borde y tablas, y el encabezado de las tablas. El fondo de la pantalla queda blanco: un fondo teñido recarga la pantalla. Fuera de las secciones con color, el acento es el azul de la casa.
 
 **La Regla de una Sección, un Color.** Inicio azul, Admisiones verde, Huéspedes ocre, Epicrisis ciruela; todo otro destino es neutro. Un color no se presta a otra sección.
 
@@ -321,10 +326,14 @@ Este campo de línea es del acceso. Las pantallas de trabajo todavía no tienen 
 
 - **Marca:** logo horizontal de 160 px expandida; contraída, isotipo blanco de 28 px sobre cuadro `sidebar-primary` de 40 px.
 - **Destino:** 40 px de alto, separado 4 px del siguiente, rótulo Nav, ícono de 20 px en el color de su sección o en `sidebar-foreground` si es neutro.
-- **Hover:** `sidebar-accent`.
-- **Activo:** tinte de `primary` al 10% con texto `primary` en 600. Contraída: tinte al 20% y anillo de 1 px de `primary` al 40%, en un cuadro de 40 px.
+- **Destino con color:** ícono y rótulo en su color de sección; hover con su tinte al 10%; activo con su tinte al 15% y texto en 600. Contraída: tinte al 20% y anillo de 1 px de su color al 40%, en un cuadro de 40 px.
+- **Destino neutro:** hover `sidebar-accent`; activo con tinte de `primary` al 10% y texto `primary` en 600.
 - **Cuenta:** al pie, avatar de iniciales de 32 px en `sidebar-primary`, nombre y flechas; abre un menú con "Cerrar sesión" (44 px de alto, ícono de 20 px) hacia la derecha, o hacia abajo en móvil. Abierto, el renglón queda en `sidebar-accent`. Un error se informa con Sonner.
-- **Móvil:** barra inferior en `sidebar` con filete superior; cada destino ocupa una parte igual, con ícono de 24 px sobre el rótulo en 56 px. El actual lleva el mismo tinte al 10% y texto `primary`. "Menú" usa ícono neutro.
+- **Móvil:** barra inferior en `sidebar` con filete superior; cada destino ocupa una parte igual, con ícono de 24 px sobre el rótulo en 56 px, con el mismo tratamiento de color que la barra lateral. "Menú" es neutro.
+
+### Tema de sección
+
+Una sección con tema (hoy, Admisiones) marca el panel con `data-section-theme`. Mientras está en pantalla, `primary`, `primary-foreground`, `ring`, `sidebar-ring` e `input` toman su color en toda la página, también en ventanas y menús, y `table-border` y `table-header` (neutros fuera de las secciones) pasan a su borde y su tinte. La variante outline de los botones, que en claro usa `border`, toma el borde de `input` dentro de la sección. El fondo no cambia.
 
 ### Título de pantalla
 
@@ -356,7 +365,8 @@ Columna única: logo, título Headline, círculo de identidad de 80 px (tinte de
 
 ### Don't:
 
-- **Don't** usar un color de sección para acción, enlace, foco, fondo, banda, insignia o texto.
+- **Don't** usar un color de sección fuera de su sección y de su destino en la barra lateral, ni como banda o bloque de color.
+- **Don't** usar íconos que no sean de HugeIcons; la única excepción es el ícono de Excel del botón de exportar.
 - **Don't** dar color de sección a Administración, Documentación o Mi cuenta, ni prestar un color de una sección a otra.
 - **Don't** agregar sombras a controles o superficies fuera de las dos registradas.
 - **Don't** convertir las tarjetas en el patrón dominante de las pantallas de trabajo; los bloques planos del inicio son la única excepción.

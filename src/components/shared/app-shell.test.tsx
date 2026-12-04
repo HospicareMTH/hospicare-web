@@ -2,16 +2,26 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell, TOGGLE_SIDEBAR_LABEL } from "./app-shell";
-import { HOME_DESTINATION } from "./navigation";
+import {
+  ADMISSIONS_DESTINATION,
+  HOME_DESTINATION,
+  REPORTS_DESTINATION,
+} from "./navigation";
+
+const navigation = vi.hoisted(() => ({ pathname: "/" }));
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
+  usePathname: () => navigation.pathname,
 }));
 
 function renderShell({ isSidebarOpenByDefault = true } = {}) {
   return render(
     <AppShell
-      destinations={[HOME_DESTINATION]}
+      destinations={[
+        HOME_DESTINATION,
+        ADMISSIONS_DESTINATION,
+        REPORTS_DESTINATION,
+      ]}
       isSidebarOpenByDefault={isSidebarOpenByDefault}
       search={null}
     >
@@ -22,6 +32,7 @@ function renderShell({ isSidebarOpenByDefault = true } = {}) {
 
 describe("AppShell", () => {
   beforeEach(() => {
+    navigation.pathname = "/";
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: false,
       media: query,
@@ -53,5 +64,43 @@ describe("AppShell", () => {
     expect(
       container.querySelector('[data-slot="sidebar"][data-state="collapsed"]'),
     ).not.toBeNull();
+  });
+
+  it("RNF-27: Admisiones lleva su verde en el ícono, el rótulo, el hover y el activo", () => {
+    renderShell();
+
+    const [sidebarLink] = screen.getAllByRole("link", { name: "Admisiones" });
+    expect(sidebarLink?.className).toContain("text-section-green");
+    expect(sidebarLink?.className).toContain("hover:bg-section-green/10");
+    expect(sidebarLink?.className).toContain("data-active:bg-section-green/15");
+  });
+
+  it("RNF-27: un destino neutro conserva el acento de la pantalla", () => {
+    renderShell();
+
+    const [sidebarLink] = screen.getAllByRole("link", { name: "Reportes" });
+    expect(sidebarLink?.className).not.toContain("text-section-");
+    expect(sidebarLink?.className).toContain("data-active:text-primary");
+  });
+
+  it("RNF-27: las pantallas de Admisiones usan el tema verde", () => {
+    navigation.pathname = "/admisiones/123/editar";
+    const { container } = renderShell();
+
+    expect(
+      container
+        .querySelector('[data-slot="sidebar-inset"]')
+        ?.getAttribute("data-section-theme"),
+    ).toBe("green");
+  });
+
+  it("RNF-27: Inicio no aplica tema de sección", () => {
+    const { container } = renderShell();
+
+    expect(
+      container
+        .querySelector('[data-slot="sidebar-inset"]')
+        ?.hasAttribute("data-section-theme"),
+    ).toBe(false);
   });
 });

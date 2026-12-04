@@ -172,9 +172,9 @@ export function DataTable<Row extends { id: string }, SortKey extends string>({
   const rows = table.getRowModel().rows;
 
   const tableFrame = (
-    <div className="@container overflow-hidden rounded-xl border">
+    <div className="@container overflow-hidden rounded-xl border border-table-border">
       <Table className="text-base">
-        <TableHeader className="bg-muted/60">
+        <TableHeader className="bg-table-header [&_tr]:border-table-border">
           <TableRow className="hover:bg-transparent">
             {reorder && (
               <TableHead className="w-12">
