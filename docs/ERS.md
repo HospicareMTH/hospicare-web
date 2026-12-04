@@ -120,9 +120,10 @@ El sistema tiene 30 pantallas y 2 documentos PDF, organizados en 8 destinos de n
 | `/admisiones/[id]/editar` | Edición de entrevista | `admissions.interviews.update` |
 | `/huespedes` | Listado de huéspedes | `guests.records.view` |
 | `/huespedes/nuevo` | Alta manual | `guests.records.manual_create` |
-| `/huespedes/[id]` | Ficha con 3 pestañas | `guests.records.view` |
+| `/huespedes/[id]` | Ficha con 4 pestañas | `guests.records.view` |
 | `/huespedes/[id]/editar` | Edición de huésped | `guests.records.update` |
-| `/huespedes/[id]/evaluacion-fisica` | Evaluación física de ingreso: carga, consulta y modificación | `guests.physical_evaluations.view`; cargar y modificar piden `guests.physical_evaluations.create` y `guests.physical_evaluations.update` |
+| `/huespedes/[id]/evaluacion-fisica` | Evaluación física de ingreso: carga y consulta en solo lectura | `guests.physical_evaluations.view`; cargar pide `guests.physical_evaluations.create` |
+| `/huespedes/[id]/evaluacion-fisica/editar` | Modificación de la evaluación física de ingreso | `guests.physical_evaluations.update` |
 | `/huespedes/[id]/carpeta` | PDF de carpeta completa | `guests.records.view` y `guests.folders.print` |
 | `/epicrisis` | Listado de epicrisis | `epicrises.records.view` |
 | `/epicrisis/nueva` | Selección de huésped y emisión | `epicrises.records.create` |
@@ -276,7 +277,7 @@ El registro clínico sigue un ciclo único: entrevista, huésped, seguimiento y 
 | RF-HUE-01 | El personal debe poder listar huéspedes vigentes. | Muestra el número de historia clínica. Busca por huésped, DNI, número de historia clínica u obra social. Filtra por origen: admisión o sin entrevista. Ordena por fecha de internación, huésped, DNI o creación. Exporta. Excluye anulados. |
 | RF-HUE-02 | Aceptar una entrevista debe crear el huésped una sola vez. | Copia nombre, apellido, nacimiento, DNI, cobertura y dirección. Fecha de internación: hoy en Buenos Aires. Si la entrevista ya tiene un huésped vigente, lleva a ese. Si su huésped fue anulado, crea uno nuevo con número nuevo. Origen: admisión. |
 | RF-HUE-03 | Un rol autorizado debe poder dar de alta un huésped sin entrevista. | Permiso propio. Origen: manual. El registro de actividad indica que se omitió la admisión. |
-| RF-HUE-04 | El personal debe ver la ficha del huésped en 4 pestañas. | Internación, Evolución diaria, Indicaciones y Evaluaciones. Indicaciones se muestra con el permiso de ver indicaciones. Evaluaciones reúne la evaluación CAM y la evaluación física de ingreso, una debajo de la otra; cada una respeta su permiso y la pestaña se muestra si el rol tiene alguno de los dos. La pestaña activa queda en la dirección de la página. |
+| RF-HUE-04 | El personal debe ver la ficha del huésped en 4 pestañas. | Internación, Evolución diaria, Indicaciones y Evaluaciones. Indicaciones se muestra con el permiso de ver indicaciones. Evaluaciones reúne la evaluación CAM y la evaluación física de ingreso, una debajo de la otra; cada una respeta su permiso y la pestaña se muestra si el rol tiene alguno de los dos. La pestaña activa queda en la dirección de la página. La pestaña Internación usa la misma pantalla del formulario, en solo lectura. |
 | RF-HUE-05 | El personal debe poder editar datos del huésped. | Bloqueado con epicrisis activa; la acción se oculta y el servidor la rechaza. |
 | RF-HUE-06 | Un rol autorizado debe poder anular un huésped. | Exige motivo de 10 a 500 caracteres. Bloqueado con epicrisis activa. No borra el registro. |
 | RF-HUE-07 | El sistema debe asignar un número de historia clínica a cada huésped al crearlo. | Correlativo y único: toma el último número configurado más 1 (RF-CFG-04) y lo deja como último asignado, en la misma transacción que crea al huésped. Vale para el huésped creado desde una entrevista y para el alta manual. Lo asigna el sistema, no se edita nunca y no se reutiliza si el huésped se anula. |
@@ -342,7 +343,7 @@ Cada criterio se responde Sí o No.
 | ID | Requisito | Reglas |
 | --- | --- | --- |
 | RF-FIS-01 | El personal debe poder registrar la evaluación física de ingreso del huésped. | Una sola por huésped: si ya existe no se puede cargar otra. Campos de las dos tablas siguientes. Fecha no futura; se propone la de hoy. Son obligatorios la fecha y los 10 puntajes de la ESAS; el resto es opcional, salvo los datos que se habilitan (RN-13). Bloqueado con epicrisis activa. |
-| RF-FIS-02 | El personal debe poder consultar y modificar la evaluación física de ingreso. | Se muestra en la pestaña Evaluaciones y tiene pantalla propia para cargarla y modificarla. Se corrige con modificar, nunca se anula. Cada cambio queda en el registro de actividad con el valor anterior y el nuevo. Bloqueado con epicrisis activa. |
+| RF-FIS-02 | El personal debe poder consultar y modificar la evaluación física de ingreso. | Se muestra en la pestaña Evaluaciones con su fecha, quién la cargó y un acceso para verla. Su pantalla la muestra con el mismo formulario de carga, en solo lectura, y tiene otra para modificarla. Se corrige con modificar, nunca se anula. Cada cambio queda en el registro de actividad con el valor anterior y el nuevo. Bloqueado con epicrisis activa. |
 
 La evaluación tiene dos partes: la Escala de síntomas (ESAS) y la Evaluación de ingreso de enfermería. La pantalla de carga, la pestaña Evaluaciones y la carpeta muestran las dos partes con su título, y los bloques de signos vitales a Otros dentro de la Evaluación de ingreso de enfermería.
 
@@ -366,9 +367,9 @@ La evaluación tiene dos partes: la Escala de síntomas (ESAS) y la Evaluación 
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
-| RF-ADJ-01 | Debe poder adjuntarse documentación a entrevistas y a la evaluación física de ingreso. | PDF hasta 16 MB (4 por carga), imágenes JPG y PNG hasta 8 MB (4 por carga), otros (Word y Excel) hasta 16 MB (2 por carga). Los límites se cuentan por tipo dentro de una misma carga. Cualquier otro tipo se rechaza. Se adjunta al crear o editar la entrevista; los archivos se suben solo después de guardarla. Al ver la entrevista, los adjuntos se consultan y se abren. En la evaluación física se adjunta desde su pantalla, que debe existir antes. |
+| RF-ADJ-01 | Debe poder adjuntarse documentación a entrevistas y a la evaluación física de ingreso. | PDF hasta 16 MB (4 por carga), imágenes JPG y PNG hasta 8 MB (4 por carga), otros (Word y Excel) hasta 16 MB (2 por carga). Los límites se cuentan por tipo dentro de una misma carga. Cualquier otro tipo se rechaza. Se adjunta al crear o editar la entrevista o la evaluación física de ingreso; los archivos se suben solo después de guardarla. Al verlas, los adjuntos se consultan y se abren. |
 | RF-ADJ-02 | Cada adjunto debe registrar quién lo subió y cuándo. | Nombre, tipo y tamaño. |
-| RF-ADJ-03 | Debe poder eliminarse un adjunto. | Baja lógica del vínculo: el archivo se conserva (SA-02). En la entrevista, se marca al editar y se aplica al guardarla; en la evaluación física, con confirmación. Sin motivo; registra quién y cuándo. Puede eliminarlo cualquiera con el permiso. Bloqueado con epicrisis activa. Permiso propio. |
+| RF-ADJ-03 | Debe poder eliminarse un adjunto. | Baja lógica del vínculo: el archivo se conserva (SA-02). Se marca al editar la entrevista o la evaluación física de ingreso y se aplica al guardarla. Sin motivo; registra quién y cuándo. Puede eliminarlo cualquiera con el permiso. Bloqueado con epicrisis activa. Permiso propio. |
 | RF-ADJ-04 | Subir un adjunto debe validar sesión, permiso y existencia del registro. | Antes de aceptar el archivo, y otra vez al registrarlo, comprobando que el archivo recibido tiene el tamaño declarado (SA-04). Se rechaza con la entrevista o el huésped anulados, o con epicrisis activa: los adjuntos quedan de solo lectura. |
 | RF-ADJ-05 | El personal debe poder abrir un adjunto. | Con permiso de ver adjuntos del registro, por un enlace firmado breve (SA-03). PDF e imágenes se abren en el navegador; el resto se descarga con su nombre original. Cada apertura queda en el registro de actividad. |
 
