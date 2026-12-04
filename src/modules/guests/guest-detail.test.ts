@@ -11,7 +11,11 @@ import {
 } from "@/testing/action-session";
 
 import { buildEmptyGuest, guestDetailsSchema } from "./schemas";
-import { createGuestManually, findGuest } from "./service";
+import {
+  createGuestManually,
+  findGuest,
+  findGuestWithDetails,
+} from "./service";
 import { findSeededOptionId } from "./test-fixtures";
 
 describe("huéspedes: ficha", () => {
@@ -63,6 +67,49 @@ describe("huéspedes: ficha", () => {
       createdByName: FICTITIOUS_SUPER_USER.name,
       annulment: null,
     });
+  });
+
+  it("RF-HUE-04: la ficha trae los datos del formulario de Internación con la versión guardada", async () => {
+    const actorUserId = await signInAsSuperUser();
+    const symptomOptionId = await findSeededOptionId(
+      "uncontrolled_symptom",
+      "Dolor",
+    );
+    const created = await createGuestManually(
+      actorUserId,
+      guestDetailsSchema.parse({
+        ...buildEmptyGuest("2026-11-20"),
+        firstName: "Persona",
+        lastName: "Ficticia",
+        birthDate: "1950-01-01",
+        dni: "11.222.333",
+        address: "Calle Ficticia 123",
+        uncontrolledSymptomOptionIds: [symptomOptionId],
+      }),
+    );
+    if (created.status !== "success") {
+      throw new Error("No se creó el huésped de prueba.");
+    }
+
+    const guest = await findGuestWithDetails(created.guestId);
+
+    expect(guest).toMatchObject({
+      clinicalRecordNumber: 1,
+      origin: "manual",
+      version: expect.any(String),
+      details: {
+        firstName: "Persona",
+        dni: "11222333",
+        hospitalizationDate: "2026-11-20",
+        healthInsuranceOptionId: "",
+        uncontrolledSymptomOptionIds: [symptomOptionId],
+      },
+      savedSelections: {
+        healthInsuranceOptionId: null,
+        uncontrolledSymptomOptionIds: [symptomOptionId],
+      },
+    });
+    await expect(findGuestWithDetails("no-es-un-id")).resolves.toBeNull();
   });
 
   it.each(["no-es-un-id", "00000000-0000-4000-8000-000000000000"])(

@@ -34,7 +34,7 @@ export type PhysicalEvaluationPart = {
 
 const YES_LABEL = "Sí";
 const NO_LABEL = "No";
-const WITHOUT_PAIN_NOTICE = "Sin dolor en la ESAS.";
+export const WITHOUT_PAIN_NOTICE = "Sin dolor en la ESAS.";
 
 function describeYesNo(value: boolean): string {
   return value ? YES_LABEL : NO_LABEL;

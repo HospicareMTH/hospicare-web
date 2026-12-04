@@ -280,6 +280,34 @@ describe("manual funcional", () => {
     expect(topicTitles("evaluaciones")).toContain(
       "Adjuntos de la evaluación física de ingreso",
     );
+    const evaluationAttachments = sections
+      .find((section) => section.id === "evaluaciones")
+      ?.topics.find(
+        (topic) =>
+          topic.title === "Adjuntos de la evaluación física de ingreso",
+      );
+    const evaluationAttachmentsText = [
+      ...(evaluationAttachments?.paragraphs ?? []),
+      ...(evaluationAttachments?.steps ?? []),
+    ].join(" ");
+    expect(evaluationAttachmentsText).toContain("«Agregar archivos»");
+    expect(evaluationAttachmentsText).toContain("«Se elimina al guardar»");
+    expect(evaluationAttachmentsText).not.toContain("pide confirmación");
+  });
+
+  it("RF-MAN-02, RF-HUE-04, RF-FIS-02: la ficha y la evaluación física explican la vista en solo lectura", () => {
+    const sections = listVisibleManualSections(createAccess(ALL_PERMISSIONS));
+    const topicText = (sectionId: string, title: string) => {
+      const topic = sections
+        .find((section) => section.id === sectionId)
+        ?.topics.find((candidate) => candidate.title === title);
+      return [...(topic?.paragraphs ?? []), ...(topic?.steps ?? [])].join(" ");
+    };
+
+    expect(topicText("huespedes", "Ver la ficha")).toContain("solo lectura");
+    expect(topicText("evaluaciones", "Evaluación física de ingreso")).toContain(
+      "«Ver la evaluación»",
+    );
   });
 
   it("RF-MAN-02, RF-TAB-02: Cómo se usa explica la exportación a Excel y cada listado la menciona", () => {

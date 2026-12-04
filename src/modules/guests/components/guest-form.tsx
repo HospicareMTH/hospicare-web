@@ -24,6 +24,7 @@ import {
   HEALTH_INSURANCE_MEMBER_NUMBER_MAX_LENGTH,
   PERSON_NAME_LIMITS,
 } from "@/platform/field-validation";
+import { formatDni } from "@/platform/dni";
 
 import {
   checkGuestDniAction,
@@ -54,10 +55,6 @@ const NO_DNI_MATCHES: GuestDniCheck = {
 
 type FieldErrorsResult = Exclude<ActionResult, { status: "success" }>;
 
-function fieldId(field: GuestField): string {
-  return `${FORM_ID_PREFIX}-${field}`;
-}
-
 function toSingleSelection(optionId: string): string[] {
   return optionId ? [optionId] : [];
 }
@@ -75,7 +72,7 @@ function FormSection({
   title: string;
   children: ReactNode;
 }) {
-  const titleId = `${FORM_ID_PREFIX}-${id}-title`;
+  const titleId = `${id}-title`;
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
       <h2 id={titleId} className="text-lg font-semibold">
@@ -95,8 +92,15 @@ function DniNotice({ children }: { children: ReactNode }) {
   );
 }
 
-type FormMode =
+type EditableFormMode =
   { kind: "create" } | { kind: "edit"; guestId: string; version: string };
+
+type FormMode = EditableFormMode | { kind: "view"; version: string };
+
+// Next deja la pantalla anterior oculta en la página: cada modo usa sus propios id.
+function buildIdPrefix(mode: FormMode): string {
+  return `${FORM_ID_PREFIX}-${mode.kind}`;
+}
 
 const NEW_GUEST_KEY = "new";
 
@@ -108,7 +112,7 @@ type GuestFormProps = {
 };
 
 async function saveGuest(
-  mode: FormMode,
+  mode: EditableFormMode,
   guest: GuestDetailsInput,
 ): Promise<{ status: "success"; guestId: string } | FieldErrorsResult | null> {
   if (mode.kind === "create") {
@@ -131,7 +135,7 @@ async function saveGuest(
 export function GuestForm(props: GuestFormProps) {
   const { bfcacheId } = useRouter();
   const contentKey =
-    props.mode.kind === "edit" ? props.mode.version : NEW_GUEST_KEY;
+    props.mode.kind === "create" ? NEW_GUEST_KEY : props.mode.version;
   return <GuestFormContent key={`${bfcacheId}-${contentKey}`} {...props} />;
 }
 
@@ -156,8 +160,15 @@ function GuestFormContent({
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  const isReadOnly = mode.kind === "view";
+  const idPrefix = buildIdPrefix(mode);
+
   function fieldProps(field: GuestField) {
-    return { id: fieldId(field), errors: fieldErrors[field] };
+    return {
+      id: `${idPrefix}-${field}`,
+      errors: fieldErrors[field],
+      isReadOnly,
+    };
   }
 
   function checkDuplicateDni() {
@@ -179,6 +190,9 @@ function GuestFormContent({
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode.kind === "view") {
+      return;
+    }
     startSaving(async () => {
       const result = await saveGuest(mode, guest);
       if (result?.status === "invalid") {
@@ -194,7 +208,7 @@ function GuestFormContent({
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-8">
-      <FormSection id="personal" title="Datos personales">
+      <FormSection id={`${idPrefix}-personal`} title="Datos personales">
         <TextField
           {...fieldProps("firstName")}
           label="Nombre"
@@ -222,12 +236,12 @@ function GuestFormContent({
           <TextField
             {...fieldProps("dni")}
             label="DNI"
-            value={guest.dni}
+            value={isReadOnly ? formatDni(guest.dni) : guest.dni}
             onValueChange={(value) => {
               update("dni", value);
               setDniMatches(NO_DNI_MATCHES);
             }}
-            onBlur={checkDuplicateDni}
+            onBlur={isReadOnly ? undefined : checkDuplicateDni}
             maxLength={DNI_INPUT_MAX_LENGTH}
             isRequired
           />
@@ -286,7 +300,7 @@ function GuestFormContent({
         />
       </FormSection>
 
-      <FormSection id="hospitalization" title="Internación">
+      <FormSection id={`${idPrefix}-hospitalization`} title="Internación">
         <DateInputField
           {...fieldProps("hospitalizationDate")}
           label="Fecha de internación"
@@ -327,28 +341,36 @@ function GuestFormContent({
         />
       </FormSection>
 
-      <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
-        <Button asChild variant="outline" className={DIALOG_BUTTON_CLASS_NAME}>
-          <Link
-            href={
-              mode.kind === "edit" ? buildGuestPath(mode.guestId) : GUESTS_PATH
-            }
+      {!isReadOnly && (
+        <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+          <Button
+            asChild
+            variant="outline"
+            className={DIALOG_BUTTON_CLASS_NAME}
           >
-            Cancelar
-          </Link>
-        </Button>
-        <Button
-          type="submit"
-          disabled={isSaving}
-          className={DIALOG_BUTTON_CLASS_NAME}
-        >
-          {isSaving
-            ? "Guardando…"
-            : mode.kind === "edit"
-              ? "Guardar cambios"
-              : "Guardar huésped"}
-        </Button>
-      </div>
+            <Link
+              href={
+                mode.kind === "edit"
+                  ? buildGuestPath(mode.guestId)
+                  : GUESTS_PATH
+              }
+            >
+              Cancelar
+            </Link>
+          </Button>
+          <Button
+            type="submit"
+            disabled={isSaving}
+            className={DIALOG_BUTTON_CLASS_NAME}
+          >
+            {isSaving
+              ? "Guardando…"
+              : mode.kind === "edit"
+                ? "Guardar cambios"
+                : "Guardar huésped"}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

@@ -772,7 +772,7 @@ export const GUESTS_SECTION: ManualSection = {
     {
       title: "Ver la ficha",
       paragraphs: [
-        "La pestaña Internación muestra los datos en dos grupos, Datos personales e Internación. Donde no se cargó nada, dice «Sin cargar». También figuran quién cargó al huésped y quién lo modificó por última vez.",
+        "La pestaña Internación muestra el mismo formulario del alta y la edición, con los datos en solo lectura. Donde no se cargó nada, dice «Sin cargar». Arriba figuran el número de historia clínica, el origen, quién cargó al huésped y quién lo modificó por última vez.",
         "El origen dice «Admisión» o «Sin entrevista». Si vino de una entrevista y tu rol puede ver entrevistas, «Ver la entrevista» la abre.",
         "Según tus permisos, también ves las pestañas Evolución diaria, Indicaciones y Evaluaciones.",
         "Si el huésped tiene una epicrisis activa, la ficha avisa que el registro está cerrado y, si tu rol puede ver epicrisis, «Ver la epicrisis» la abre. Si no la tiene y tu rol puede emitirla, aparece «Emitir epicrisis».",
@@ -861,28 +861,34 @@ export const EVALUATIONS_SECTION: ManualSection = {
       paragraphs: [
         "Tiene dos partes: la Escala de síntomas (ESAS) y la Evaluación de ingreso de enfermería. Son obligatorios la fecha y los 10 puntajes de la ESAS, de 0 (nada) a 10 (mucho). El resto es opcional.",
         "Algunos datos aparecen solo cuando hacen falta, y entonces son obligatorios: los del dolor si su puntaje es mayor que 0, el detalle de la lesión neurológica si esa es la causa de la deambulación, el estadio y el lugar si hay úlceras por presión, el lugar si hay edemas y el tipo si hay ostomías.",
+        "Una vez cargada, la pestaña Evaluaciones muestra su fecha y quién la cargó. «Ver la evaluación» la abre con el mismo formulario de la carga, en solo lectura.",
       ],
       steps: [
         "Tocá «Cargar evaluación física de ingreso».",
         "Completá la ESAS y los bloques de enfermería.",
-        "Tocá «Guardar evaluación». Volvés a la pestaña Evaluaciones.",
+        "Tocá «Guardar evaluación». Se abre la evaluación en solo lectura.",
       ],
     },
     {
       title: "Modificar una evaluación",
       paragraphs: [
-        "«Modificar» abre la evaluación con lo guardado. Si otra persona la cambió mientras la editabas, tus cambios no se guardan y aparece un aviso. Actualizá la pantalla para ver la versión actual.",
+        "«Modificar» abre la evaluación con lo guardado: la CAM, desde la pestaña Evaluaciones; la física de ingreso, desde la evaluación abierta. Si otra persona la cambió mientras la editabas, tus cambios no se guardan y aparece un aviso. Actualizá la pantalla para ver la versión actual.",
       ],
       steps: [],
     },
     {
       title: "Adjuntos de la evaluación física de ingreso",
       paragraphs: [
-        "Están al final de la pantalla de la evaluación física de ingreso. Primero hay que guardar la evaluación: recién después se pueden adjuntar documentos.",
-        "Se pueden subir PDF de hasta 16 MB, imágenes JPG o PNG de hasta 8 MB, y archivos de Word o Excel de hasta 16 MB. Por vez, hasta 4 PDF, 4 imágenes y 2 archivos de Word o Excel.",
-        "Se abren, se suben y se eliminan igual que los adjuntos de una entrevista. Eliminar pide confirmación y no borra el archivo.",
+        "Están al final de la evaluación física de ingreso, con quién subió cada archivo y cuándo. Tocá el nombre de un archivo para abrirlo en una pestaña nueva: los PDF y las imágenes se ven en el navegador, y los de Word o Excel se descargan.",
+        "Los adjuntos se agregan y se eliminan al cargar o modificar la evaluación. Al verla, solo se consultan.",
+        "Se pueden subir PDF de hasta 16 MB, imágenes JPG o PNG de hasta 8 MB, y archivos de Word o Excel de hasta 16 MB. Por vez, hasta 4 PDF, 4 imágenes y 2 archivos de Word o Excel. Si elegís un archivo que no se puede subir, el sistema te dice cuál y por qué, y no guarda la evaluación hasta que lo quites.",
+        "Al modificar, «Eliminar» marca el adjunto con «Se elimina al guardar», y «Deshacer» quita la marca. Se elimina recién cuando guardás: deja de verse en la evaluación, pero el archivo se conserva guardado y la eliminación queda en el registro de actividad.",
       ],
-      steps: [],
+      steps: [
+        "Al cargar o modificar la evaluación, bajá hasta Adjuntos.",
+        "Tocá «Agregar archivos», elegí los archivos y revisá la lista de archivos para subir.",
+        "Tocá «Guardar evaluación» o «Guardar cambios». Primero se guarda la evaluación y después se suben los archivos. Un aviso te dice cuántos se subieron y, si alguno falló, cuál.",
+      ],
     },
   ],
   states: [],

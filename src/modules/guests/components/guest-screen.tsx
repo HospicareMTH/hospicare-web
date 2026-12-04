@@ -17,20 +17,25 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { hasPermission, requirePermission } from "@/modules/access";
 import { buildAdmissionInterviewPath } from "@/modules/admissions";
-import { formatDateTime } from "@/platform/dates";
+import { formatDateTime, getBusinessDate } from "@/platform/dates";
 import type { SearchParams } from "@/platform/list-query";
 
 import {
   buildEditGuestPath,
   buildGuestFolderPath,
   DEFAULT_GUEST_TAB,
+  GUEST_ORIGIN_LABELS,
   GUESTS_PATH,
   PRINT_FOLDER_LABEL,
   parseGuestTab,
 } from "../schemas";
-import { findGuest, type GuestView } from "../service";
+import {
+  findGuestWithDetails,
+  type GuestWithDetails,
+  loadGuestCatalogFields,
+} from "../service";
 import { AnnulGuestButton } from "./annul-guest-button";
-import { GuestDetail } from "./guest-detail";
+import { GuestForm } from "./guest-form";
 import { type GuestTabPanel, GuestTabs } from "./guest-tabs";
 
 const GUEST_TITLE = "Huésped";
@@ -50,13 +55,30 @@ type GuestScreenProps = {
   renderEvaluations: (guest: GuestTabSlot) => ReactNode;
   renderEpicrisis: (guest: GuestTabSlot) => ReactNode;
 };
-function RecordHistory({ guest }: { guest: GuestView }) {
+function RecordHistory({
+  guest,
+  interviewHref,
+}: {
+  guest: GuestWithDetails;
+  interviewHref: string | null;
+}) {
   const wasUpdated = guest.updatedAt.getTime() !== guest.createdAt.getTime();
   return (
     <p className="text-base text-muted-foreground">
       <span className="font-medium text-foreground tabular-nums">
         Historia clínica N.° {guest.clinicalRecordNumber}.
       </span>{" "}
+      Origen: {GUEST_ORIGIN_LABELS[guest.origin]}.{" "}
+      {interviewHref && (
+        <>
+          <Link
+            href={interviewHref}
+            className="font-medium text-primary underline underline-offset-4"
+          >
+            Ver la entrevista
+          </Link>{" "}
+        </>
+      )}
       Cargado el {formatDateTime(guest.createdAt)} por{" "}
       {describeRecordAuthor(guest.createdByName)}.
       {wasUpdated &&
@@ -76,7 +98,7 @@ async function GuestContent({
   const { access } = await requirePermission("guests.records.view");
   const { id } = await params;
   const requestedTab = parseGuestTab(await searchParams);
-  const guest = await findGuest(id);
+  const guest = await findGuestWithDetails(id);
   if (!guest) {
     notFound();
   }
@@ -96,11 +118,22 @@ async function GuestContent({
     isAnnulled: guest.annulment !== null,
     isClosed: guest.isClosed,
   };
+  const catalogFields = await loadGuestCatalogFields(
+    access,
+    guest.savedSelections,
+  );
   const panels: GuestTabPanel[] = [
     {
       value: "internacion",
       label: "Internación",
-      content: <GuestDetail guest={guest} interviewHref={interviewHref} />,
+      content: (
+        <GuestForm
+          mode={{ kind: "view", version: guest.version }}
+          initialGuest={guest.details}
+          catalogFields={catalogFields}
+          today={getBusinessDate(new Date())}
+        />
+      ),
     },
   ];
   if (hasPermission(access, "guests.daily_evolutions.view")) {
@@ -135,7 +168,7 @@ async function GuestContent({
   return (
     <SectionSheet destination={GUESTS_DESTINATION} title={guest.fullName}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <RecordHistory guest={guest} />
+        <RecordHistory guest={guest} interviewHref={interviewHref} />
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
           <Button
             asChild

@@ -15,8 +15,10 @@ import { removeAttachmentAction } from "../actions";
 import {
   ATTACHMENT_FILE_INPUT_ACCEPT,
   ATTACHMENT_UPLOAD_HELP,
+  type AttachmentTargetKind,
 } from "../schemas";
 import type { AttachmentView } from "../service";
+import { ATTACHMENT_TARGET_TEXTS } from "./attachment-target-texts";
 import {
   canUploadChosenFiles,
   type ChosenFile,
@@ -27,7 +29,6 @@ import {
 import { AttachmentsTable } from "./attachments-table";
 import { ChosenFilesList } from "./chosen-files-list";
 
-const TARGET_KIND = "admissionInterview";
 const ROW_BUTTON_CLASS_NAME = "h-10 px-3 text-base";
 const ADD_FILES_LABEL = "Agregar archivos";
 
@@ -38,9 +39,12 @@ function describeRemoved(removed: readonly AttachmentView[]): string {
     : `Se eliminaron ${removed.length} adjuntos.`;
 }
 
-function describeRemovalFailed(failed: readonly AttachmentView[]): string {
+function describeRemovalFailed(
+  failed: readonly AttachmentView[],
+  targetKind: AttachmentTargetKind,
+): string {
   const fileNames = failed.map((attachment) => attachment.fileName);
-  return `No se pudo eliminar: ${fileNames.join(", ")}. Volvé a editar la entrevista para intentarlo de nuevo.`;
+  return `No se pudo eliminar: ${fileNames.join(", ")}. ${ATTACHMENT_TARGET_TEXTS[targetKind].removalRetryHint}`;
 }
 
 async function removeMarkedAttachment(
@@ -54,9 +58,10 @@ async function removeMarkedAttachment(
   }
 }
 
-// RF-ADJ-03: los adjuntos marcados se eliminan recién al guardar la entrevista.
+// RF-ADJ-03: los adjuntos marcados se eliminan recién al guardar el registro.
 async function removeMarkedAttachments(
   markedAttachments: readonly AttachmentView[],
+  targetKind: AttachmentTargetKind,
 ): Promise<void> {
   if (markedAttachments.length === 0) {
     return;
@@ -70,16 +75,18 @@ async function removeMarkedAttachments(
     toast.success(describeRemoved(removed));
   }
   if (failed.length > 0) {
-    toast.error(describeRemovalFailed(failed));
+    toast.error(describeRemovalFailed(failed, targetKind));
   }
 }
 
-// RF-ADJ-01 y RF-ADJ-03: al crear o editar la entrevista se eligen archivos y se marcan adjuntos; todo se aplica después de guardarla.
-export function InterviewAttachmentsEditor({
+// RF-ADJ-01 y RF-ADJ-03: al crear o editar el registro se eligen archivos y se marcan adjuntos; todo se aplica después de guardarlo.
+export function AttachmentsEditor({
+  targetKind,
   attachments,
   canUpload,
   canRemove,
 }: {
+  targetKind: AttachmentTargetKind;
   attachments: AttachmentView[];
   canUpload: boolean;
   canRemove: boolean;
@@ -99,18 +106,18 @@ export function InterviewAttachmentsEditor({
 
   useAfterSaveTask({
     hasProblems,
-    run: async (interviewId) => {
+    run: async (savedRecordId) => {
       const markedAttachments = attachments.filter((attachment) =>
         markedIds.has(attachment.id),
       );
       await Promise.all([
         chosenFiles.length > 0
           ? uploadChosenFiles(
-              { kind: TARGET_KIND, id: interviewId },
+              { kind: targetKind, id: savedRecordId },
               chosenFiles,
             )
           : null,
-        removeMarkedAttachments(markedAttachments),
+        removeMarkedAttachments(markedAttachments, targetKind),
       ]);
     },
   });
@@ -217,7 +224,7 @@ export function InterviewAttachmentsEditor({
             {ATTACHMENT_UPLOAD_HELP}
           </FieldDescription>
           <FieldDescription id={saveNoticeId}>
-            Se suben al guardar la entrevista.
+            {ATTACHMENT_TARGET_TEXTS[targetKind].saveNotice}
           </FieldDescription>
           <FieldError
             id={selectionErrorId}
@@ -244,7 +251,7 @@ export function InterviewAttachmentsEditor({
       {(attachments.length > 0 || !canUpload) && (
         <AttachmentsTable
           attachments={attachments}
-          targetKind={TARGET_KIND}
+          targetKind={targetKind}
           renderRowAction={canRemove ? renderRemovalToggle : undefined}
         />
       )}

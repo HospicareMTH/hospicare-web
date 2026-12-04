@@ -58,9 +58,10 @@ test("RF-HUE-03, RF-HUE-07: el alta sin entrevista asigna el número y el huésp
   await expect(
     page.getByRole("heading", { level: 1, name: "Elena Alta Manual" }),
   ).toBeVisible();
+  await expect(page.getByText(/Origen: Sin entrevista\./)).toBeVisible();
   await expect(
-    page.getByRole("definition").filter({ hasText: "Sin entrevista" }),
-  ).toBeVisible();
+    page.getByRole("link", { name: "Ver la entrevista" }),
+  ).toHaveCount(0);
 });
 
 test("RF-ROL-09: una ficha que no existe muestra que no se encontró", async ({

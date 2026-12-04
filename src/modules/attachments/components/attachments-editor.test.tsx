@@ -12,8 +12,9 @@ import {
   removeAttachmentAction,
   requestAttachmentUploadsAction,
 } from "../actions";
+import type { AttachmentTargetKind } from "../schemas";
 import type { AttachmentView } from "../service";
-import { InterviewAttachmentsEditor } from "./interview-attachments-editor";
+import { AttachmentsEditor } from "./attachments-editor";
 
 vi.mock("../actions", () => ({
   requestAttachmentUploadsAction: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-const INTERVIEW_ID = "00000000-0000-4000-8000-000000000001";
+const RECORD_ID = "00000000-0000-4000-8000-000000000001";
 const STORAGE_URL = "https://almacenamiento.test/carga";
 
 const SAVED_ATTACHMENT: AttachmentView = {
@@ -43,16 +44,22 @@ function buildFile(name: string, type: string) {
 }
 
 function renderEditor({
+  targetKind = "admissionInterview",
   attachments = [],
   canRemove = false,
-}: { attachments?: AttachmentView[]; canRemove?: boolean } = {}) {
+}: {
+  targetKind?: AttachmentTargetKind;
+  attachments?: AttachmentView[];
+  canRemove?: boolean;
+} = {}) {
   const tasks: { current: AfterSaveTasks | null } = { current: null };
   function Harness() {
     const afterSaveTasks = useAfterSaveTasks();
     tasks.current = afterSaveTasks;
     return (
       <AfterSaveTasksProvider register={afterSaveTasks.register}>
-        <InterviewAttachmentsEditor
+        <AttachmentsEditor
+          targetKind={targetKind}
           attachments={attachments}
           canUpload
           canRemove={canRemove}
@@ -65,7 +72,7 @@ function renderEditor({
     hasProblems: () => tasks.current?.hasProblems,
     runAfterSave: () =>
       act(async () => {
-        await tasks.current?.runAll(INTERVIEW_ID);
+        await tasks.current?.runAll(RECORD_ID);
       }),
   };
 }
@@ -76,7 +83,7 @@ function chooseFiles(files: File[]) {
   });
 }
 
-describe("InterviewAttachmentsEditor", () => {
+describe("AttachmentsEditor", () => {
   beforeEach(() => {
     vi.resetAllMocks();
   });
@@ -128,7 +135,7 @@ describe("InterviewAttachmentsEditor", () => {
     await editor.runAfterSave();
 
     expect(requestAttachmentUploadsAction).toHaveBeenCalledWith(
-      { kind: "admissionInterview", id: INTERVIEW_ID },
+      { kind: "admissionInterview", id: RECORD_ID },
       [
         {
           fileName: "estudio.pdf",
@@ -231,6 +238,39 @@ describe("InterviewAttachmentsEditor", () => {
 
     expect(toast.error).toHaveBeenCalledWith(
       "No se pudo eliminar: informe-previo.pdf. Volvé a editar la entrevista para intentarlo de nuevo.",
+    );
+  });
+
+  it("RF-ADJ-01, RF-ADJ-03: en la evaluación física avisa que se sube al guardarla y sube a la evaluación guardada", async () => {
+    vi.mocked(removeAttachmentAction).mockResolvedValue({
+      status: "rejected",
+      message: "Motivo ficticio del rechazo.",
+    });
+    vi.mocked(requestAttachmentUploadsAction).mockResolvedValue({
+      status: "rejected",
+      message: "Motivo ficticio del rechazo.",
+    });
+    const editor = renderEditor({
+      targetKind: "physicalEvaluation",
+      attachments: [SAVED_ATTACHMENT],
+      canRemove: true,
+    });
+    expect(
+      screen.getByText("Se suben al guardar la evaluación."),
+    ).toBeInTheDocument();
+    chooseFiles([buildFile("estudio.pdf", "application/pdf")]);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Eliminar informe-previo.pdf" }),
+    );
+
+    await editor.runAfterSave();
+
+    expect(requestAttachmentUploadsAction).toHaveBeenCalledWith(
+      { kind: "physicalEvaluation", id: RECORD_ID },
+      expect.anything(),
+    );
+    expect(toast.error).toHaveBeenCalledWith(
+      "No se pudo eliminar: informe-previo.pdf. Volvé a modificar la evaluación para intentarlo de nuevo.",
     );
   });
 });

@@ -487,6 +487,10 @@ export function buildPhysicalEvaluationPath(guestId: string): string {
   return `/huespedes/${guestId}/evaluacion-fisica`;
 }
 
+export function buildEditPhysicalEvaluationPath(guestId: string): string {
+  return `${buildPhysicalEvaluationPath(guestId)}/editar`;
+}
+
 export const PHYSICAL_EVALUATION_CATALOG_FIELDS = {
   ambulationOptionId: { catalog: "ambulation", selectionMode: "single" },
   ambulationCauseOptionId: {

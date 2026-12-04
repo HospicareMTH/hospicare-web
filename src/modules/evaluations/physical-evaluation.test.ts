@@ -128,8 +128,11 @@ describe("evaluación física de ingreso", () => {
       }),
     );
 
-    expect(result).toEqual({ status: "success" });
     const evaluation = await loadEvaluation(guestId);
+    expect(result).toEqual({
+      status: "success",
+      physicalEvaluationId: evaluation.id,
+    });
     expect(evaluation.input).toMatchObject({
       painScore: 6,
       painCause: "Tumoral",

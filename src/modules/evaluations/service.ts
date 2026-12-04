@@ -17,6 +17,7 @@ import {
 } from "@/platform/database/client";
 import {
   type ActionResult,
+  type FailedActionResult,
   type OperationResult,
   reject,
   SUCCESS,
@@ -291,11 +292,14 @@ async function validatePhysicalEvaluation(
   return lesionCheck;
 }
 
+export type CreatePhysicalEvaluationResult =
+  { status: "success"; physicalEvaluationId: string } | FailedActionResult;
+
 export function createPhysicalEvaluation(
   actorUserId: string,
   guestId: string,
   details: PhysicalEvaluationDetails,
-): Promise<ActionResult> {
+): Promise<CreatePhysicalEvaluationResult> {
   return runInTransactionAs(actorUserId, async (transaction) => {
     const guestRejection = await lockGuestForClinicalChange(
       transaction,
@@ -315,13 +319,13 @@ export function createPhysicalEvaluation(
     if (validation.status === "invalid") {
       return validation;
     }
-    await insertPhysicalEvaluation(
+    const physicalEvaluationId = await insertPhysicalEvaluation(
       transaction,
       guestId,
       validation.details,
       actorUserId,
     );
-    return SUCCESS;
+    return { status: "success", physicalEvaluationId };
   });
 }
 

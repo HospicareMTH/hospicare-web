@@ -1,5 +1,6 @@
 export { GuestEvaluations } from "./components/guest-evaluations";
 export {
+  EditPhysicalEvaluationScreen,
   type PhysicalEvaluationAttachmentsSlot,
   PhysicalEvaluationScreen,
 } from "./components/physical-evaluation-screen";

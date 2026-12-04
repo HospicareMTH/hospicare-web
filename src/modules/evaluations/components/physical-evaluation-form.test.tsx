@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAfterSaveTask } from "@/components/shared/after-save-tasks";
 import type { CatalogFieldData } from "@/modules/catalogs";
 
 import {
@@ -40,8 +41,22 @@ vi.mock("sonner", () => ({
 
 const GUEST_ID = "00000000-0000-4000-8000-000000000001";
 const NEUROLOGICAL_LESION_ID = "00000000-0000-4000-8000-000000000002";
-const RETURN_HREF = `/huespedes/${GUEST_ID}?pestana=evaluaciones`;
+const CANCEL_HREF = `/huespedes/${GUEST_ID}?pestana=evaluaciones`;
+const VIEW_HREF = `/huespedes/${GUEST_ID}/evaluacion-fisica`;
 const TODAY = "2026-11-24";
+const SAVED_EVALUATION_ID = "00000000-0000-4000-8000-000000000301";
+const VERSION = "2026-11-24T12:00:00.000Z";
+
+function RegisteredTask({
+  hasProblems,
+  run,
+}: {
+  hasProblems: boolean;
+  run: (savedRecordId: string) => Promise<void>;
+}) {
+  useAfterSaveTask({ hasProblems, run });
+  return null;
+}
 
 const CATALOG_FIELDS = mapPhysicalEvaluationCatalogFields(
   (field): CatalogFieldData => ({
@@ -75,7 +90,7 @@ function renderForm(
         neurologicalLesionCauseOptionId: NEUROLOGICAL_LESION_ID,
       }}
       today={TODAY}
-      returnHref={RETURN_HREF}
+      cancelHref={CANCEL_HREF}
     />,
   );
 }
@@ -163,9 +178,10 @@ describe("PhysicalEvaluationForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("RF-FIS-01: al guardar informa y vuelve a la pestaña Evaluaciones", async () => {
+  it("RF-FIS-01: al guardar informa y abre la evaluación en solo lectura", async () => {
     vi.mocked(createPhysicalEvaluationAction).mockResolvedValue({
       status: "success",
+      physicalEvaluationId: SAVED_EVALUATION_ID,
     });
     renderForm();
 
@@ -175,7 +191,7 @@ describe("PhysicalEvaluationForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar evaluación" }));
 
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith(RETURN_HREF);
+      expect(push).toHaveBeenCalledWith(VIEW_HREF);
     });
     expect(createPhysicalEvaluationAction).toHaveBeenCalledWith(GUEST_ID, {
       ...buildEmptyPhysicalEvaluation(TODAY),
@@ -185,5 +201,144 @@ describe("PhysicalEvaluationForm", () => {
       "Evaluación física de ingreso cargada.",
     );
     expect(updatePhysicalEvaluationAction).not.toHaveBeenCalled();
+  });
+
+  it("RF-FIS-02: la vista muestra el mismo formulario en solo lectura, sin guardar", () => {
+    render(
+      <PhysicalEvaluationForm
+        guestId={GUEST_ID}
+        mode={{ kind: "view", version: "version-ficticia" }}
+        initialEvaluation={{
+          ...buildEmptyPhysicalEvaluation(TODAY),
+          painScore: 0,
+          nauseaScore: 4,
+        }}
+        catalogs={{
+          fields: CATALOG_FIELDS,
+          neurologicalLesionCauseOptionId: NEUROLOGICAL_LESION_ID,
+        }}
+        today={TODAY}
+        cancelHref={CANCEL_HREF}
+      />,
+    );
+
+    expect(
+      within(scoreGroup("Náuseas")).getByRole("radio", { name: "4, Poco" }),
+    ).toBeChecked();
+    expect(scoreGroup("Náuseas")).toHaveAttribute("aria-readonly", "true");
+    expect(
+      screen.getByRole("textbox", { name: "Frecuencia cardíaca" }),
+    ).toHaveAttribute("readonly");
+    expect(
+      screen.getByRole("textbox", { name: "Frecuencia cardíaca" }),
+    ).toHaveAttribute("placeholder", "Sin cargar");
+    expect(screen.getByText("Sin dolor en la ESAS.")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Elegí para cada síntoma un puntaje/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Guardar/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Cancelar" }),
+    ).not.toBeInTheDocument();
+  });
+
+  function renderFormWithTask(
+    mode: Parameters<typeof PhysicalEvaluationForm>[0]["mode"],
+    task: {
+      hasProblems: boolean;
+      run: (savedRecordId: string) => Promise<void>;
+    },
+  ) {
+    render(
+      <PhysicalEvaluationForm
+        guestId={GUEST_ID}
+        mode={mode}
+        initialEvaluation={{
+          ...buildEmptyPhysicalEvaluation(TODAY),
+          painScore: 0,
+        }}
+        catalogs={{
+          fields: CATALOG_FIELDS,
+          neurologicalLesionCauseOptionId: NEUROLOGICAL_LESION_ID,
+        }}
+        today={TODAY}
+        cancelHref={CANCEL_HREF}
+        attachments={<RegisteredTask {...task} />}
+      />,
+    );
+  }
+
+  it("RF-ADJ-01: si el guardado falla, los adjuntos no se suben", async () => {
+    vi.mocked(createPhysicalEvaluationAction).mockResolvedValue({
+      status: "rejected",
+      message: "Motivo ficticio del rechazo.",
+    });
+    const run = vi.fn().mockResolvedValue(undefined);
+    renderFormWithTask({ kind: "create" }, { hasProblems: false, run });
+
+    fireEvent.click(screen.getByRole("button", { name: "Guardar evaluación" }));
+
+    await waitFor(() => {
+      expect(createPhysicalEvaluationAction).toHaveBeenCalled();
+    });
+    expect(run).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("RF-ADJ-01: al cargarla, los adjuntos se suben a la evaluación guardada antes de abrirla", async () => {
+    vi.mocked(createPhysicalEvaluationAction).mockResolvedValue({
+      status: "success",
+      physicalEvaluationId: SAVED_EVALUATION_ID,
+    });
+    const run = vi.fn().mockResolvedValue(undefined);
+    renderFormWithTask({ kind: "create" }, { hasProblems: false, run });
+
+    fireEvent.click(screen.getByRole("button", { name: "Guardar evaluación" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(VIEW_HREF));
+    expect(run).toHaveBeenCalledWith(SAVED_EVALUATION_ID);
+    expect(run.mock.invocationCallOrder[0]).toBeLessThan(
+      push.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("RF-ADJ-01, RF-ADJ-03: al modificarla, los adjuntos se aplican a la misma evaluación", async () => {
+    vi.mocked(updatePhysicalEvaluationAction).mockResolvedValue({
+      status: "success",
+    });
+    const run = vi.fn().mockResolvedValue(undefined);
+    renderFormWithTask(
+      {
+        kind: "update",
+        physicalEvaluationId: SAVED_EVALUATION_ID,
+        version: VERSION,
+      },
+      { hasProblems: false, run },
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(VIEW_HREF));
+    expect(updatePhysicalEvaluationAction).toHaveBeenCalledWith(
+      GUEST_ID,
+      VERSION,
+      expect.objectContaining({ painScore: 0 }),
+    );
+    expect(run).toHaveBeenCalledWith(SAVED_EVALUATION_ID);
+  });
+
+  it("RF-ADJ-01: con un adjunto por corregir no guarda", () => {
+    const run = vi.fn().mockResolvedValue(undefined);
+    renderFormWithTask({ kind: "create" }, { hasProblems: true, run });
+
+    fireEvent.click(screen.getByRole("button", { name: "Guardar evaluación" }));
+
+    expect(createPhysicalEvaluationAction).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Hay datos para corregir. Revisá los campos marcados.",
+    );
+    expect(run).not.toHaveBeenCalled();
   });
 });

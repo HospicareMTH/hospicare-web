@@ -2,59 +2,74 @@ import type { ReactNode } from "react";
 
 import { getCurrentUser, hasPermission } from "@/modules/access";
 
-import type { AttachmentTarget } from "../schemas";
+import type { AttachmentTarget, AttachmentTargetKind } from "../schemas";
 import { findTargetPermission, listAttachmentsOfTarget } from "../service";
-import { ATTACHMENT_TARGET_TEXTS } from "./attachment-target-texts";
+import { AttachmentsEditor } from "./attachments-editor";
 import { AttachmentsTable } from "./attachments-table";
-import { RemoveAttachmentButton } from "./remove-attachment-button";
-import { UploadAttachmentsButton } from "./upload-attachments-button";
 
-export type AttachmentsPanel = { count: number; content: ReactNode };
+export type AttachmentsPanel = { count: number | null; content: ReactNode };
 
-// RF-ADJ-01 a RF-ADJ-03: la lista y sus acciones, según los permisos del registro y si sigue abierto.
+// RF-ADJ-01: al ver el registro, los adjuntos se consultan y se abren, sin cambios.
 export async function loadAttachmentsPanel(
   target: AttachmentTarget,
-  canChangeAttachments: boolean,
 ): Promise<AttachmentsPanel | null> {
   const { access } = await getCurrentUser();
   if (!hasPermission(access, findTargetPermission(target.kind, "view"))) {
     return null;
   }
   const attachments = await listAttachmentsOfTarget(target);
-  const canUpload =
-    canChangeAttachments &&
-    hasPermission(access, findTargetPermission(target.kind, "create"));
-  const canRemove =
-    canChangeAttachments &&
-    hasPermission(access, findTargetPermission(target.kind, "delete"));
-
   return {
     count: attachments.length,
     content: (
-      <div className="flex flex-col gap-4">
-        {canUpload && (
-          <div className="flex justify-end">
-            <UploadAttachmentsButton target={target} />
-          </div>
+      <AttachmentsTable attachments={attachments} targetKind={target.kind} />
+    ),
+  };
+}
+
+// RF-ADJ-01 y RF-ADJ-03: al crear (sin id) o editar el registro, el editor para agregar y eliminar adjuntos según los permisos.
+export async function loadAttachmentsEditorPanel(
+  targetKind: AttachmentTargetKind,
+  targetId: string | null,
+): Promise<AttachmentsPanel | null> {
+  const { access } = await getCurrentUser();
+  if (!hasPermission(access, findTargetPermission(targetKind, "view"))) {
+    return null;
+  }
+  const canUpload = hasPermission(
+    access,
+    findTargetPermission(targetKind, "create"),
+  );
+  if (targetId === null) {
+    return canUpload
+      ? {
+          count: null,
+          content: (
+            <AttachmentsEditor
+              targetKind={targetKind}
+              attachments={[]}
+              canUpload
+              canRemove={false}
+            />
+          ),
+        }
+      : null;
+  }
+  const attachments = await listAttachmentsOfTarget({
+    kind: targetKind,
+    id: targetId,
+  });
+  return {
+    count: attachments.length,
+    content: (
+      <AttachmentsEditor
+        targetKind={targetKind}
+        attachments={attachments}
+        canUpload={canUpload}
+        canRemove={hasPermission(
+          access,
+          findTargetPermission(targetKind, "delete"),
         )}
-        <AttachmentsTable
-          attachments={attachments}
-          targetKind={target.kind}
-          renderRowAction={
-            canRemove
-              ? (attachment) => (
-                  <RemoveAttachmentButton
-                    attachmentId={attachment.id}
-                    fileName={attachment.fileName}
-                    description={
-                      ATTACHMENT_TARGET_TEXTS[target.kind].removalDescription
-                    }
-                  />
-                )
-              : undefined
-          }
-        />
-      </div>
+      />
     ),
   };
 }

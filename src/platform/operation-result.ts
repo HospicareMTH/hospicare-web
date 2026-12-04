@@ -31,7 +31,9 @@ export function toRejectedResult(error: z.ZodError): FailedActionResult {
   };
 }
 
-export function refreshOnSuccess(result: OperationResult): OperationResult {
+export function refreshOnSuccess<Result extends OperationResult>(
+  result: Result,
+): Result {
   if (result.status === "success") {
     refresh();
   }
