@@ -343,6 +343,12 @@ Una sección con tema (hoy, Admisiones) marca el panel con `data-section-theme`.
 
 Única excepción a la regla de las tarjetas: el inicio agrupa su contenido en bloques planos con borde de 1 px en `border`, curva `xl` y sin sombra. Los números de la actividad van en bloques chicos con el ícono en `muted-foreground`; las listas de huéspedes internados y entrevistas a decidir, en renglones de curva `lg` sobre `muted`. Ninguna otra pantalla de trabajo usa bloques como patrón dominante.
 
+### Barra de herramientas de tablas
+
+Buscador con botón "Buscar" y, a la derecha, "Filtros", "Exportar a Excel" y la acción de crear; debajo de 1024 px, el buscador ocupa su propia fila. Los filtros y las columnas nunca van en línea: el botón "Filtros" muestra en un distintivo cuántos están activos y abre un `Dialog` con cada filtro rotulado, las columnas como casillas, "Quitar filtros" y "Listo". En el teléfono (menos de 640 px), "Buscar" y "Exportar a Excel" quedan solo con su ícono, en un cuadro de 40 px, y conservan su nombre accesible. Una tabla sin filtros mantiene "Columnas" en todos los tamaños.
+
+El botón de exportar usa `ExcelIcon` (el logo de Excel, a 20 px), la única excepción a HugeIcons.
+
 ### Estado vacío
 
 `Empty` de shadcn/ui que ocupa el alto disponible, curva `xl` y borde punteado de `input` al 60%. Medallón redondo de 48 px en `muted` con ícono de 24 px en `primary`, y una frase en Body sobre `foreground`.

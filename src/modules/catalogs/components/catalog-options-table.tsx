@@ -18,7 +18,6 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
-import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import {
   type SaveHiddenColumnsAction,
   saveHiddenColumnsWith,
@@ -340,25 +339,24 @@ export function CatalogOptionsTable({
             columns,
           )
         }
-        filters={
-          <FilterSelect
-            label="Filtrar por estado"
-            allLabel="Activas"
-            parameter={CATALOG_OPTION_STATE_PARAMETER}
-            value={
+        filters={[
+          {
+            label: "Filtrar por estado",
+            allLabel: "Activas",
+            parameter: CATALOG_OPTION_STATE_PARAMETER,
+            value:
               query.state === "active"
                 ? null
-                : CATALOG_OPTION_STATE_PARAMETERS[query.state]
-            }
-            options={[
+                : CATALOG_OPTION_STATE_PARAMETERS[query.state],
+            options: [
               {
                 value: CATALOG_OPTION_STATE_PARAMETERS.inactive,
                 label: "Inactivas",
               },
               { value: CATALOG_OPTION_STATE_PARAMETERS.all, label: "Todas" },
-            ]}
-          />
-        }
+            ],
+          },
+        ]}
         action={
           abilities.canCreate && (
             <Button

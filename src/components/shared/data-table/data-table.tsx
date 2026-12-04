@@ -34,8 +34,13 @@ import {
 import type { ListPage, ListQuery, ListSort } from "@/platform/list-query";
 
 import { ActionTableRow, type RowAction } from "./action-table-row";
+import {
+  type ColumnVisibilityOption,
+  DataTableFiltersDialog,
+} from "./data-table-filters-dialog";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableToolbar } from "./data-table-toolbar";
+import type { TableFilter } from "./filter-select";
 import { SortableHead } from "./list-controls";
 import { type RowReorder, SortableRowsContext } from "./sortable-rows-context";
 import { SortableTableRow } from "./sortable-table-row";
@@ -69,7 +74,7 @@ export function DataTable<Row extends { id: string }, SortKey extends string>({
   query,
   defaultSort,
   searchLabel,
-  filters,
+  filters = [],
   action,
   emptyMessage,
   totalLabel,
@@ -86,7 +91,7 @@ export function DataTable<Row extends { id: string }, SortKey extends string>({
   query: ListQuery<SortKey>;
   defaultSort: ListSort<SortKey>;
   searchLabel: string;
-  filters?: ReactNode;
+  filters?: TableFilter[];
   action?: ReactNode;
   emptyMessage: string;
   totalLabel: string;
@@ -131,6 +136,14 @@ export function DataTable<Row extends { id: string }, SortKey extends string>({
     .getAllLeafColumns()
     .filter((column) => column.getCanHide());
   const sortProps = { sort: query.sort, defaultSort };
+  const columnOptions: ColumnVisibilityOption[] = hideableColumns.map(
+    (column) => ({
+      id: column.id,
+      label: columnsById.get(column.id)?.label ?? column.id,
+      isVisible: column.getIsVisible(),
+      changeVisibility: (isVisible) => column.toggleVisibility(isVisible),
+    }),
+  );
 
   const columnMenu = hideableColumns.length > 0 && (
     <DropdownMenu>
@@ -259,8 +272,13 @@ export function DataTable<Row extends { id: string }, SortKey extends string>({
       <DataTableToolbar
         search={query.search}
         searchLabel={searchLabel}
-        filters={filters}
-        columnMenu={columnMenu}
+        listOptions={
+          filters.length > 0 ? (
+            <DataTableFiltersDialog filters={filters} columns={columnOptions} />
+          ) : (
+            columnMenu
+          )
+        }
         action={action}
       />
 

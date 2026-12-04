@@ -17,7 +17,6 @@ import {
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
 import { ExportSpreadsheetButton } from "@/components/shared/data-table/export-spreadsheet-button";
-import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import {
   type SaveHiddenColumnsAction,
   saveHiddenColumnsWith,
@@ -200,24 +199,22 @@ export function AdmissionInterviewsTable({
         query={query}
         defaultSort={DEFAULT_ADMISSION_INTERVIEW_SORT}
         searchLabel={SEARCH_LABEL}
-        filters={
-          <>
-            <FilterSelect
-              label="Filtrar por vínculo"
-              allLabel="Todos los vínculos"
-              parameter={RELATIONSHIP_FILTER_PARAMETER}
-              value={query.relationshipOptionId}
-              options={relationshipOptions}
-            />
-            <FilterSelect
-              label="Filtrar por médico de cabecera"
-              allLabel="Todos los médicos"
-              parameter={PRIMARY_DOCTOR_FILTER_PARAMETER}
-              value={query.primaryDoctorId}
-              options={primaryDoctorOptions}
-            />
-          </>
-        }
+        filters={[
+          {
+            label: "Filtrar por vínculo",
+            allLabel: "Todos los vínculos",
+            parameter: RELATIONSHIP_FILTER_PARAMETER,
+            value: query.relationshipOptionId,
+            options: relationshipOptions,
+          },
+          {
+            label: "Filtrar por médico de cabecera",
+            allLabel: "Todos los médicos",
+            parameter: PRIMARY_DOCTOR_FILTER_PARAMETER,
+            value: query.primaryDoctorId,
+            options: primaryDoctorOptions,
+          },
+        ]}
         action={
           <>
             {canExport && (

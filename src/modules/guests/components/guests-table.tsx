@@ -18,7 +18,6 @@ import {
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
 import { ExportSpreadsheetButton } from "@/components/shared/data-table/export-spreadsheet-button";
-import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import {
   type SaveHiddenColumnsAction,
   saveHiddenColumnsWith,
@@ -205,15 +204,15 @@ export function GuestsTable({
         query={query}
         defaultSort={DEFAULT_GUEST_SORT}
         searchLabel={SEARCH_LABEL}
-        filters={
-          <FilterSelect
-            label="Filtrar por origen"
-            allLabel="Todos los orígenes"
-            parameter={ORIGIN_FILTER_PARAMETER}
-            value={toOriginFilterValue(query.origin)}
-            options={ORIGIN_FILTER_OPTIONS}
-          />
-        }
+        filters={[
+          {
+            label: "Filtrar por origen",
+            allLabel: "Todos los orígenes",
+            parameter: ORIGIN_FILTER_PARAMETER,
+            value: toOriginFilterValue(query.origin),
+            options: ORIGIN_FILTER_OPTIONS,
+          },
+        ]}
         action={
           <>
             {canExport && (

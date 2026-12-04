@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
+  chooseListFilter,
   createFictitiousUser,
   createRoleWithPermissions,
   FICTITIOUS_SUPER_USER,
@@ -95,8 +96,7 @@ test("RF-CAT-01, RF-CAT-02: crea, edita, desactiva y reactiva una opción", asyn
   await expect(page.getByText("Opción desactivada.")).toBeVisible();
   await expect(optionRow).toHaveCount(0);
 
-  await page.getByRole("combobox", { name: "Filtrar por estado" }).click();
-  await page.getByRole("option", { name: "Inactivas" }).click();
+  await chooseListFilter(page, "Filtrar por estado", "Inactivas");
   await expect(optionRow).toContainText("Inactiva");
   await optionRow.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Reactivar" }).click();
@@ -204,7 +204,6 @@ test("RF-CAT-01, RF-CAT-02: gestiona Profesionales de salud en orden alfabético
   await expect(page.getByText("Profesional desactivado.")).toBeVisible();
   await expect(zulemaRow).toHaveCount(0);
 
-  await page.getByRole("combobox", { name: "Filtrar por estado" }).click();
-  await page.getByRole("option", { name: "Inactivos" }).click();
+  await chooseListFilter(page, "Filtrar por estado", "Inactivos");
   await expect(zulemaRow).toContainText("Inactivo");
 });

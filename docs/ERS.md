@@ -499,7 +499,7 @@ Todas las ventanas temporales son de 7 días: hoy y los 6 días anteriores, por 
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
-| RF-TAB-01 | Los listados deben tener búsqueda, orden y paginación. | El estado queda en la dirección de la página. 50, 100 o 150 filas por página; 50 por defecto. En pantallas chicas, los filtros y la elección de columnas se agrupan en un botón. |
+| RF-TAB-01 | Los listados deben tener búsqueda, orden y paginación. | El estado queda en la dirección de la página. 50, 100 o 150 filas por página; 50 por defecto. Los filtros y la elección de columnas se eligen en la ventana del botón Filtros. |
 | RF-TAB-02 | Los listados deben poder exportarse a Excel. | Se aplica al registro de actividad, entrevistas, huéspedes y epicrisis (RF-LOG-02, RF-ENT-01, RF-HUE-01 y RF-EPI-01). Exporta todas las filas que cumplen la búsqueda y los filtros, con todas las columnas del listado, generadas en el servidor y anotadas en el registro de actividad. Requiere el permiso de exportar de cada listado. |
 | RF-TAB-03 | Un clic debe marcar la fila. | Solo una fila marcada por tabla. |
 | RF-TAB-04 | Doble clic debe abrir el registro. | Solo donde existe detalle. |

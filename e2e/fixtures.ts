@@ -141,3 +141,17 @@ export async function markEmailVerified(email: string) {
     .set({ emailVerified: true })
     .where(eq(users.email, email));
 }
+
+// RF-TAB-01: los filtros de un listado se eligen dentro de la ventana Filtros.
+export async function chooseListFilter(
+  page: Page,
+  filterLabel: string,
+  optionName: string,
+): Promise<void> {
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const dialog = page.getByRole("dialog", { name: /^Filtros/ });
+  await dialog.getByRole("combobox", { name: filterLabel }).click();
+  await page.getByRole("option", { name: optionName, exact: true }).click();
+  await dialog.getByRole("button", { name: "Listo" }).click();
+  await expect(dialog).toBeHidden();
+}

@@ -18,7 +18,6 @@ import {
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
 import { ExportSpreadsheetButton } from "@/components/shared/data-table/export-spreadsheet-button";
-import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import {
   type SaveHiddenColumnsAction,
   saveHiddenColumnsWith,
@@ -212,15 +211,15 @@ export function EpicrisesTable({
         query={query}
         defaultSort={DEFAULT_EPICRISIS_SORT}
         searchLabel={SEARCH_LABEL}
-        filters={
-          <FilterSelect
-            label="Filtrar por estado"
-            allLabel="Todos los estados"
-            parameter={STATUS_FILTER_PARAMETER}
-            value={toStatusFilterValue(query.status)}
-            options={STATUS_FILTER_OPTIONS}
-          />
-        }
+        filters={[
+          {
+            label: "Filtrar por estado",
+            allLabel: "Todos los estados",
+            parameter: STATUS_FILTER_PARAMETER,
+            value: toStatusFilterValue(query.status),
+            options: STATUS_FILTER_OPTIONS,
+          },
+        ]}
         action={
           <>
             {canExport && (

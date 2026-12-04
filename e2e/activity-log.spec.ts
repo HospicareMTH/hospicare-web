@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
+  chooseListFilter,
   createFictitiousUser,
   createRoleWithPermissions,
   FICTITIOUS_SUPER_USER,
@@ -24,8 +25,7 @@ test("CA-19, RF-LOG-01, RF-LOG-02: un cambio figura con acción, responsable y r
     page.getByRole("link", { name: "Registro de actividad" }),
   ).toHaveAttribute("aria-current", "page");
 
-  await page.getByRole("combobox", { name: "Filtrar por recurso" }).click();
-  await page.getByRole("option", { name: "Rol", exact: true }).click();
+  await chooseListFilter(page, "Filtrar por recurso", "Rol");
   await expect(page).toHaveURL(/recurso=rol(&|$)/);
 
   const latestRoleCreatedRow = page
