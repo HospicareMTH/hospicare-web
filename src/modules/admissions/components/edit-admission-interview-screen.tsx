@@ -21,7 +21,10 @@ import {
   type FindInterviewIdsWithClosedGuest,
   loadInterviewFormOptions,
 } from "../service";
-import { AdmissionInterviewForm } from "./admission-interview-form";
+import {
+  type AdditionalFormTab,
+  AdmissionInterviewForm,
+} from "./admission-interview-form";
 
 const EDIT_TITLE = "Editar entrevista";
 
@@ -29,6 +32,9 @@ type EditAdmissionInterviewScreenProps = {
   params: Promise<{ id: string }>;
   renderEditNotice: (interviewId: string) => ReactNode;
   findInterviewIdsWithClosedGuest: FindInterviewIdsWithClosedGuest;
+  loadAttachmentsTab: (
+    interviewId: string,
+  ) => Promise<AdditionalFormTab | null>;
 };
 
 // RF-ENT-04 y RN-05: por qué la entrevista ya no se puede editar, o null si se puede.
@@ -51,6 +57,7 @@ async function EditAdmissionInterviewContent({
   params,
   renderEditNotice,
   findInterviewIdsWithClosedGuest,
+  loadAttachmentsTab,
 }: EditAdmissionInterviewScreenProps) {
   const { access } = await requirePermission("admissions.interviews.update");
   const { id } = await params;
@@ -87,6 +94,7 @@ async function EditAdmissionInterviewContent({
   }
   const { catalogFields, religionOtherOptionId } =
     await loadInterviewFormOptions(access, interview.details);
+  const attachmentsTab = await loadAttachmentsTab(interview.id);
 
   return (
     <SectionSheet destination={ADMISSIONS_DESTINATION} title={EDIT_TITLE}>
@@ -101,6 +109,7 @@ async function EditAdmissionInterviewContent({
         catalogFields={catalogFields}
         religionOtherOptionId={religionOtherOptionId}
         today={getBusinessDate(new Date())}
+        additionalTab={attachmentsTab}
       />
     </SectionSheet>
   );

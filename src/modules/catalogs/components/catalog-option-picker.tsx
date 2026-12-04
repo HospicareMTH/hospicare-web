@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { EMPTY_VALUE_LABEL } from "@/components/shared/detail-list";
 import { runAction } from "@/components/shared/run-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { FailedActionResult } from "@/platform/operation-result";
 
@@ -111,6 +113,7 @@ export function CatalogOptionPicker({
   onValueChange,
   canCreate,
   isInvalid = false,
+  isReadOnly = false,
 }: {
   id?: string;
   catalog: PickerCatalog;
@@ -120,6 +123,7 @@ export function CatalogOptionPicker({
   onValueChange: (selectedIds: string[]) => void;
   canCreate: boolean;
   isInvalid?: boolean;
+  isReadOnly?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -146,6 +150,21 @@ export function CatalogOptionPicker({
       (entry) => normalizeForSearch(entry.label) === normalizedSearch,
     );
   const selectedEntries = entries.filter((entry) => value.includes(entry.id));
+  const selectedLabels = selectedEntries.map(describeEntry).join(", ");
+
+  if (isReadOnly) {
+    return (
+      <Textarea
+        id={id}
+        value={selectedLabels}
+        readOnly
+        rows={1}
+        placeholder={EMPTY_VALUE_LABEL}
+        aria-invalid={isInvalid || undefined}
+        className="min-h-10 resize-none py-1.5 text-base md:text-base"
+      />
+    );
+  }
 
   function choose(entryId: string) {
     if (selectionMode === "single") {
@@ -203,7 +222,7 @@ export function CatalogOptionPicker({
           >
             {selectedEntries.length === 0
               ? PLACEHOLDERS[selectionMode]
-              : selectedEntries.map(describeEntry).join(", ")}
+              : selectedLabels}
           </span>
           <HugeiconsIcon
             icon={UnfoldMoreIcon}

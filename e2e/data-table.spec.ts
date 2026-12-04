@@ -66,3 +66,30 @@ test("RF-INV-01: el vencimiento de la invitación muestra fecha y hora", async (
     /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/,
   );
 });
+
+test("RF-TAB-01: en el teléfono, los filtros van en una ventana y nada se desplaza de costado", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/admisiones");
+  await signIn(page);
+
+  await expect(
+    page.getByRole("combobox", { name: "Filtrar por vínculo" }),
+  ).toBeHidden();
+  await page.getByRole("button", { name: "Filtros" }).click();
+  const dialog = page.getByRole("dialog", { name: "Filtros y columnas" });
+  await expect(
+    dialog.getByRole("combobox", { name: "Filtrar por vínculo" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Listo" }).click();
+  await expect(dialog).toBeHidden();
+
+  const overflowingScrollers = await page.evaluate(
+    () =>
+      [document.documentElement, ...document.querySelectorAll("main")].filter(
+        (element) => element.scrollWidth > element.clientWidth,
+      ).length,
+  );
+  expect(overflowingScrollers).toBe(0);
+});

@@ -154,4 +154,43 @@ describe("selector de opciones de catálogo", () => {
       screen.queryByRole("option", { name: /Crear/ }),
     ).not.toBeInTheDocument();
   });
+
+  it("RF-ENT-03: en solo lectura muestra lo elegido sin abrir el selector", () => {
+    render(
+      <CatalogOptionPicker
+        id="religion"
+        catalog="religion"
+        options={RELIGION_OPTIONS}
+        selectionMode="multiple"
+        value={["id-ninguna", "id-mormon"]}
+        onValueChange={vi.fn()}
+        canCreate
+        isReadOnly
+      />,
+    );
+
+    const field = screen.getByRole("textbox");
+    expect(field).toHaveValue("Ninguna, Mormón (inactiva)");
+    expect(field).toHaveAttribute("readonly");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("RF-ENT-03: en solo lectura avisa que no se eligió nada", () => {
+    render(
+      <CatalogOptionPicker
+        catalog="religion"
+        options={RELIGION_OPTIONS}
+        selectionMode="single"
+        value={[]}
+        onValueChange={vi.fn()}
+        canCreate={false}
+        isReadOnly
+      />,
+    );
+
+    expect(screen.getByRole("textbox")).toHaveAttribute(
+      "placeholder",
+      "Sin cargar",
+    );
+  });
 });

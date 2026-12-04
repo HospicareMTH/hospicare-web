@@ -4,9 +4,13 @@ import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState, useTransition } from "react";
+import { type FormEvent, type ReactNode, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import {
+  AfterSaveTasksProvider,
+  useAfterSaveTasks,
+} from "@/components/shared/after-save-tasks";
 import {
   DateInputField,
   INVALID_SECTIONED_FORM_MESSAGE,
@@ -15,7 +19,11 @@ import {
 } from "@/components/shared/form-fields";
 import { DIALOG_BUTTON_CLASS_NAME } from "@/components/shared/form-styles";
 import { runAction } from "@/components/shared/run-action";
-import { SectionTabPanel, SectionTabs } from "@/components/shared/section-tabs";
+import {
+  type SectionTab,
+  SectionTabPanel,
+  SectionTabs,
+} from "@/components/shared/section-tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
@@ -25,6 +33,7 @@ import {
   HEALTH_INSURANCE_MEMBER_NUMBER_MAX_LENGTH,
   PERSON_NAME_LIMITS,
 } from "@/platform/field-validation";
+import { formatDni } from "@/platform/dni";
 
 import {
   checkDniInActiveInterviewAction,
@@ -56,13 +65,21 @@ import {
 
 type FieldErrors = Partial<Record<string, string[]>>;
 
-type FormMode =
+type EditableFormMode =
   { kind: "create" } | { kind: "edit"; interviewId: string; version: string };
 
-const FORM_ID_PREFIX = "admission-interview";
+type FormMode = EditableFormMode | { kind: "view"; version: string };
 
-function fieldId(field: AdmissionInterviewField): string {
-  return `${FORM_ID_PREFIX}-${field}`;
+export type AdditionalFormTab = { label: string; content: ReactNode };
+
+const FORM_ID_PREFIX = "admission-interview";
+const ADDITIONAL_TAB_ID = "additional";
+
+type FormTabId = InterviewSectionId | typeof ADDITIONAL_TAB_ID;
+
+// Next deja la pantalla anterior oculta en la página: cada modo usa sus propios id.
+function buildIdPrefix(mode: FormMode): string {
+  return `${FORM_ID_PREFIX}-${mode.kind}`;
 }
 
 function hasTabErrors(sectionId: InterviewSectionId, fieldErrors: FieldErrors) {
@@ -80,7 +97,7 @@ function fromSingleSelection(selectedIds: string[]): string {
 }
 
 async function saveInterview(
-  mode: FormMode,
+  mode: EditableFormMode,
   interview: AdmissionInterviewDetailsInput,
 ): Promise<CreateAdmissionInterviewResult | null> {
   if (mode.kind === "create") {
@@ -105,6 +122,7 @@ type AdmissionInterviewFormProps = {
   catalogFields: InterviewCatalogFields;
   religionOtherOptionId: string | null;
   today: string;
+  additionalTab?: AdditionalFormTab | null;
 };
 
 const NEW_INTERVIEW_KEY = "new";
@@ -113,7 +131,7 @@ const NEW_INTERVIEW_KEY = "new";
 export function AdmissionInterviewForm(props: AdmissionInterviewFormProps) {
   const { bfcacheId } = useRouter();
   const contentKey =
-    props.mode.kind === "edit" ? props.mode.version : NEW_INTERVIEW_KEY;
+    props.mode.kind === "create" ? NEW_INTERVIEW_KEY : props.mode.version;
   return (
     <AdmissionInterviewFormContent
       key={`${bfcacheId}-${contentKey}`}
@@ -128,14 +146,16 @@ function AdmissionInterviewFormContent({
   catalogFields,
   religionOtherOptionId,
   today,
+  additionalTab = null,
 }: AdmissionInterviewFormProps) {
   const router = useRouter();
   const [interview, setInterview] = useState(initialInterview);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [activeTabId, setActiveTabId] = useState<InterviewSectionId>("guest");
+  const [activeTabId, setActiveTabId] = useState<FormTabId>("guest");
   const [hasDuplicateDni, setHasDuplicateDni] = useState(false);
   const [isSaving, startSaving] = useTransition();
   const [, startDniCheck] = useTransition();
+  const afterSaveTasks = useAfterSaveTasks();
 
   function update<Field extends AdmissionInterviewField>(
     field: Field,
@@ -145,10 +165,18 @@ function AdmissionInterviewFormContent({
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  const isReadOnly = mode.kind === "view";
+  const idPrefix = buildIdPrefix(mode);
+
+  function fieldId(field: AdmissionInterviewField): string {
+    return `${idPrefix}-${field}`;
+  }
+
   function textProps(field: AdmissionInterviewField) {
     return {
       id: fieldId(field),
       errors: fieldErrors[field],
+      isReadOnly,
     };
   }
 
@@ -182,6 +210,14 @@ function AdmissionInterviewFormContent({
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode.kind === "view") {
+      return;
+    }
+    if (afterSaveTasks.hasProblems) {
+      setActiveTabId(ADDITIONAL_TAB_ID);
+      toast.error(INVALID_SECTIONED_FORM_MESSAGE);
+      return;
+    }
     startSaving(async () => {
       const result = await saveInterview(mode, interview);
       if (result?.status === "invalid") {
@@ -190,6 +226,7 @@ function AdmissionInterviewFormContent({
       if (result?.status !== "success") {
         return;
       }
+      await afterSaveTasks.runAll(result.interviewId);
       router.push(buildAdmissionInterviewPath(result.interviewId));
     });
   }
@@ -198,6 +235,22 @@ function AdmissionInterviewFormContent({
     mode.kind === "edit"
       ? buildAdmissionInterviewPath(mode.interviewId)
       : ADMISSIONS_PATH;
+  const sectionTabs: SectionTab<FormTabId>[] = INTERVIEW_SECTION_IDS.map(
+    (tabId) => ({
+      id: tabId,
+      label: INTERVIEW_SECTION_LABELS[tabId],
+      hasErrors: hasTabErrors(tabId, fieldErrors),
+    }),
+  );
+  const additionalTabs: SectionTab<FormTabId>[] = additionalTab
+    ? [
+        {
+          id: ADDITIONAL_TAB_ID,
+          label: additionalTab.label,
+          hasErrors: afterSaveTasks.hasProblems,
+        },
+      ]
+    : [];
   const isReligionOther =
     religionOtherOptionId !== null &&
     interview.religionOptionId === religionOtherOptionId;
@@ -205,19 +258,15 @@ function AdmissionInterviewFormContent({
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-6">
       <SectionTabs
-        idPrefix={FORM_ID_PREFIX}
+        idPrefix={idPrefix}
         label={INTERVIEW_SECTIONS_LABEL}
-        tabs={INTERVIEW_SECTION_IDS.map((tabId) => ({
-          id: tabId,
-          label: INTERVIEW_SECTION_LABELS[tabId],
-          hasErrors: hasTabErrors(tabId, fieldErrors),
-        }))}
+        tabs={[...sectionTabs, ...additionalTabs]}
         activeTabId={activeTabId}
         onActiveTabChange={setActiveTabId}
       />
 
       <SectionTabPanel
-        idPrefix={FORM_ID_PREFIX}
+        idPrefix={idPrefix}
         tabId="guest"
         activeTabId={activeTabId}
       >
@@ -256,12 +305,14 @@ function AdmissionInterviewFormContent({
             <TextField
               {...textProps("guestDni")}
               label="DNI"
-              value={interview.guestDni}
+              value={
+                isReadOnly ? formatDni(interview.guestDni) : interview.guestDni
+              }
               onValueChange={(value) => {
                 update("guestDni", value);
                 setHasDuplicateDni(false);
               }}
-              onBlur={checkDuplicateDni}
+              onBlur={isReadOnly ? undefined : checkDuplicateDni}
               maxLength={SHORT_TEXT_MAX_LENGTH}
               isRequired
             />
@@ -364,7 +415,7 @@ function AdmissionInterviewFormContent({
       </SectionTabPanel>
 
       <SectionTabPanel
-        idPrefix={FORM_ID_PREFIX}
+        idPrefix={idPrefix}
         tabId="interviewee"
         activeTabId={activeTabId}
       >
@@ -425,24 +476,28 @@ function AdmissionInterviewFormContent({
           />
           <YesNoField
             id={fieldId("hasHomeCareDifficulties")}
+            isReadOnly={isReadOnly}
             label={YES_NO_FIELD_LABELS.hasHomeCareDifficulties}
             value={interview.hasHomeCareDifficulties}
             onValueChange={(value) => update("hasHomeCareDifficulties", value)}
           />
           <YesNoField
             id={fieldId("hasFuneralService")}
+            isReadOnly={isReadOnly}
             label={YES_NO_FIELD_LABELS.hasFuneralService}
             value={interview.hasFuneralService}
             onValueChange={(value) => update("hasFuneralService", value)}
           />
           <YesNoField
             id={fieldId("hasHomeCare")}
+            isReadOnly={isReadOnly}
             label={YES_NO_FIELD_LABELS.hasHomeCare}
             value={interview.hasHomeCare}
             onValueChange={(value) => update("hasHomeCare", value)}
           />
           <YesNoField
             id={fieldId("hasEmergencyService")}
+            isReadOnly={isReadOnly}
             label={YES_NO_FIELD_LABELS.hasEmergencyService}
             value={interview.hasEmergencyService}
             onValueChange={(value) => update("hasEmergencyService", value)}
@@ -451,7 +506,7 @@ function AdmissionInterviewFormContent({
       </SectionTabPanel>
 
       <SectionTabPanel
-        idPrefix={FORM_ID_PREFIX}
+        idPrefix={idPrefix}
         tabId="clinical"
         activeTabId={activeTabId}
       >
@@ -467,6 +522,7 @@ function AdmissionInterviewFormContent({
           />
           <YesNoField
             id={fieldId("hasMetastasis")}
+            isReadOnly={isReadOnly}
             label={YES_NO_FIELD_LABELS.hasMetastasis}
             value={interview.hasMetastasis}
             onValueChange={(value) => update("hasMetastasis", value)}
@@ -545,6 +601,7 @@ function AdmissionInterviewFormContent({
           />
           <YesNoField
             id={fieldId("hasOpioidTreatment")}
+            isReadOnly={isReadOnly}
             label={YES_NO_FIELD_LABELS.hasOpioidTreatment}
             value={interview.hasOpioidTreatment}
             onValueChange={(value) => update("hasOpioidTreatment", value)}
@@ -580,21 +637,49 @@ function AdmissionInterviewFormContent({
         </FieldGroup>
       </SectionTabPanel>
 
-      <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
-        <Button asChild variant="outline" className={DIALOG_BUTTON_CLASS_NAME}>
-          <Link href={cancelPath}>Cancelar</Link>
-        </Button>
-        <Button
-          type="submit"
-          disabled={isSaving}
-          className={DIALOG_BUTTON_CLASS_NAME}
+      {additionalTab && (
+        <SectionTabPanel
+          idPrefix={idPrefix}
+          tabId={ADDITIONAL_TAB_ID}
+          activeTabId={activeTabId}
         >
-          {isSaving
-            ? "Guardando…"
-            : mode.kind === "edit"
-              ? "Guardar cambios"
-              : "Guardar entrevista"}
-        </Button>
+          <AfterSaveTasksProvider register={afterSaveTasks.register}>
+            {additionalTab.content}
+          </AfterSaveTasksProvider>
+        </SectionTabPanel>
+      )}
+
+      <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+        {isReadOnly ? (
+          <Button
+            asChild
+            variant="outline"
+            className={DIALOG_BUTTON_CLASS_NAME}
+          >
+            <Link href={ADMISSIONS_PATH}>Volver a Admisiones</Link>
+          </Button>
+        ) : (
+          <>
+            <Button
+              asChild
+              variant="outline"
+              className={DIALOG_BUTTON_CLASS_NAME}
+            >
+              <Link href={cancelPath}>Cancelar</Link>
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSaving}
+              className={DIALOG_BUTTON_CLASS_NAME}
+            >
+              {isSaving
+                ? "Guardando…"
+                : mode.kind === "edit"
+                  ? "Guardar cambios"
+                  : "Guardar entrevista"}
+            </Button>
+          </>
+        )}
       </div>
     </form>
   );

@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DataTable, type DataTableColumn } from "./data-table";
+import type { TableFilter } from "./filter-select";
 
 const push = vi.fn();
 const searchParams = vi.hoisted(() => ({ value: "" }));
@@ -35,7 +36,18 @@ const PEOPLE: Person[] = [
   { id: "2", name: "Beto Ficticio", email: "beto@hospicare.test" },
 ];
 
+function buildRoleFilter(value: string | null): TableFilter {
+  return {
+    label: "Filtrar por rol",
+    allLabel: "Todos los roles",
+    parameter: "rol",
+    value,
+    options: [{ value: "medico", label: "Médico" }],
+  };
+}
+
 function renderTable({
+  filters = undefined as TableFilter[] | undefined,
   search = "",
   page = 1,
   pageCount = 1,
@@ -61,6 +73,7 @@ function renderTable({
       }}
       defaultSort={{ key: "name", isDescending: false }}
       searchLabel="Buscar personas"
+      filters={filters}
       emptyMessage="No hay personas."
       totalLabel="2 personas"
       paginationLabel="Páginas de personas"
@@ -164,5 +177,62 @@ describe("DataTable", () => {
     expect(
       screen.getByRole("row", { name: /Ana Ficticia/ }),
     ).not.toHaveAttribute("tabindex");
+  });
+
+  it("RF-TAB-01: sin filtros no muestra el botón Filtros", () => {
+    renderTable();
+
+    expect(
+      screen.queryByRole("button", { name: /^Filtros/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("RF-TAB-01: los filtros y las columnas solo están dentro de la ventana Filtros", () => {
+    renderTable({ filters: [buildRoleFilter(null)] });
+
+    expect(
+      screen.queryByRole("combobox", { name: "Filtrar por rol" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Columnas" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("RF-TAB-01: el botón Filtros anuncia cuántos filtros están activos", () => {
+    searchParams.value = "rol=medico";
+    renderTable({ filters: [buildRoleFilter("medico")] });
+
+    expect(
+      screen.getByRole("button", { name: "Filtros, 1 activo" }),
+    ).toBeInTheDocument();
+  });
+
+  it("RF-TAB-01: la ventana muestra cada filtro con su rótulo y las columnas visibles", () => {
+    const { onHiddenColumnsChange } = renderTable({
+      filters: [buildRoleFilter(null)],
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    const dialog = screen.getByRole("dialog", { name: "Filtros y columnas" });
+    expect(
+      within(dialog).getByLabelText("Filtrar por rol", { selector: "button" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Quitar filtros" }),
+    ).toBeDisabled();
+
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Correo" }));
+
+    expect(onHiddenColumnsChange).toHaveBeenCalledWith(["email"]);
+  });
+
+  it("RF-TAB-01: Quitar filtros conserva la búsqueda y vuelve a la primera página", () => {
+    searchParams.value = "buscar=ana&rol=medico&pagina=2";
+    renderTable({ search: "ana", filters: [buildRoleFilter("medico")] });
+
+    fireEvent.click(screen.getByRole("button", { name: "Filtros, 1 activo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Quitar filtros" }));
+
+    expect(push).toHaveBeenCalledWith("/admin/usuarios?buscar=ana");
   });
 });

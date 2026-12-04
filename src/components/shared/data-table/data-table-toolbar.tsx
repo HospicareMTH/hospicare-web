@@ -16,6 +16,8 @@ import { LIST_PARAMETERS } from "@/platform/list-query";
 
 import { useListHref } from "./list-controls";
 
+const SEARCH_BUTTON_LABEL = "Buscar";
+
 function SearchForm({
   search,
   searchLabel,
@@ -49,12 +51,12 @@ function SearchForm({
     <Form
       action={pathname}
       role="search"
-      className="flex w-full items-center gap-2 sm:w-auto"
+      className="flex w-full items-center gap-2 lg:w-auto"
     >
       {preservedParams.map(([name, parameterValue]) => (
         <input key={name} type="hidden" name={name} value={parameterValue} />
       ))}
-      <div className="relative w-full sm:w-64">
+      <div className="relative min-w-0 flex-1 lg:w-64 lg:flex-none">
         <Input
           type="search"
           name={LIST_PARAMETERS.search}
@@ -80,14 +82,15 @@ function SearchForm({
       <Button
         type="submit"
         variant="outline"
-        className={DIALOG_BUTTON_CLASS_NAME}
+        aria-label={SEARCH_BUTTON_LABEL}
+        className={`${DIALOG_BUTTON_CLASS_NAME} max-sm:w-10 max-sm:px-0`}
       >
         <HugeiconsIcon
           icon={Search01Icon}
           data-icon="inline-start"
           aria-hidden="true"
         />
-        Buscar
+        <span className="max-sm:hidden">{SEARCH_BUTTON_LABEL}</span>
       </Button>
     </Form>
   );
@@ -96,25 +99,22 @@ function SearchForm({
 export function DataTableToolbar({
   search,
   searchLabel,
-  filters,
-  columnMenu,
+  listOptions,
   action,
 }: {
   search: string;
   searchLabel: string;
-  filters?: ReactNode;
-  columnMenu: ReactNode;
+  listOptions: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-        <SearchForm key={search} search={search} searchLabel={searchLabel} />
-        {filters}
-      </div>
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <SearchForm key={search} search={search} searchLabel={searchLabel} />
       <div className="flex flex-wrap items-center gap-2">
-        {columnMenu}
-        {action}
+        {listOptions}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {action}
+        </div>
       </div>
     </div>
   );

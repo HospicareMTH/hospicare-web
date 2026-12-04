@@ -54,4 +54,25 @@ describe("DateField", () => {
       screen.getByRole("button", { name: "Elegir en el calendario" }),
     ).toBeInTheDocument();
   });
+
+  it("RF-ENT-03: en solo lectura muestra la fecha sin calendario", () => {
+    render(
+      <>
+        <label htmlFor="fecha">Fecha</label>
+        <DateField
+          id="fecha"
+          value="2026-03-05"
+          onValueChange={() => {}}
+          latestIsoDate="2026-11-16"
+          isReadOnly
+        />
+      </>,
+    );
+
+    expect(screen.getByLabelText("Fecha")).toHaveValue("05/03/2026");
+    expect(screen.getByLabelText("Fecha")).toHaveAttribute("readonly");
+    expect(
+      screen.queryByRole("button", { name: "Elegir en el calendario" }),
+    ).not.toBeInTheDocument();
+  });
 });

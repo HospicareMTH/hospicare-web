@@ -4,7 +4,9 @@ import { getCurrentUser, hasPermission } from "@/modules/access";
 
 import type { AttachmentTarget } from "../schemas";
 import { findTargetPermission, listAttachmentsOfTarget } from "../service";
+import { ATTACHMENT_TARGET_TEXTS } from "./attachment-target-texts";
 import { AttachmentsTable } from "./attachments-table";
+import { RemoveAttachmentButton } from "./remove-attachment-button";
 import { UploadAttachmentsButton } from "./upload-attachments-button";
 
 export type AttachmentsPanel = { count: number; content: ReactNode };
@@ -38,7 +40,19 @@ export async function loadAttachmentsPanel(
         <AttachmentsTable
           attachments={attachments}
           targetKind={target.kind}
-          canRemove={canRemove}
+          renderRowAction={
+            canRemove
+              ? (attachment) => (
+                  <RemoveAttachmentButton
+                    attachmentId={attachment.id}
+                    fileName={attachment.fileName}
+                    description={
+                      ATTACHMENT_TARGET_TEXTS[target.kind].removalDescription
+                    }
+                  />
+                )
+              : undefined
+          }
         />
       </div>
     ),

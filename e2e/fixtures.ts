@@ -141,3 +141,61 @@ export async function markEmailVerified(email: string) {
     .set({ emailVerified: true })
     .where(eq(users.email, email));
 }
+
+// RF-TAB-01: los filtros de un listado se eligen dentro de la ventana Filtros.
+export async function chooseListFilter(
+  page: Page,
+  filterLabel: string,
+  optionName: string,
+): Promise<void> {
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const dialog = page.getByRole("dialog", { name: /^Filtros/ });
+  await dialog.getByRole("combobox", { name: filterLabel }).click();
+  await page.getByRole("option", { name: optionName, exact: true }).click();
+  await dialog.getByRole("button", { name: "Listo" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+async function chooseInterviewOption(
+  page: Page,
+  fieldLabel: string,
+  option: string,
+) {
+  await page.getByRole("combobox", { name: fieldLabel }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
+// RF-ENT-02: completa los datos obligatorios de una entrevista nueva y deja abierta Condición clínica.
+export async function fillRequiredInterviewFields(
+  page: Page,
+  firstName: string,
+) {
+  await page
+    .getByRole("textbox", { name: "Nombre", exact: true })
+    .fill(firstName);
+  await page.getByRole("textbox", { name: "Apellido" }).fill("Estado");
+  await page
+    .getByRole("textbox", { name: "Fecha de nacimiento" })
+    .fill("01/01/1950");
+  await page.getByRole("textbox", { name: "DNI" }).fill("21.444.555");
+  await page.getByRole("textbox", { name: "Dirección" }).fill("Calle 1");
+  await chooseInterviewOption(
+    page,
+    "Información general",
+    "Total, conoce el diagnóstico y el pronóstico",
+  );
+  await chooseInterviewOption(page, "Religión", "Ninguna");
+  await chooseInterviewOption(page, "ECOG", "Asintomático, actividad normal");
+  await page
+    .getByRole("tab", { name: "Entrevistado y red de cuidado" })
+    .click();
+  await page
+    .getByRole("textbox", { name: "Nombre y apellido del entrevistado" })
+    .fill("Familiar Estado");
+  await page.getByRole("tab", { name: "Condición clínica" }).click();
+  await chooseInterviewOption(
+    page,
+    "Tratamiento oncológico específico",
+    "No recibirá",
+  );
+}

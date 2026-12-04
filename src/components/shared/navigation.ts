@@ -17,6 +17,7 @@ export type NavigationDestination = {
   href: string;
   icon: IconSvgElement;
   color: SectionColor | null;
+  hasSectionTheme: boolean;
   isInMobileBar: boolean;
   requiredPermissions: string[];
 };
@@ -26,6 +27,7 @@ export const HOME_DESTINATION: NavigationDestination = {
   href: "/",
   icon: Home01Icon,
   color: "blue",
+  hasSectionTheme: false,
   isInMobileBar: true,
   requiredPermissions: [],
 };
@@ -35,6 +37,7 @@ export const ADMISSIONS_DESTINATION: NavigationDestination = {
   href: "/admisiones",
   icon: ClipboardPenLineIcon,
   color: "green",
+  hasSectionTheme: true,
   isInMobileBar: true,
   requiredPermissions: ["admissions.interviews.view"],
 };
@@ -44,6 +47,7 @@ export const GUESTS_DESTINATION: NavigationDestination = {
   href: "/huespedes",
   icon: BedSingle01Icon,
   color: "ochre",
+  hasSectionTheme: false,
   isInMobileBar: true,
   requiredPermissions: ["guests.records.view"],
 };
@@ -53,6 +57,7 @@ export const EPICRISES_DESTINATION: NavigationDestination = {
   href: "/epicrisis",
   icon: FileValidationIcon,
   color: "plum",
+  hasSectionTheme: false,
   isInMobileBar: true,
   requiredPermissions: ["epicrises.records.view"],
 };
@@ -62,6 +67,7 @@ export const REPORTS_DESTINATION: NavigationDestination = {
   href: "/reportes",
   icon: Analytics01Icon,
   color: null,
+  hasSectionTheme: false,
   isInMobileBar: false,
   requiredPermissions: [
     "dashboard.general_operation.view",
@@ -79,6 +85,7 @@ export const ADMINISTRATION_DESTINATION: NavigationDestination = {
   href: "/admin",
   icon: UserShield01Icon,
   color: null,
+  hasSectionTheme: false,
   isInMobileBar: false,
   requiredPermissions: [
     "admin.roles.view",
@@ -104,6 +111,7 @@ export const DOCUMENTATION_DESTINATION: NavigationDestination = {
   href: "/documentacion",
   icon: BookOpen01Icon,
   color: null,
+  hasSectionTheme: false,
   isInMobileBar: false,
   requiredPermissions: ["documentation.app.view"],
 };
@@ -113,6 +121,7 @@ export const ACCOUNT_DESTINATION: NavigationDestination = {
   href: "/usuario",
   icon: UserCircleIcon,
   color: null,
+  hasSectionTheme: false,
   isInMobileBar: false,
   requiredPermissions: [],
 };
@@ -136,6 +145,42 @@ export const SECTION_ICON_CLASS_NAMES: Record<SectionColor, string> = {
 };
 
 export const NEUTRAL_ICON_CLASS_NAME = "text-sidebar-foreground";
+
+export const SECTION_SIDEBAR_ITEM_CLASS_NAMES: Record<SectionColor, string> = {
+  blue: "text-section-blue hover:bg-section-blue/10 hover:text-section-blue data-active:bg-section-blue/15 data-active:text-section-blue group-data-[collapsible=icon]:data-active:bg-section-blue/20 group-data-[collapsible=icon]:data-active:ring-section-blue/40",
+  green:
+    "text-section-green hover:bg-section-green/10 hover:text-section-green data-active:bg-section-green/15 data-active:text-section-green group-data-[collapsible=icon]:data-active:bg-section-green/20 group-data-[collapsible=icon]:data-active:ring-section-green/40",
+  ochre:
+    "text-section-ochre hover:bg-section-ochre/10 hover:text-section-ochre data-active:bg-section-ochre/15 data-active:text-section-ochre group-data-[collapsible=icon]:data-active:bg-section-ochre/20 group-data-[collapsible=icon]:data-active:ring-section-ochre/40",
+  plum: "text-section-plum hover:bg-section-plum/10 hover:text-section-plum data-active:bg-section-plum/15 data-active:text-section-plum group-data-[collapsible=icon]:data-active:bg-section-plum/20 group-data-[collapsible=icon]:data-active:ring-section-plum/40",
+};
+
+export const NEUTRAL_SIDEBAR_ITEM_CLASS_NAME =
+  "data-active:bg-primary/10 data-active:text-primary group-data-[collapsible=icon]:data-active:bg-primary/20 group-data-[collapsible=icon]:data-active:ring-primary/40";
+
+export const SECTION_MOBILE_ITEM_CLASS_NAMES: Record<SectionColor, string> = {
+  blue: "text-section-blue group-hover:bg-section-blue/10 group-aria-[current=page]:bg-section-blue/15",
+  green:
+    "text-section-green group-hover:bg-section-green/10 group-aria-[current=page]:bg-section-green/15",
+  ochre:
+    "text-section-ochre group-hover:bg-section-ochre/10 group-aria-[current=page]:bg-section-ochre/15",
+  plum: "text-section-plum group-hover:bg-section-plum/10 group-aria-[current=page]:bg-section-plum/15",
+};
+
+export const NEUTRAL_MOBILE_ITEM_CLASS_NAME =
+  "group-hover:bg-sidebar-accent group-aria-[current=page]:bg-primary/10 group-aria-[current=page]:text-primary";
+
+export function findSectionTheme(
+  destinations: NavigationDestination[],
+  pathname: string,
+): SectionColor | null {
+  const current = destinations.find(
+    (destination) =>
+      destination.hasSectionTheme &&
+      isCurrentDestination(destination, pathname),
+  );
+  return current?.color ?? null;
+}
 
 export function isCurrentDestination(
   destination: NavigationDestination,

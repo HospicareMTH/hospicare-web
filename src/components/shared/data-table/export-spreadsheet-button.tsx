@@ -1,14 +1,14 @@
 "use client";
 
-import { Download04Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { ExcelIcon } from "@/components/shared/excel-icon";
 import { DIALOG_BUTTON_CLASS_NAME } from "@/components/shared/form-styles";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import { LIST_PARAMETERS } from "@/platform/list-query";
 
 export const EXPORT_BUTTON_LABEL = "Exportar a Excel";
@@ -74,24 +74,24 @@ export function ExportSpreadsheetButton({
     }
   }
 
+  const label = isPreparing ? EXPORT_PREPARING_LABEL : EXPORT_BUTTON_LABEL;
+
+  // RF-TAB-01: en el teléfono queda solo el ícono, con el mismo nombre accesible.
   return (
     <Button
       type="button"
       variant="outline"
-      className={DIALOG_BUTTON_CLASS_NAME}
+      aria-label={label}
+      className={cn(DIALOG_BUTTON_CLASS_NAME, "max-sm:w-10 max-sm:px-0")}
       disabled={isPreparing}
       onClick={exportList}
     >
       {isPreparing ? (
         <Spinner data-icon="inline-start" aria-hidden="true" />
       ) : (
-        <HugeiconsIcon
-          icon={Download04Icon}
-          data-icon="inline-start"
-          aria-hidden="true"
-        />
+        <ExcelIcon className="size-5" />
       )}
-      {isPreparing ? EXPORT_PREPARING_LABEL : EXPORT_BUTTON_LABEL}
+      <span className="max-sm:hidden">{label}</span>
     </Button>
   );
 }

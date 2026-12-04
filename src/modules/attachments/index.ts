@@ -1,5 +1,6 @@
 export {
   type AttachmentsTab,
+  loadInterviewAttachmentsEditorTab,
   loadInterviewAttachmentsTab,
 } from "./components/interview-attachments-tab";
 export { PhysicalEvaluationAttachmentsSection } from "./components/physical-evaluation-attachments-section";

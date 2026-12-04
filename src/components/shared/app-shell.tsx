@@ -25,10 +25,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import {
+  findSectionTheme,
   isCurrentDestination,
   type NavigationDestination,
   NEUTRAL_ICON_CLASS_NAME,
+  NEUTRAL_MOBILE_ITEM_CLASS_NAME,
+  NEUTRAL_SIDEBAR_ITEM_CLASS_NAME,
   SECTION_ICON_CLASS_NAMES,
+  SECTION_MOBILE_ITEM_CLASS_NAMES,
+  SECTION_SIDEBAR_ITEM_CLASS_NAMES,
 } from "./navigation";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -47,12 +52,26 @@ export const TOGGLE_SIDEBAR_LABEL = "Contraer o expandir el menú";
 const MOBILE_ITEM_CLASS_NAME =
   "group flex flex-1 p-1.5 text-sm font-medium text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset";
 const MOBILE_ITEM_SURFACE_CLASS_NAME =
-  "flex h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg group-hover:bg-sidebar-accent group-aria-[current=page]:bg-primary/10 group-aria-[current=page]:font-semibold group-aria-[current=page]:text-primary";
+  "flex h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg group-aria-[current=page]:font-semibold";
+const SIDEBAR_ITEM_CLASS_NAME =
+  "h-10 text-base data-active:font-semibold group-data-[collapsible=icon]:data-active:ring-1 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! [&_svg]:size-5";
 
 function getIconClassName(destination: NavigationDestination) {
   return destination.color
     ? SECTION_ICON_CLASS_NAMES[destination.color]
     : NEUTRAL_ICON_CLASS_NAME;
+}
+
+function getSidebarItemClassName(destination: NavigationDestination) {
+  return destination.color
+    ? SECTION_SIDEBAR_ITEM_CLASS_NAMES[destination.color]
+    : NEUTRAL_SIDEBAR_ITEM_CLASS_NAME;
+}
+
+function getMobileItemClassName(destination: NavigationDestination) {
+  return destination.color
+    ? SECTION_MOBILE_ITEM_CLASS_NAMES[destination.color]
+    : NEUTRAL_MOBILE_ITEM_CLASS_NAME;
 }
 
 function HorizontalLogo({ className }: { className: string }) {
@@ -112,7 +131,10 @@ function SidebarNavigation({ destinations, pathname }: NavigationProps) {
             asChild
             isActive={isCurrentDestination(destination, pathname)}
             tooltip={destination.label}
-            className="h-10 text-base data-active:bg-primary/10 data-active:font-semibold data-active:text-primary group-data-[collapsible=icon]:data-active:bg-primary/20 group-data-[collapsible=icon]:data-active:ring-1 group-data-[collapsible=icon]:data-active:ring-primary/40 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! [&_svg]:size-5"
+            className={cn(
+              SIDEBAR_ITEM_CLASS_NAME,
+              getSidebarItemClassName(destination),
+            )}
           >
             <Link href={destination.href}>
               <HugeiconsIcon
@@ -148,7 +170,12 @@ function MobileNavigation({ destinations, pathname }: NavigationProps) {
             }
             className={MOBILE_ITEM_CLASS_NAME}
           >
-            <span className={MOBILE_ITEM_SURFACE_CLASS_NAME}>
+            <span
+              className={cn(
+                MOBILE_ITEM_SURFACE_CLASS_NAME,
+                getMobileItemClassName(destination),
+              )}
+            >
               <HugeiconsIcon
                 icon={destination.icon}
                 className={cn("size-6", getIconClassName(destination))}
@@ -163,7 +190,12 @@ function MobileNavigation({ destinations, pathname }: NavigationProps) {
         onClick={() => setOpenMobile(true)}
         className={MOBILE_ITEM_CLASS_NAME}
       >
-        <span className={MOBILE_ITEM_SURFACE_CLASS_NAME}>
+        <span
+          className={cn(
+            MOBILE_ITEM_SURFACE_CLASS_NAME,
+            NEUTRAL_MOBILE_ITEM_CLASS_NAME,
+          )}
+        >
           <HugeiconsIcon
             icon={Menu01Icon}
             className={cn("size-6", NEUTRAL_ICON_CLASS_NAME)}
@@ -188,6 +220,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const sectionTheme = findSectionTheme(destinations, pathname);
 
   return (
     <TooltipProvider>
@@ -213,7 +246,10 @@ export function AppShell({
             title={TOGGLE_SIDEBAR_LABEL}
           />
         </Sidebar>
-        <SidebarInset className="h-svh overflow-hidden md:h-[calc(100svh-1rem)]">
+        <SidebarInset
+          data-section-theme={sectionTheme ?? undefined}
+          className="h-svh overflow-hidden md:h-[calc(100svh-1rem)]"
+        >
           <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
             <SidebarTrigger
               aria-label={TOGGLE_SIDEBAR_LABEL}

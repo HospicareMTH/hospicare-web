@@ -19,19 +19,22 @@ import { useListHref } from "./list-controls";
 
 const ALL_OPTIONS_VALUE = "todos";
 
-export function FilterSelect({
-  label,
-  allLabel,
-  parameter,
-  value,
-  options,
-}: {
+export type TableFilter = {
   label: string;
   allLabel: string;
   parameter: string;
   value: string | null;
   options: { value: string; label: string }[];
+};
+
+export function FilterSelect({
+  filter,
+  id,
+}: {
+  filter: TableFilter;
+  id: string;
 }) {
+  const { label, allLabel, parameter, value, options } = filter;
   const router = useRouter();
   const buildHref = useListHref();
 
@@ -48,8 +51,9 @@ export function FilterSelect({
       }
     >
       <SelectTrigger
+        id={id}
         aria-label={label}
-        className={`w-full sm:w-auto sm:min-w-48 ${SELECT_TRIGGER_CLASS_NAME}`}
+        className={`w-full ${SELECT_TRIGGER_CLASS_NAME}`}
       >
         <SelectValue />
       </SelectTrigger>

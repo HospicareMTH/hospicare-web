@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { YesNoField } from "./form-fields";
+import { TextField, YesNoField } from "./form-fields";
 
 function YesNoHarness() {
   const [value, setValue] = useState(false);
@@ -40,5 +40,53 @@ describe("YesNoField", () => {
     fireEvent.click(no);
 
     expect(no).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("campos en solo lectura", () => {
+  it("RF-ENT-03: Sí/No muestra la respuesta y no la deja cambiar", () => {
+    const onValueChange = vi.fn();
+    render(
+      <YesNoField
+        id="metastasis"
+        label="Metástasis"
+        value
+        onValueChange={onValueChange}
+        isRequired
+        isReadOnly
+      />,
+    );
+    const group = screen.getByRole("radiogroup", { name: "Metástasis" });
+
+    fireEvent.click(screen.getByRole("radio", { name: "No" }));
+
+    expect(group).toHaveAttribute("aria-readonly", "true");
+    expect(screen.getByRole("radio", { name: "Sí" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.queryByText("*")).not.toBeInTheDocument();
+  });
+
+  it("RF-ENT-03: un texto vacío dice Sin cargar y no marca obligatorio", () => {
+    render(
+      <TextField
+        id="direccion"
+        label="Dirección"
+        value=""
+        onValueChange={() => {}}
+        maxLength={100}
+        isRequired
+        isReadOnly
+        errors={undefined}
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: "Dirección" });
+
+    expect(field).toHaveAttribute("readonly");
+    expect(field).not.toBeRequired();
+    expect(field).toHaveAttribute("placeholder", "Sin cargar");
+    expect(screen.queryByText("*")).not.toBeInTheDocument();
   });
 });

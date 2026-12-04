@@ -5,6 +5,7 @@ import {
   insertFictitiousGuestId,
 } from "../src/modules/epicrises/test-fixtures";
 import {
+  chooseListFilter,
   createFictitiousUser,
   FICTITIOUS_SUPER_USER,
   findRoleId,
@@ -65,8 +66,7 @@ test("RF-EPI-01: el listado muestra el estado, filtra por estado y busca por DNI
     page.getByRole("row", { name: /Elena Anulada.*Anulada/ }),
   ).toBeVisible();
 
-  await page.getByRole("combobox", { name: "Filtrar por estado" }).click();
-  await page.getByRole("option", { name: "Anulada" }).click();
+  await chooseListFilter(page, "Filtrar por estado", "Anulada");
   await expect(page).toHaveURL(/estado=anulada/);
   await expect(page.getByRole("row", { name: /Elena Anulada/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Rosa Cierre/ })).toHaveCount(0);

@@ -9,7 +9,6 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
-import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import { DIALOG_BUTTON_CLASS_NAME } from "@/components/shared/form-styles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -160,32 +159,30 @@ export function InvitationsTable({
         onHiddenColumnsChange={(columns) =>
           saveHiddenColumns(INVITATIONS_TABLE_KEY, columns)
         }
-        filters={
-          <>
-            <FilterSelect
-              label="Filtrar por estado"
-              allLabel="Todos los estados"
-              parameter="estado"
-              value={
-                query.state ? INVITATION_STATE_PARAMETERS[query.state] : null
-              }
-              options={INVITATION_STATES.map((state) => ({
-                value: INVITATION_STATE_PARAMETERS[state],
-                label: STATE_FILTER_LABELS[state],
-              }))}
-            />
-            <FilterSelect
-              label="Filtrar por rol"
-              allLabel="Todos los roles"
-              parameter="rol"
-              value={query.roleId}
-              options={roleFilterOptions.map((role) => ({
-                value: role.id,
-                label: role.name,
-              }))}
-            />
-          </>
-        }
+        filters={[
+          {
+            label: "Filtrar por estado",
+            allLabel: "Todos los estados",
+            parameter: "estado",
+            value: query.state
+              ? INVITATION_STATE_PARAMETERS[query.state]
+              : null,
+            options: INVITATION_STATES.map((state) => ({
+              value: INVITATION_STATE_PARAMETERS[state],
+              label: STATE_FILTER_LABELS[state],
+            })),
+          },
+          {
+            label: "Filtrar por rol",
+            allLabel: "Todos los roles",
+            parameter: "rol",
+            value: query.roleId,
+            options: roleFilterOptions.map((role) => ({
+              value: role.id,
+              label: role.name,
+            })),
+          },
+        ]}
         action={
           abilities.canInvite && (
             <Button

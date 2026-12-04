@@ -9,6 +9,8 @@
   --color-section-green: var(--section-green);
   --color-section-ochre: var(--section-ochre);
   --color-section-plum: var(--section-plum);
+  --color-table-border: var(--table-border);
+  --color-table-header: var(--table-header);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -53,8 +55,11 @@
 
 :root {
   --section-blue: #005591;
-  --section-green: #2f7d5c;
-  --section-ochre: #b9791c;
+  --section-green: #276f50;
+  --section-green-foreground: #ffffff;
+  --section-green-border: #5a9a7b;
+  --section-green-muted: #e6f2eb;
+  --section-ochre: #83540f;
   --section-plum: #9c3557;
   --background: #ffffff;
   --foreground: #14212d;
@@ -88,13 +93,18 @@
   --sidebar-accent-foreground: #14212d;
   --sidebar-border: #e1e7ec;
   --sidebar-ring: #005591;
+  --table-border: var(--border);
+  --table-header: color-mix(in oklab, var(--muted) 60%, transparent);
 }
 
 .dark {
-  --section-blue: #2a78bd;
-  --section-green: #2f7d5c;
-  --section-ochre: #c58423;
-  --section-plum: #b9496f;
+  --section-blue: #5aa9e6;
+  --section-green: #4fae80;
+  --section-green-foreground: #06231a;
+  --section-green-border: #3d7f60;
+  --section-green-muted: #1b3329;
+  --section-ochre: #d69a3c;
+  --section-plum: #db7f9c;
   --background: #16212c;
   --foreground: #e8eef4;
   --card: #1c2935;
@@ -126,6 +136,25 @@
   --sidebar-accent-foreground: #f1f5f9;
   --sidebar-border: #263442;
   --sidebar-ring: #5aa9e6;
+}
+
+/* RNF-27: en una sección con tema, su color es el acento y el borde de controles y tablas, también en ventanas y menús. */
+:root:has([data-section-theme="green"]) {
+  --primary: var(--section-green);
+  --primary-foreground: var(--section-green-foreground);
+  --ring: var(--section-green);
+  --sidebar-ring: var(--section-green);
+  --input: var(--section-green-border);
+  --table-border: var(--section-green-border);
+  --table-header: var(--section-green-muted);
+}
+
+/* La variante outline de shadcn usa el borde general en claro; en una sección, sigue al de los campos. */
+:root:has([data-section-theme])
+  [data-variant="outline"][data-size]:not(:focus-visible):not(
+    [aria-invalid="true"]
+  ) {
+  border-color: var(--input);
 }
 
 @layer base {

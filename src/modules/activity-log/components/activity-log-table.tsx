@@ -5,7 +5,6 @@ import {
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
 import { ExportSpreadsheetButton } from "@/components/shared/data-table/export-spreadsheet-button";
-import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import {
   type SaveHiddenColumnsAction,
   saveHiddenColumnsWith,
@@ -161,26 +160,22 @@ export function ActivityLogTable({
           columns,
         )
       }
-      filters={
-        <>
-          <FilterSelect
-            label="Filtrar por operación"
-            allLabel="Todas las operaciones"
-            parameter={OPERATION_FILTER_PARAMETER}
-            value={
-              query.operation ? OPERATION_PARAMETERS[query.operation] : null
-            }
-            options={OPERATION_OPTIONS}
-          />
-          <FilterSelect
-            label="Filtrar por recurso"
-            allLabel="Todos los recursos"
-            parameter={RESOURCE_FILTER_PARAMETER}
-            value={query.resource ? RESOURCE_PARAMETERS[query.resource] : null}
-            options={RESOURCE_OPTIONS}
-          />
-        </>
-      }
+      filters={[
+        {
+          label: "Filtrar por operación",
+          allLabel: "Todas las operaciones",
+          parameter: OPERATION_FILTER_PARAMETER,
+          value: query.operation ? OPERATION_PARAMETERS[query.operation] : null,
+          options: OPERATION_OPTIONS,
+        },
+        {
+          label: "Filtrar por recurso",
+          allLabel: "Todos los recursos",
+          parameter: RESOURCE_FILTER_PARAMETER,
+          value: query.resource ? RESOURCE_PARAMETERS[query.resource] : null,
+          options: RESOURCE_OPTIONS,
+        },
+      ]}
       action={
         canExport && (
           <ExportSpreadsheetButton exportPath={ACTIVITY_LOG_EXPORT_PATH} />

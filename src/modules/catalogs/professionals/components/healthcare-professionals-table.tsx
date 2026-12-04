@@ -15,7 +15,6 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
-import { FilterSelect } from "@/components/shared/data-table/filter-select";
 import {
   type SaveHiddenColumnsAction,
   saveHiddenColumnsWith,
@@ -187,17 +186,16 @@ export function HealthcareProfessionalsTable({
             columns,
           )
         }
-        filters={
-          <FilterSelect
-            label="Filtrar por estado"
-            allLabel="Activos"
-            parameter={CATALOG_OPTION_STATE_PARAMETER}
-            value={
+        filters={[
+          {
+            label: "Filtrar por estado",
+            allLabel: "Activos",
+            parameter: CATALOG_OPTION_STATE_PARAMETER,
+            value:
               query.state === "active"
                 ? null
-                : HEALTHCARE_PROFESSIONAL_STATE_PARAMETERS[query.state]
-            }
-            options={[
+                : HEALTHCARE_PROFESSIONAL_STATE_PARAMETERS[query.state],
+            options: [
               {
                 value: HEALTHCARE_PROFESSIONAL_STATE_PARAMETERS.inactive,
                 label: "Inactivos",
@@ -206,9 +204,9 @@ export function HealthcareProfessionalsTable({
                 value: HEALTHCARE_PROFESSIONAL_STATE_PARAMETERS.all,
                 label: "Todos",
               },
-            ]}
-          />
-        }
+            ],
+          },
+        ]}
         action={
           abilities.canCreate && (
             <Button

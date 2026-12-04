@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { EditAdmissionInterviewScreen } from "@/modules/admissions";
+import { loadInterviewAttachmentsEditorTab } from "@/modules/attachments";
 import {
   AcceptedInterviewEditNotice,
   listInterviewIdsWithClosedGuest,
@@ -22,6 +23,7 @@ export default function EditAdmissionInterviewPage({
         <AcceptedInterviewEditNotice interviewId={interviewId} />
       )}
       findInterviewIdsWithClosedGuest={listInterviewIdsWithClosedGuest}
+      loadAttachmentsTab={loadInterviewAttachmentsEditorTab}
     />
   );
 }
