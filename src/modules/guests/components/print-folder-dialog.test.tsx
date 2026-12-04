@@ -161,7 +161,9 @@ describe("carpeta del huésped: elegir qué incluir", () => {
     expect(
       screen.queryByText("¿Incluir las epicrisis anuladas?"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("¿Incluir los adjuntos?")).toBeVisible();
+    expect(
+      screen.getByRole("radiogroup", { name: "¿Incluir los adjuntos?" }),
+    ).toBeVisible();
     printFolder();
 
     const url = openedPath(openWindow);
