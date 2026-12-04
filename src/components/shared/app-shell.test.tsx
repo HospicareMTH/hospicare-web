@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell, TOGGLE_SIDEBAR_LABEL } from "./app-shell";
 import {
   ADMISSIONS_DESTINATION,
+  EPICRISES_DESTINATION,
+  GUESTS_DESTINATION,
   HOME_DESTINATION,
   REPORTS_DESTINATION,
 } from "./navigation";
@@ -20,6 +22,8 @@ function renderShell({ isSidebarOpenByDefault = true } = {}) {
       destinations={[
         HOME_DESTINATION,
         ADMISSIONS_DESTINATION,
+        GUESTS_DESTINATION,
+        EPICRISES_DESTINATION,
         REPORTS_DESTINATION,
       ]}
       isSidebarOpenByDefault={isSidebarOpenByDefault}
@@ -92,6 +96,37 @@ describe("AppShell", () => {
         .querySelector('[data-slot="sidebar-inset"]')
         ?.getAttribute("data-section-theme"),
     ).toBe("green");
+  });
+
+  it("RNF-27: Huéspedes lleva su ocre en el ícono, el rótulo, el hover y el activo", () => {
+    renderShell();
+
+    const [sidebarLink] = screen.getAllByRole("link", { name: "Huéspedes" });
+    expect(sidebarLink?.className).toContain("text-section-ochre");
+    expect(sidebarLink?.className).toContain("hover:bg-section-ochre/10");
+    expect(sidebarLink?.className).toContain("data-active:bg-section-ochre/15");
+  });
+
+  it("RNF-27: las pantallas de Huéspedes usan el tema ocre", () => {
+    navigation.pathname = "/huespedes/123/evaluacion-fisica";
+    const { container } = renderShell();
+
+    expect(
+      container
+        .querySelector('[data-slot="sidebar-inset"]')
+        ?.getAttribute("data-section-theme"),
+    ).toBe("ochre");
+  });
+
+  it("RNF-27: Epicrisis todavía no aplica tema de sección", () => {
+    navigation.pathname = "/epicrisis";
+    const { container } = renderShell();
+
+    expect(
+      container
+        .querySelector('[data-slot="sidebar-inset"]')
+        ?.hasAttribute("data-section-theme"),
+    ).toBe(false);
   });
 
   it("RNF-27: Inicio no aplica tema de sección", () => {

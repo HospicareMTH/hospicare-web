@@ -11,6 +11,9 @@ colors:
   section-green-border: "#5a9a7b"
   section-green-muted: "#e6f2eb"
   section-ochre: "#83540f"
+  section-ochre-foreground: "#ffffff"
+  section-ochre-border: "#b0864a"
+  section-ochre-muted: "#f6ecdc"
   section-plum: "#9c3557"
   background: "#ffffff"
   foreground: "#14212d"
@@ -35,6 +38,9 @@ colors:
   section-green-border-dark: "#3d7f60"
   section-green-muted-dark: "#1b3329"
   section-ochre-dark: "#d69a3c"
+  section-ochre-foreground-dark: "#241500"
+  section-ochre-border-dark: "#94702f"
+  section-ochre-muted-dark: "#33291b"
   section-plum-dark: "#db7f9c"
   background-dark: "#16212c"
   foreground-dark: "#e8eef4"
@@ -227,7 +233,7 @@ Cada color de sección pertenece a una sola sección. En la barra lateral marca 
 
 - **Azul de Inicio** (`section-blue`): Inicio. En claro coincide con `primary`; en oscuro, `section-blue-dark`.
 - **Verde de Admisiones** (`section-green`, con `section-green-foreground`): Admisiones. Su borde de controles es `section-green-border` (3.3:1 sobre blanco, igual que `input`) y el encabezado de tabla, `section-green-muted`. En oscuro, `section-green-dark`, `section-green-foreground-dark`, `section-green-border-dark` y `section-green-muted-dark`.
-- **Ocre de Huéspedes** (`section-ochre`): Huéspedes. En oscuro, `section-ochre-dark`.
+- **Ocre de Huéspedes** (`section-ochre`, con `section-ochre-foreground`): Huéspedes. Su borde de controles es `section-ochre-border` (3.3:1 sobre blanco, igual que `input`) y el encabezado de tabla, `section-ochre-muted`. En oscuro, `section-ochre-dark` con texto oscuro encima (`section-ochre-foreground-dark`, 7.2:1), `section-ochre-border-dark` y `section-ochre-muted-dark`.
 - **Ciruela de Epicrisis** (`section-plum`): Epicrisis. En oscuro, `section-plum-dark`.
 
 Los cuatro colores llegan a 4.5:1 como texto sobre `sidebar` y sobre sus tintes de hover (10%) y activo (15%), en claro y en oscuro; por eso el ocre claro y los tres oscuros son más profundos o más claros que un color de ícono. Los destinos neutros llevan el ícono en `sidebar-foreground`; Reportes es neutro. Admisiones y Huéspedes llevan el tema completo; Epicrisis por ahora solo en la barra lateral.

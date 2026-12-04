@@ -47,7 +47,7 @@ export const GUESTS_DESTINATION: NavigationDestination = {
   href: "/huespedes",
   icon: BedSingle01Icon,
   color: "ochre",
-  hasSectionTheme: false,
+  hasSectionTheme: true,
   isInMobileBar: true,
   requiredPermissions: ["guests.records.view"],
 };
