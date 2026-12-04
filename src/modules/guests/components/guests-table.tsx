@@ -30,7 +30,6 @@ import type { ListPage } from "@/platform/list-query";
 
 import {
   buildEditGuestPath,
-  buildGuestFolderPath,
   buildGuestPath,
   DEFAULT_GUEST_SORT,
   GUEST_ORIGIN_LABELS,
@@ -38,6 +37,7 @@ import {
   GUESTS_TABLE_KEY,
   type GuestListQuery,
   type GuestSortKey,
+  type LoadFolderPrintOptions,
   NEW_GUEST_PATH,
   ORIGIN_FILTER_OPTIONS,
   ORIGIN_FILTER_PARAMETER,
@@ -45,6 +45,7 @@ import {
   toOriginFilterValue,
 } from "../schemas";
 import { AnnulGuestDialog } from "./annul-guest-dialog";
+import { useFolderPrint } from "./print-folder-dialog";
 import type { GuestListItem } from "../service";
 
 const SECONDARY_LINE_CLASS_NAME = "text-sm text-muted-foreground";
@@ -136,6 +137,7 @@ export function GuestsTable({
   canUpdate,
   canAnnul,
   canPrintFolder,
+  loadFolderPrintOptions,
   canExport,
 }: {
   page: ListPage<GuestListItem>;
@@ -146,10 +148,12 @@ export function GuestsTable({
   canUpdate: boolean;
   canAnnul: boolean;
   canPrintFolder: boolean;
+  loadFolderPrintOptions: LoadFolderPrintOptions;
   canExport: boolean;
 }) {
   const router = useRouter();
   const [guestToAnnul, setGuestToAnnul] = useState<GuestListItem | null>(null);
+  const folderPrint = useFolderPrint(loadFolderPrintOptions);
 
   function openGuest(guest: GuestListItem) {
     router.push(buildGuestPath(guest.id));
@@ -170,8 +174,7 @@ export function GuestsTable({
         label: PRINT_FOLDER_LABEL,
         icon: PrinterIcon,
         isDestructive: false,
-        open: () =>
-          window.open(buildGuestFolderPath(guest.id), "_blank", "noopener"),
+        open: () => folderPrint.printFolder(guest.id),
       });
     }
     if (guest.isClosed) {
@@ -253,6 +256,7 @@ export function GuestsTable({
           onClose={() => setGuestToAnnul(null)}
         />
       )}
+      {folderPrint.dialog}
     </>
   );
 }

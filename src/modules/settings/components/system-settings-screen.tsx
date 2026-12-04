@@ -1,6 +1,15 @@
-import { Suspense } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { type ReactNode, Suspense } from "react";
 
 import { LoadingStatus } from "@/components/shared/loading-status";
+import {
+  EPICRISES_DESTINATION,
+  GUESTS_DESTINATION,
+  type NavigationDestination,
+  SECTION_ICON_CLASS_NAMES,
+} from "@/components/shared/navigation";
+import { SectionScope } from "@/components/shared/section-scope";
+import { cn } from "@/lib/utils";
 import { hasPermission, requirePermission } from "@/modules/access";
 import { formatDateTime } from "@/platform/dates";
 
@@ -40,6 +49,47 @@ function LastModification({
   );
 }
 
+// RNF-27: cada ajuste lleva el color de la sección a la que pertenece.
+function SettingsSection({
+  id,
+  title,
+  destination,
+  isFirst = false,
+  children,
+}: {
+  id: string;
+  title: string;
+  destination: NavigationDestination;
+  isFirst?: boolean;
+  children: ReactNode;
+}) {
+  const titleId = `${id}-title`;
+  return (
+    <SectionScope
+      color={destination.color}
+      className={cn(!isFirst && "border-t pt-8")}
+    >
+      <section aria-labelledby={titleId} className="flex flex-col gap-4">
+        <h2
+          id={titleId}
+          className="flex items-center gap-2 text-lg font-semibold"
+        >
+          <HugeiconsIcon
+            icon={destination.icon}
+            aria-hidden="true"
+            className={cn(
+              "size-5 shrink-0",
+              destination.color && SECTION_ICON_CLASS_NAMES[destination.color],
+            )}
+          />
+          {title}
+        </h2>
+        {children}
+      </section>
+    </SectionScope>
+  );
+}
+
 async function SystemSettingsContent() {
   const { access } = await requirePermission("admin.system_settings.view");
   const canUpdate = hasPermission(access, "admin.system_settings.update");
@@ -59,13 +109,12 @@ async function SystemSettingsContent() {
 
   return (
     <div className="flex flex-col gap-10">
-      <section
-        aria-labelledby="clinical-record-number-title"
-        className="flex flex-col gap-4"
+      <SettingsSection
+        id="clinical-record-number"
+        title="Número de historia clínica"
+        destination={GUESTS_DESTINATION}
+        isFirst
       >
-        <h2 id="clinical-record-number-title" className="text-lg font-semibold">
-          Número de historia clínica
-        </h2>
         <ClinicalRecordNumberForm
           lastAssignedNumber={clinicalRecordNumber.lastAssignedNumber}
           canUpdate={canUpdate}
@@ -73,14 +122,12 @@ async function SystemSettingsContent() {
         <LastModification
           modification={clinicalRecordNumber.lastModification}
         />
-      </section>
-      <section
-        aria-labelledby="epicrisis-edit-window-title"
-        className="flex flex-col gap-4 border-t pt-8"
+      </SettingsSection>
+      <SettingsSection
+        id="epicrisis-edit-window"
+        title="Ventana de edición de epicrisis"
+        destination={EPICRISES_DESTINATION}
       >
-        <h2 id="epicrisis-edit-window-title" className="text-lg font-semibold">
-          Ventana de edición de epicrisis
-        </h2>
         <p className="max-w-prose text-base text-muted-foreground">
           Cuánto tiempo después de emitirla se puede corregir o anular. Pasado
           ese tiempo queda firme y el registro del huésped sigue bloqueado. Vale
@@ -95,17 +142,12 @@ async function SystemSettingsContent() {
           canUpdate={canUpdate}
         />
         <LastModification modification={epicrisisEditWindow.lastModification} />
-      </section>
-      <section
-        aria-labelledby="daily-evolution-edit-window-title"
-        className="flex flex-col gap-4 border-t pt-8"
+      </SettingsSection>
+      <SettingsSection
+        id="daily-evolution-edit-window"
+        title="Ventana de edición de evoluciones diarias"
+        destination={GUESTS_DESTINATION}
       >
-        <h2
-          id="daily-evolution-edit-window-title"
-          className="text-lg font-semibold"
-        >
-          Ventana de edición de evoluciones diarias
-        </h2>
         <p className="max-w-prose text-base text-muted-foreground">
           Cuánto tiempo después de registrarla su autor puede corregirla o
           anularla. Vale para las evoluciones que se registren desde ahora.
@@ -121,17 +163,12 @@ async function SystemSettingsContent() {
         <LastModification
           modification={dailyEvolutionEditWindow.lastModification}
         />
-      </section>
-      <section
-        aria-labelledby="medical-order-edit-window-title"
-        className="flex flex-col gap-4 border-t pt-8"
+      </SettingsSection>
+      <SettingsSection
+        id="medical-order-edit-window"
+        title="Ventana de edición de indicaciones"
+        destination={GUESTS_DESTINATION}
       >
-        <h2
-          id="medical-order-edit-window-title"
-          className="text-lg font-semibold"
-        >
-          Ventana de edición de indicaciones
-        </h2>
         <p className="max-w-prose text-base text-muted-foreground">
           Cuánto tiempo después de registrarla su autor puede corregirla o
           anularla. Vale para las indicaciones que se registren desde ahora.
@@ -147,14 +184,12 @@ async function SystemSettingsContent() {
         <LastModification
           modification={medicalOrderEditWindow.lastModification}
         />
-      </section>
-      <section
-        aria-labelledby="medical-order-template-title"
-        className="flex flex-col gap-4 border-t pt-8"
+      </SettingsSection>
+      <SettingsSection
+        id="medical-order-template"
+        title="Plantilla de indicaciones"
+        destination={GUESTS_DESTINATION}
       >
-        <h2 id="medical-order-template-title" className="text-lg font-semibold">
-          Plantilla de indicaciones
-        </h2>
         <p className="max-w-prose text-base text-muted-foreground">
           Es el texto con el que empieza cada indicación nueva. Quien la
           registra lo ajusta y lo completa para el huésped. Los cambios valen
@@ -170,7 +205,7 @@ async function SystemSettingsContent() {
         <LastModification
           modification={medicalOrderTemplate.lastModification}
         />
-      </section>
+      </SettingsSection>
     </div>
   );
 }

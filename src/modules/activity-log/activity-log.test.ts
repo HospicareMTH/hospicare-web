@@ -58,6 +58,7 @@ type EntryInput = {
   action: string;
   operation: string;
   resource: string;
+  resourceId?: string | null;
   occurredAt: string;
   actorUserId?: string | null;
   targetUserId?: string | null;
@@ -68,6 +69,7 @@ async function insertEntry({
   action,
   operation,
   resource,
+  resourceId = null,
   occurredAt,
   actorUserId = null,
   targetUserId = null,
@@ -75,8 +77,8 @@ async function insertEntry({
 }: EntryInput): Promise<void> {
   await getDatabase().execute(
     sql`insert into audit_log
-          (action, operation, resource, actor_user_id, target_user_id, status, occurred_at)
-        values (${action}, ${operation}::audit_operation, ${resource}, ${actorUserId},
+          (action, operation, resource, resource_id, actor_user_id, target_user_id, status, occurred_at)
+        values (${action}, ${operation}::audit_operation, ${resource}, ${resourceId}, ${actorUserId},
                 ${targetUserId}, ${status}::audit_status, ${occurredAt}::timestamptz)`,
   );
 }
@@ -176,6 +178,58 @@ describe("registro de actividad: consulta", () => {
         actorName: "Sistema",
         statusLabel: "Fallida",
       },
+    ]);
+  });
+
+  it("RNF-27: cada entrada lleva el color de la sección a la que pertenece", async () => {
+    await insertEntry({
+      action: "admission_interview.created",
+      operation: "create",
+      resource: "admission_interview",
+      occurredAt: "2026-11-10T12:00:00-03:00",
+    });
+    await insertEntry({
+      action: "daily_evolution.created",
+      operation: "create",
+      resource: "daily_evolution",
+      occurredAt: "2026-11-10T13:00:00-03:00",
+    });
+    await insertEntry({
+      action: "epicrisis.issued",
+      operation: "create",
+      resource: "epicrisis",
+      occurredAt: "2026-11-10T14:00:00-03:00",
+    });
+    await insertEntry({
+      action: "role.created",
+      operation: "create",
+      resource: "role",
+      occurredAt: "2026-11-10T15:00:00-03:00",
+    });
+    await insertEntry({
+      action: "attachment.opened",
+      operation: "access",
+      resource: "attachment",
+      resourceId: "identificador-ajeno",
+      occurredAt: "2026-11-10T16:00:00-03:00",
+    });
+    await insertEntry({
+      action: "attachment.opened",
+      operation: "access",
+      resource: "attachment",
+      resourceId: randomUUID(),
+      occurredAt: "2026-11-10T17:00:00-03:00",
+    });
+
+    const activityLog = await searchActivityLog(VIEWER, buildQuery());
+
+    expect(activityLog?.items.map((entry) => entry.sectionColor)).toEqual([
+      null,
+      null,
+      null,
+      "plum",
+      "ochre",
+      "green",
     ]);
   });
 

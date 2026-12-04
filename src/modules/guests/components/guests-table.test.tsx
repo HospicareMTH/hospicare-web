@@ -1,8 +1,13 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_GUEST_SORT } from "../schemas";
+import {
+  DEFAULT_GUEST_SORT,
+  type FolderPrintOptions,
+  type LoadFolderPrintOptions,
+} from "../schemas";
 import type { GuestListItem } from "../service";
 import { GuestsTable } from "./guests-table";
 
@@ -10,6 +15,9 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/huespedes",
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
+}));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
 }));
 vi.mock("next/form", () => ({
   default: (props: ComponentProps<"form">) => <form {...props} />,
@@ -28,10 +36,24 @@ const GUEST: GuestListItem = {
   isClosed: false,
 };
 
+const WITHOUT_OPTIONS: FolderPrintOptions = {
+  annulledEpicrises: [],
+  attachments: [],
+};
+
+function loadOptionsWith(options: FolderPrintOptions): LoadFolderPrintOptions {
+  return vi.fn(async () => ({ status: "success" as const, options }));
+}
+
 function renderTable({
   guest = GUEST,
   canPrintFolder = true,
-}: { guest?: GuestListItem; canPrintFolder?: boolean } = {}) {
+  loadFolderPrintOptions = loadOptionsWith(WITHOUT_OPTIONS),
+}: {
+  guest?: GuestListItem;
+  canPrintFolder?: boolean;
+  loadFolderPrintOptions?: LoadFolderPrintOptions;
+} = {}) {
   render(
     <GuestsTable
       page={{
@@ -54,6 +76,7 @@ function renderTable({
       canUpdate
       canAnnul
       canPrintFolder={canPrintFolder}
+      loadFolderPrintOptions={loadFolderPrintOptions}
       canExport={false}
     />,
   );
@@ -68,17 +91,64 @@ describe("listado de huéspedes: carpeta completa", () => {
     vi.restoreAllMocks();
   });
 
-  it("RF-DOC-02: con permiso, la fila ofrece imprimir la carpeta en una pestaña nueva", () => {
+  it("RF-DOC-02: sin epicrisis anuladas ni adjuntos, la fila abre la carpeta en una pestaña nueva sin preguntar", async () => {
     const openWindow = vi.spyOn(window, "open").mockReturnValue(null);
     renderTable();
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Imprimir carpeta" }));
 
-    expect(openWindow).toHaveBeenCalledWith(
-      `/huespedes/${GUEST.id}/carpeta`,
-      "_blank",
-      "noopener",
+    await waitFor(() =>
+      expect(openWindow).toHaveBeenCalledWith(
+        `/huespedes/${GUEST.id}/carpeta`,
+        "_blank",
+        "noopener",
+      ),
     );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("RF-DOC-02: con adjuntos, la fila pregunta antes de abrir la carpeta", async () => {
+    const openWindow = vi.spyOn(window, "open").mockReturnValue(null);
+    const loadFolderPrintOptions = loadOptionsWith({
+      annulledEpicrises: [],
+      attachments: [
+        {
+          id: "00000000-0000-4000-8000-000000000031",
+          label: "informe.pdf · Entrevista de admisión · Subido el 02/11/2026",
+          unprintableReason: null,
+        },
+      ],
+    });
+    renderTable({ loadFolderPrintOptions });
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Imprimir carpeta" }));
+
+    expect(
+      await screen.findByRole("dialog", { name: "Imprimir carpeta" }),
+    ).toBeVisible();
+    expect(loadFolderPrintOptions).toHaveBeenCalledWith(GUEST.id);
+    expect(openWindow).not.toHaveBeenCalled();
+  });
+
+  it("RF-DOC-02: si no puede preparar las opciones, avisa y no abre la carpeta", async () => {
+    const openWindow = vi.spyOn(window, "open").mockReturnValue(null);
+    renderTable({
+      loadFolderPrintOptions: vi.fn(async () => ({
+        status: "rejected" as const,
+        message:
+          "No encontramos este huésped. Volvé a Huéspedes y buscalo de nuevo.",
+      })),
+    });
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Imprimir carpeta" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "No encontramos este huésped. Volvé a Huéspedes y buscalo de nuevo.",
+      ),
+    );
+    expect(openWindow).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("RF-DOC-02: también la ofrece con la epicrisis activa, cuando ya no se puede editar", () => {

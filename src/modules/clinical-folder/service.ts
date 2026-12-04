@@ -9,19 +9,31 @@ import {
   type DailyEvolutionPrint,
   listDailyEvolutionPrints,
 } from "@/modules/daily-evolutions";
-import { type EpicrisisPrint, listEpicrisisPrints } from "@/modules/epicrises";
+import {
+  type EpicrisisPrint,
+  listAnnulledEpicrisisSummaries,
+  listEpicrisisPrints,
+} from "@/modules/epicrises";
 import {
   type EvaluationPrint,
   findCamEvaluationPrint,
   findPhysicalEvaluationPrint,
   type PhysicalEvaluationPrint,
 } from "@/modules/evaluations";
-import type { GuestPrint } from "@/modules/guests";
+import {
+  COMPLETE_FOLDER_SELECTION,
+  type FolderPrintOption,
+  type FolderPrintOptions,
+  type FolderSelection,
+  type GuestPrint,
+} from "@/modules/guests";
 import {
   listMedicalOrderDocuments,
   type MedicalOrderDocument,
 } from "@/modules/medical-orders";
-import { getReportWindowStart } from "@/platform/dates";
+import { formatDate, getReportWindowStart } from "@/platform/dates";
+
+import { UNPRINTABLE_ANNEX_REASONS } from "./pdf/annexes";
 
 export type ClinicalFolder = {
   guest: GuestPrint;
@@ -31,7 +43,9 @@ export type ClinicalFolder = {
   camEvaluation: EvaluationPrint | null;
   physicalEvaluation: PhysicalEvaluationPrint | null;
   annexes: AnnexPrint[];
+  excludedAttachmentCount: number;
   epicrises: EpicrisisPrint[];
+  excludedAnnulledEpicrisisCount: number;
   generatedAt: Date;
   generatedByName: string;
 };
@@ -50,11 +64,29 @@ async function findLinkedInterview(
   return interview;
 }
 
+function isSelected(
+  selectedIds: readonly string[] | null,
+  id: string,
+): boolean {
+  return selectedIds === null || selectedIds.includes(id);
+}
+
+// RF-DOC-02: la epicrisis vigente sale siempre; las anuladas, solo las elegidas.
+function selectEpicrises(
+  epicrises: readonly EpicrisisPrint[],
+  selectedIds: readonly string[] | null,
+): EpicrisisPrint[] {
+  return epicrises.filter(
+    (epicrisis) => !epicrisis.isAnnulled || isSelected(selectedIds, epicrisis.id),
+  );
+}
+
 // RF-DOC-02: la carpeta reúne todo lo registrado, sin depender de los permisos de ver de cada parte.
 export async function loadClinicalFolder(
   access: UserAccess,
   guest: GuestPrint,
   generatedByName: string,
+  selection: FolderSelection = COMPLETE_FOLDER_SELECTION,
   generatedAt: Date = new Date(),
 ): Promise<ClinicalFolder> {
   const guestId = guest.guest.id;
@@ -65,7 +97,7 @@ export async function loadClinicalFolder(
     medicalOrders,
     camEvaluation,
     physicalEvaluation,
-    epicrises,
+    allEpicrises,
   ] = await Promise.all([
     findLinkedInterview(access, admissionInterviewId),
     listDailyEvolutionPrints(guestId),
@@ -74,10 +106,17 @@ export async function loadClinicalFolder(
     findPhysicalEvaluationPrint(guestId),
     listEpicrisisPrints(guestId),
   ]);
-  const annexes = await listAnnexPrints({
+  const allAnnexes = await listAnnexPrints({
     admissionInterviewId,
     physicalEvaluationId: physicalEvaluation?.evaluationId ?? null,
   });
+  const annexes = allAnnexes.filter((annex) =>
+    isSelected(selection.attachmentIds, annex.id),
+  );
+  const epicrises = selectEpicrises(
+    allEpicrises,
+    selection.annulledEpicrisisIds,
+  );
   return {
     guest,
     interview,
@@ -86,9 +125,51 @@ export async function loadClinicalFolder(
     camEvaluation,
     physicalEvaluation,
     annexes,
+    excludedAttachmentCount: allAnnexes.length - annexes.length,
     epicrises,
+    excludedAnnulledEpicrisisCount: allEpicrises.length - epicrises.length,
     generatedAt,
     generatedByName,
+  };
+}
+
+const SELECTION_UNPRINTABLE_REASONS: Partial<
+  Record<AnnexPrint["kind"], string>
+> = {
+  word: UNPRINTABLE_ANNEX_REASONS.word,
+  excel: UNPRINTABLE_ANNEX_REASONS.excel,
+};
+
+function toAttachmentOption(annex: AnnexPrint): FolderPrintOption {
+  return {
+    id: annex.id,
+    label: annex.selectionLabel,
+    unprintableReason: SELECTION_UNPRINTABLE_REASONS[annex.kind] ?? null,
+  };
+}
+
+// RF-DOC-02 y RF-DOC-05: lo que se puede elegir al imprimir, en el orden de la carpeta.
+export async function listFolderPrintOptions(
+  guest: GuestPrint,
+): Promise<FolderPrintOptions> {
+  const guestId = guest.guest.id;
+  const [annulledEpicrises, physicalEvaluation] = await Promise.all([
+    listAnnulledEpicrisisSummaries(guestId),
+    findPhysicalEvaluationPrint(guestId),
+  ]);
+  const annexes = await listAnnexPrints({
+    admissionInterviewId: guest.guest.admissionInterviewId,
+    physicalEvaluationId: physicalEvaluation?.evaluationId ?? null,
+  });
+  return {
+    annulledEpicrises: annulledEpicrises.map(
+      ({ id, issuedAt, annulledAt }) => ({
+        id,
+        label: `Emitida el ${formatDate(issuedAt)} · Anulada el ${formatDate(annulledAt)}`,
+        unprintableReason: null,
+      }),
+    ),
+    attachments: annexes.map(toAttachmentOption),
   };
 }
 
@@ -105,6 +186,8 @@ export type FolderPrintSummary = {
   pageCount: number;
   includedAttachmentCount: number;
   unprintableAttachmentCount: number;
+  excludedAttachmentCount: number;
+  excludedAnnulledEpicrisisCount: number;
 };
 
 // RF-DOC-06 y R-10: cada generación de la carpeta queda en el registro de actividad.

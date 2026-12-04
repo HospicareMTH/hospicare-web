@@ -189,6 +189,40 @@
   border-color: var(--input);
 }
 
+/* Dentro de Administración, lo que pertenece a una sección con color lleva su color solo en su bloque. */
+[data-section-scope="green"] {
+  --primary: var(--section-green);
+  --primary-foreground: var(--section-green-foreground);
+  --ring: var(--section-green);
+  --input: var(--section-green-border);
+  --table-border: var(--section-green-border);
+  --table-header: var(--section-green-muted);
+}
+
+[data-section-scope="ochre"] {
+  --primary: var(--section-ochre);
+  --primary-foreground: var(--section-ochre-foreground);
+  --ring: var(--section-ochre);
+  --input: var(--section-ochre-border);
+  --table-border: var(--section-ochre-border);
+  --table-header: var(--section-ochre-muted);
+}
+
+[data-section-scope="plum"] {
+  --primary: var(--section-plum);
+  --primary-foreground: var(--section-plum-foreground);
+  --ring: var(--section-plum);
+  --input: var(--section-plum-border);
+  --table-border: var(--section-plum-border);
+  --table-header: var(--section-plum-muted);
+}
+
+:is([data-section-scope], [data-section-scope] *)[data-variant="outline"][data-size]:not(
+    :focus-visible
+  ):not([aria-invalid="true"]) {
+  border-color: var(--input);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

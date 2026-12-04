@@ -5,7 +5,12 @@ import {
   hasPermission,
   requirePermission,
 } from "@/modules/access";
-import { findGuestPrint, GUEST_REJECTION_MESSAGES } from "@/modules/guests";
+import {
+  findGuestPrint,
+  FOLDER_UNAVAILABLE_MESSAGE,
+  GUEST_REJECTION_MESSAGES,
+  parseFolderSelection,
+} from "@/modules/guests";
 
 import {
   buildClinicalFolderFileName,
@@ -19,9 +24,6 @@ const PRIVATE_DOCUMENT_HEADERS = {
   "X-Robots-Tag": "noindex, nofollow",
 };
 
-const UNAVAILABLE_MESSAGE =
-  "No pudimos preparar la carpeta. Volvé a intentarlo.";
-
 function textResponse(message: string, status: number): Response {
   return new Response(message, {
     status,
@@ -32,7 +34,7 @@ function textResponse(message: string, status: number): Response {
   });
 }
 
-// RF-DOC-02 y RF-DOC-06: genera la carpeta, registra la impresión y recién después la entrega.
+// RF-DOC-02 y RF-DOC-06: genera la carpeta con lo elegido, registra la impresión y recién después la entrega.
 export async function handleClinicalFolderPdfRequest(
   request: Request,
   guestId: string,
@@ -46,7 +48,8 @@ export async function handleClinicalFolderPdfRequest(
     return textResponse(GUEST_REJECTION_MESSAGES.notFound, 404);
   }
   try {
-    const folder = await loadClinicalFolder(access, guest, name);
+    const selection = parseFolderSelection(new URL(request.url).searchParams);
+    const folder = await loadClinicalFolder(access, guest, name, selection);
     const {
       pdf,
       pageCount,
@@ -60,7 +63,13 @@ export async function handleClinicalFolderPdfRequest(
         ipAddress: request.headers.get(CLIENT_IP_HEADER),
         userAgent: request.headers.get("user-agent"),
       },
-      { pageCount, includedAttachmentCount, unprintableAttachmentCount },
+      {
+        pageCount,
+        includedAttachmentCount,
+        unprintableAttachmentCount,
+        excludedAttachmentCount: folder.excludedAttachmentCount,
+        excludedAnnulledEpicrisisCount: folder.excludedAnnulledEpicrisisCount,
+      },
     );
     // Se entrega sin copiarlo: con sus anexos puede pesar cientos de MB.
     const body = new ReadableStream({
@@ -79,6 +88,6 @@ export async function handleClinicalFolderPdfRequest(
     });
   } catch (error) {
     console.error("No se pudo entregar la carpeta de un huésped.", error);
-    return textResponse(UNAVAILABLE_MESSAGE, 500);
+    return textResponse(FOLDER_UNAVAILABLE_MESSAGE, 500);
   }
 }

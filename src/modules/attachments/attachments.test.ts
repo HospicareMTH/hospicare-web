@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getDatabase, runInTransactionAs } from "@/platform/database/client";
 import { resetTestDatabase } from "@/platform/database/test-database";
 
+import { findAttachmentTargetKinds } from "./service";
 import { attachments, attachmentUploads } from "./tables";
 import {
   buildFictitiousAttachment,
@@ -272,5 +273,43 @@ describe("adjuntos: base", () => {
         .delete(attachmentUploads)
         .where(eq(attachmentUploads.id, upload.id)),
     ).rejects.toMatchObject(PERMISSION_DENIED);
+  });
+});
+
+describe("adjuntos: destino para el registro de actividad", () => {
+  beforeEach(async () => {
+    await resetTestDatabase();
+  });
+
+  it("RNF-27: devuelve a qué registro pertenece cada adjunto, también los eliminados", async () => {
+    const actorUserId = await createActorUserId();
+    const interviewAttachmentId = await insertInterviewAttachment();
+    await runInTransactionAs(actorUserId, (transaction) =>
+      transaction
+        .update(attachments)
+        .set({ removedAt: new Date(), removedByUserId: actorUserId })
+        .where(eq(attachments.id, interviewAttachmentId)),
+    );
+    const physicalEvaluationId = await insertFictitiousPhysicalEvaluationId();
+    const [evaluationAttachment] = await getDatabase()
+      .insert(attachments)
+      .values(buildFictitiousAttachment({ physicalEvaluationId }))
+      .returning({ id: attachments.id });
+
+    const targetKinds = await findAttachmentTargetKinds([
+      interviewAttachmentId,
+      evaluationAttachment?.id ?? "",
+      NONEXISTENT_RECORD_ID,
+      "identificador-ajeno",
+    ]);
+
+    expect(Object.fromEntries(targetKinds)).toEqual({
+      [interviewAttachmentId]: "admissionInterview",
+      [evaluationAttachment?.id ?? ""]: "physicalEvaluation",
+    });
+  });
+
+  it("RNF-27: sin identificadores no consulta nada", async () => {
+    expect(await findAttachmentTargetKinds([])).toEqual(new Map());
   });
 });

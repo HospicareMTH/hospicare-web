@@ -19,12 +19,9 @@ test("RF-DOC-02, RF-DOC-06, CA-18: imprime la carpeta desde la ficha y el regist
 
   await page.goto(`/huespedes/${guestId}`);
   await signIn(page);
-  const printLink = page.getByRole("link", { name: "Imprimir carpeta" });
-  await expect(printLink).toHaveAttribute("target", "_blank");
-  await expect(printLink).toHaveAttribute(
-    "href",
-    `/huespedes/${guestId}/carpeta`,
-  );
+  const popup = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "Imprimir carpeta" }).click();
+  expect((await popup).url()).toContain(`/huespedes/${guestId}/carpeta`);
 
   const response = await page.request.get(`/huespedes/${guestId}/carpeta`);
 

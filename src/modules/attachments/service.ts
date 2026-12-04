@@ -41,6 +41,7 @@ import {
   listActiveAttachmentTargets,
   listAttachmentRecordsOfTarget,
   listAttachmentRecordsOfTargetOldestFirst,
+  listAttachmentTargetsByIds,
   lockAttachmentRecord,
   lockAttachmentUploadRecord,
   markAttachmentRemoved,
@@ -292,8 +293,10 @@ export async function listAttachmentsOfTarget(
 }
 
 export type AnnexPrint = {
+  id: string;
   fileName: string;
   caption: string;
+  selectionLabel: string;
   kind: AttachmentPrintKind;
   readFile: () => Promise<Uint8Array>;
 };
@@ -311,9 +314,12 @@ async function listAnnexPrintsOfTarget(
     const uploadedByName = record.uploadedByUserId
       ? (userNames.get(record.uploadedByUserId) ?? null)
       : null;
+    const origin = `${record.fileName} · ${ATTACHMENT_TARGET_LABELS[target.kind]} · Subido el ${formatDate(record.uploadedAt)}`;
     return {
+      id: record.id,
       fileName: record.fileName,
-      caption: `${record.fileName} · ${ATTACHMENT_TARGET_LABELS[target.kind]} · Subido el ${formatDate(record.uploadedAt)} por ${describeRecordAuthor(uploadedByName)}`,
+      caption: `${origin} por ${describeRecordAuthor(uploadedByName)}`,
+      selectionLabel: origin,
       kind: findPrintKind(record.contentType),
       readFile: () => readAttachmentObject(record.objectKey),
     };
@@ -398,6 +404,22 @@ export function recordAttachmentOpen(
     actorUserId,
     ...client,
   });
+}
+
+// Incluye los adjuntos eliminados: su actividad sigue en el registro.
+export async function findAttachmentTargetKinds(
+  candidateIds: readonly string[],
+): Promise<ReadonlyMap<string, AttachmentTargetKind>> {
+  const attachmentIds = candidateIds.filter(
+    (candidateId) => attachmentIdSchema.safeParse(candidateId).success,
+  );
+  const records = await listAttachmentTargetsByIds([...new Set(attachmentIds)]);
+  return new Map(
+    records.flatMap((record) => {
+      const target = toAttachmentTarget(record);
+      return target ? [[record.id, target.kind] as const] : [];
+    }),
+  );
 }
 
 // RF-ADJ-03 y RN-14: eliminar exige el permiso propio del registro al que pertenece el adjunto.

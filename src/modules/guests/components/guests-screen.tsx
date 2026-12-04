@@ -9,15 +9,23 @@ import {
 } from "@/modules/access";
 import type { SearchParams } from "@/platform/list-query";
 
-import { GUESTS_TABLE_KEY, parseGuestListQuery } from "../schemas";
+import {
+  GUESTS_TABLE_KEY,
+  type LoadFolderPrintOptions,
+  parseGuestListQuery,
+} from "../schemas";
 import { searchGuests } from "../service";
 import { GuestsTable } from "./guests-table";
 
+type GuestsScreenProps = {
+  searchParams: Promise<SearchParams>;
+  loadFolderPrintOptions: LoadFolderPrintOptions;
+};
+
 async function GuestsContent({
   searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
+  loadFolderPrintOptions,
+}: GuestsScreenProps) {
   const { access } = await requirePermission("guests.records.view");
   const query = parseGuestListQuery(await searchParams);
   const [page, hiddenColumns] = await Promise.all([
@@ -35,19 +43,16 @@ async function GuestsContent({
       canUpdate={hasPermission(access, "guests.records.update")}
       canAnnul={hasPermission(access, "guests.records.annul")}
       canPrintFolder={hasPermission(access, "guests.folders.print")}
+      loadFolderPrintOptions={loadFolderPrintOptions}
       canExport={hasPermission(access, "guests.records.export")}
     />
   );
 }
 
-export function GuestsScreen({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
+export function GuestsScreen(props: GuestsScreenProps) {
   return (
     <Suspense fallback={<DataTableSkeleton label="Cargando huéspedes…" />}>
-      <GuestsContent searchParams={searchParams} />
+      <GuestsContent {...props} />
     </Suspense>
   );
 }

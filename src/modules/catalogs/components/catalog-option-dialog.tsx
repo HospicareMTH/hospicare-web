@@ -8,6 +8,7 @@ import {
 } from "@/components/shared/form-styles";
 import { RequiredFieldLabel } from "@/components/shared/required-field-label";
 import { runAction } from "@/components/shared/run-action";
+import { InheritedSectionScope } from "@/components/shared/section-scope";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -94,73 +95,75 @@ export function CatalogOptionDialog({
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-lg">
-            {isEditing ? "Editar opción" : "Nueva opción"}
-          </DialogTitle>
-          <DialogDescription className="text-base">
-            {catalogLabel}
-          </DialogDescription>
-        </DialogHeader>
-        <form id={FORM_ID} onSubmit={save} noValidate>
-          <FieldGroup>
-            <Field data-invalid={fieldErrors.label ? true : undefined}>
-              <RequiredFieldLabel
-                htmlFor="catalog-option-label"
-                className="text-base"
-              >
-                Nombre
-              </RequiredFieldLabel>
-              <Input
-                id="catalog-option-label"
-                name="label"
-                required
-                maxLength={OPTION_LABEL_MAX_LENGTH}
-                defaultValue={option?.label}
-                aria-invalid={fieldErrors.label ? true : undefined}
-                className={FIELD_CONTROL_CLASS_NAME}
-                autoFocus
-              />
-              <FieldError errors={toFieldError(fieldErrors.label)} />
-            </Field>
-            <Field data-invalid={fieldErrors.description ? true : undefined}>
-              <FieldLabel
-                htmlFor="catalog-option-description"
-                className="text-base"
-              >
-                Descripción
-              </FieldLabel>
-              <Textarea
-                id="catalog-option-description"
-                name="description"
-                maxLength={OPTION_DESCRIPTION_MAX_LENGTH}
-                defaultValue={option?.description ?? ""}
-                aria-invalid={fieldErrors.description ? true : undefined}
-                className="min-h-24 text-base md:text-base"
-              />
-              <FieldError errors={toFieldError(fieldErrors.description)} />
-            </Field>
-          </FieldGroup>
-        </form>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" className={DIALOG_BUTTON_CLASS_NAME}>
-              Cancelar
+        <InheritedSectionScope>
+          <DialogHeader>
+            <DialogTitle className="text-lg">
+              {isEditing ? "Editar opción" : "Nueva opción"}
+            </DialogTitle>
+            <DialogDescription className="text-base">
+              {catalogLabel}
+            </DialogDescription>
+          </DialogHeader>
+          <form id={FORM_ID} onSubmit={save} noValidate>
+            <FieldGroup>
+              <Field data-invalid={fieldErrors.label ? true : undefined}>
+                <RequiredFieldLabel
+                  htmlFor="catalog-option-label"
+                  className="text-base"
+                >
+                  Nombre
+                </RequiredFieldLabel>
+                <Input
+                  id="catalog-option-label"
+                  name="label"
+                  required
+                  maxLength={OPTION_LABEL_MAX_LENGTH}
+                  defaultValue={option?.label}
+                  aria-invalid={fieldErrors.label ? true : undefined}
+                  className={FIELD_CONTROL_CLASS_NAME}
+                  autoFocus
+                />
+                <FieldError errors={toFieldError(fieldErrors.label)} />
+              </Field>
+              <Field data-invalid={fieldErrors.description ? true : undefined}>
+                <FieldLabel
+                  htmlFor="catalog-option-description"
+                  className="text-base"
+                >
+                  Descripción
+                </FieldLabel>
+                <Textarea
+                  id="catalog-option-description"
+                  name="description"
+                  maxLength={OPTION_DESCRIPTION_MAX_LENGTH}
+                  defaultValue={option?.description ?? ""}
+                  aria-invalid={fieldErrors.description ? true : undefined}
+                  className="min-h-24 text-base md:text-base"
+                />
+                <FieldError errors={toFieldError(fieldErrors.description)} />
+              </Field>
+            </FieldGroup>
+          </form>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" className={DIALOG_BUTTON_CLASS_NAME}>
+                Cancelar
+              </Button>
+            </DialogClose>
+            <Button
+              type="submit"
+              form={FORM_ID}
+              disabled={isSaving}
+              className={DIALOG_BUTTON_CLASS_NAME}
+            >
+              {isSaving
+                ? "Guardando…"
+                : isEditing
+                  ? "Guardar cambios"
+                  : "Crear opción"}
             </Button>
-          </DialogClose>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            disabled={isSaving}
-            className={DIALOG_BUTTON_CLASS_NAME}
-          >
-            {isSaving
-              ? "Guardando…"
-              : isEditing
-                ? "Guardar cambios"
-                : "Crear opción"}
-          </Button>
-        </DialogFooter>
+          </DialogFooter>
+        </InheritedSectionScope>
       </DialogContent>
     </Dialog>
   );

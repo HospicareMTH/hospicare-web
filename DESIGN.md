@@ -213,6 +213,8 @@ Hospicare usa los componentes de shadcn/ui sin disfrazarlos: la `Sidebar` en var
 
 Cada sección con color se reconoce solo por su color. En la barra lateral, su destino lleva el color en el ícono, el rótulo, el fondo al pasar el puntero y el fondo activo. Dentro de la sección, su color reemplaza al azul como acento (acción, enlace, foco, pestaña y destino activos) y tiñe los bordes de campos, botones con borde y tablas, y el encabezado de las tablas. El fondo sigue blanco. Inicio es azul, Admisiones verde, Huéspedes ocre y Epicrisis ciruela; Reportes, Administración, Documentación y Mi cuenta son neutras y usan el azul de la casa.
 
+Dentro de Administración, lo que pertenece a una sección con color lleva ese color: sus catálogos, sus ajustes, su actividad y sus permisos. El resto sigue neutro.
+
 Dos superficies están construidas y son la base de este registro: el inicio de sesión (una columna centrada sobre blanco, tomada de una imagen de referencia del usuario) y el shell autenticado con Inicio (el bloque sidebar-08 de shadcn/ui, fijado por el usuario). CLAUDE.md, sección 7, manda sobre componentes, tipografía e íconos.
 
 **Key Characteristics:**
@@ -264,7 +266,7 @@ El gráfico de actividad del inicio usa tres tonos del azul de la casa, uno por 
 
 **La Regla del Color de Sección.** Dentro de una sección con color, ese color es el único acento: acción, enlace, foco, pestaña activa y destino activo. También tiñe los bordes de campos, botones con borde y tablas, y el encabezado de las tablas. El fondo de la pantalla queda blanco: un fondo teñido recarga la pantalla. Fuera de las secciones con color, el acento es el azul de la casa.
 
-**La Regla de una Sección, un Color.** Inicio azul, Admisiones verde, Huéspedes ocre, Epicrisis ciruela; todo otro destino es neutro. Un color no se presta a otra sección.
+**La Regla de una Sección, un Color.** Inicio azul, Admisiones verde, Huéspedes ocre, Epicrisis ciruela; todo otro destino es neutro. Un color no se presta a otra sección. La única excepción es Administración: un catálogo, un ajuste, una entrada del registro de actividad o un grupo de permisos de una sección con color lleva el color de esa sección, solo en su bloque.
 
 ## Typography
 
@@ -348,6 +350,8 @@ Este campo de línea es del acceso. Las pantallas de trabajo usan el `Input` de 
 
 Una sección con tema (hoy, Admisiones, Huéspedes y Epicrisis) marca el panel con `data-section-theme`. Mientras está en pantalla, `primary`, `primary-foreground`, `ring`, `sidebar-ring` e `input` toman su color en toda la página, también en ventanas y menús, y `table-border` y `table-header` (neutros fuera de las secciones) pasan a su borde y su tinte. La variante outline de los botones, que en claro usa `border`, toma el borde de `input` dentro de la sección. El fondo no cambia.
 
+Dentro de Administración, el color va por bloque con `data-section-scope` (componente `SectionScope`): las mismas variables toman el color de la sección solo dentro de ese bloque, y el resto de la pantalla sigue en azul. Las ventanas que se abren desde el bloque repiten su color con `InheritedSectionScope` dentro de su contenido. En el registro de actividad, la fila entera lleva el color: el texto en el color de la sección, y el fondo en un tinte al 10%, 15% al pasar el puntero y 20% si está seleccionada.
+
 ### Título de pantalla
 
 `SectionSheet` abre toda pantalla autenticada con un `h1` en Title y el ícono del destino a 28 px en su color de sección, separado 12 px del texto.
@@ -386,7 +390,7 @@ Columna única: logo, título Headline, círculo de identidad de 80 px (tinte de
 
 - **Don't** usar un color de sección fuera de su sección y de su destino en la barra lateral, ni como banda o bloque de color.
 - **Don't** usar íconos que no sean de HugeIcons; la única excepción es el ícono de Excel del botón de exportar.
-- **Don't** dar color de sección a Administración, Documentación o Mi cuenta, ni prestar un color de una sección a otra.
+- **Don't** dar color de sección a Administración, Documentación o Mi cuenta, ni prestar un color de una sección a otra. Dentro de Administración, solo el bloque que pertenece a una sección con color lleva ese color.
 - **Don't** agregar sombras a controles o superficies fuera de las dos registradas.
 - **Don't** convertir las tarjetas en el patrón dominante de las pantallas de trabajo; los bloques planos del inicio son la única excepción.
 - **Don't** usar `<select>` nativo ni `<input type="date">`.

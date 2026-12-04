@@ -1,3 +1,4 @@
+import type { SectionColor } from "@/components/shared/navigation";
 import {
   findUserIdsByName,
   findUserNames,
@@ -13,6 +14,10 @@ import {
   listAuditEntries,
   recordListExport,
 } from "@/modules/audit";
+import {
+  type AttachmentTargetKind,
+  findAttachmentTargetKinds,
+} from "@/modules/attachments";
 import {
   formatListSort,
   type ListPage,
@@ -35,6 +40,7 @@ import {
   SYSTEM_ACTOR_LABEL,
 } from "./labels";
 import type { ActivityLogListQuery } from "./schemas";
+import { ATTACHMENT_RESOURCE, findEntrySectionColor } from "./section-colors";
 
 export type ActivityLogEntry = {
   id: string;
@@ -48,6 +54,7 @@ export type ActivityLogEntry = {
   statusLabel: string;
   ipAddress: string | null;
   userAgent: string | null;
+  sectionColor: SectionColor | null;
 };
 
 export type ActivityLogList = ListPage<ActivityLogEntry>;
@@ -68,6 +75,7 @@ async function buildTextMatch(
 function toActivityLogEntry(
   record: AuditEntryRecord,
   userNames: ReadonlyMap<string, string>,
+  attachmentTargetKinds: ReadonlyMap<string, AttachmentTargetKind>,
 ): ActivityLogEntry {
   return {
     id: String(record.id),
@@ -85,12 +93,19 @@ function toActivityLogEntry(
     statusLabel: STATUS_LABELS[record.status],
     ipAddress: record.ipAddress,
     userAgent: record.userAgent,
+    sectionColor: findEntrySectionColor(record, attachmentTargetKinds),
   };
 }
 
 function collectUserIds(records: readonly AuditEntryRecord[]): string[] {
   return records.flatMap(({ actorUserId, targetUserId }) =>
     [actorUserId, targetUserId].filter((userId) => userId !== null),
+  );
+}
+
+function collectAttachmentIds(records: readonly AuditEntryRecord[]): string[] {
+  return records.flatMap(({ resource, resourceId }) =>
+    resource === ATTACHMENT_RESOURCE && resourceId ? [resourceId] : [],
   );
 }
 
@@ -109,8 +124,13 @@ function toAuditEntrySearch(
 async function toActivityLogEntries(
   records: readonly AuditEntryRecord[],
 ): Promise<ActivityLogEntry[]> {
-  const userNames = await findUserNames(collectUserIds(records));
-  return records.map((record) => toActivityLogEntry(record, userNames));
+  const [userNames, attachmentTargetKinds] = await Promise.all([
+    findUserNames(collectUserIds(records)),
+    findAttachmentTargetKinds(collectAttachmentIds(records)),
+  ]);
+  return records.map((record) =>
+    toActivityLogEntry(record, userNames, attachmentTargetKinds),
+  );
 }
 
 export async function searchActivityLog(

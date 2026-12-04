@@ -1,8 +1,8 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SectionTabPanel, SectionTabs } from "@/components/shared/section-tabs";
 
 import {
   DEFAULT_GUEST_TAB,
@@ -15,6 +15,8 @@ export type GuestTabPanel = {
   label: string;
   content: ReactNode;
 };
+
+const GUEST_TABS_LABEL = "Secciones del huésped";
 
 // RF-HUE-04: la pestaña activa queda en la dirección sin volver a cargar la ficha.
 function keepTabInAddress(tab: GuestTab) {
@@ -34,35 +36,37 @@ export function GuestTabs({
   initialTab: GuestTab;
   panels: GuestTabPanel[];
 }) {
-  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const idPrefix = useId();
+  const [activeTab, setActiveTab] = useState<GuestTab>(initialTab);
 
-  function changeTab(nextTab: string) {
-    const panel = panels.find(({ value }) => value === nextTab);
-    if (!panel) {
-      return;
-    }
-    setActiveTab(panel.value);
-    keepTabInAddress(panel.value);
+  function changeTab(nextTab: GuestTab) {
+    setActiveTab(nextTab);
+    keepTabInAddress(nextTab);
   }
 
   return (
-    <Tabs value={activeTab} onValueChange={changeTab} className="gap-6">
-      <TabsList variant="line" className="h-auto max-w-full gap-0 sm:gap-1">
-        {panels.map(({ value, label }) => (
-          <TabsTrigger
-            key={value}
-            value={value}
-            className="h-10 px-2 text-sm sm:px-3 sm:text-base"
-          >
-            {label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
+    <div className="flex flex-col gap-6">
+      <SectionTabs
+        idPrefix={idPrefix}
+        label={GUEST_TABS_LABEL}
+        tabs={panels.map(({ value, label }) => ({
+          id: value,
+          label,
+          hasErrors: false,
+        }))}
+        activeTabId={activeTab}
+        onActiveTabChange={changeTab}
+      />
       {panels.map(({ value, content }) => (
-        <TabsContent key={value} value={value} className="text-base">
-          {content}
-        </TabsContent>
+        <SectionTabPanel
+          key={value}
+          idPrefix={idPrefix}
+          tabId={value}
+          activeTabId={activeTab}
+        >
+          <div className="text-base">{value === activeTab && content}</div>
+        </SectionTabPanel>
       ))}
-    </Tabs>
+    </div>
   );
 }

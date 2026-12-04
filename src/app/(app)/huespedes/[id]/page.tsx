@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { loadFolderPrintOptionsAction } from "@/modules/clinical-folder";
 import { GuestDailyEvolutions } from "@/modules/daily-evolutions";
 import { GuestEpicrisis } from "@/modules/epicrises";
 import { GuestEvaluations } from "@/modules/evaluations";
@@ -27,6 +28,7 @@ export default function GuestPage({
       renderEpicrisis={(guest) => (
         <GuestEpicrisis guestId={guest.id} isGuestAnnulled={guest.isAnnulled} />
       )}
+      loadFolderPrintOptions={loadFolderPrintOptionsAction}
     />
   );
 }

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 
 import {
+  CATALOG_GROUP_COLORS,
   CATALOG_GROUP_LABELS,
   CATALOG_GROUPS,
   type CatalogGroup,
@@ -61,6 +62,7 @@ export function CatalogPicker({
                 asChild
                 variant={isCurrent ? "default" : "outline"}
                 className={DIALOG_BUTTON_CLASS_NAME}
+                data-section-scope={CATALOG_GROUP_COLORS[group] ?? undefined}
               >
                 <Link
                   href={buildCatalogHref(firstCatalog.slug)}

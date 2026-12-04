@@ -1,3 +1,8 @@
+import {
+  ADMISSIONS_DESTINATION,
+  GUESTS_DESTINATION,
+  type SectionColor,
+} from "@/components/shared/navigation";
 import type { CatalogPermissionGroup, Permission } from "@/modules/access";
 
 import type { catalog } from "./tables";
@@ -11,6 +16,11 @@ export type CatalogGroup = (typeof CATALOG_GROUPS)[number];
 export const CATALOG_GROUP_LABELS: Record<CatalogGroup, string> = {
   admissions: "Admisiones",
   guests: "Huéspedes",
+};
+
+export const CATALOG_GROUP_COLORS: Record<CatalogGroup, SectionColor | null> = {
+  admissions: ADMISSIONS_DESTINATION.color,
+  guests: GUESTS_DESTINATION.color,
 };
 
 export type CatalogPermissionAction = "view" | "create" | "update" | "delete";

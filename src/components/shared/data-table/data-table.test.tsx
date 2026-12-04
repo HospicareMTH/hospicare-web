@@ -54,6 +54,9 @@ function renderTable({
   hiddenColumns = [] as string[],
   onHiddenColumnsChange = vi.fn(),
   onOpenRow = undefined as ((person: Person) => void) | undefined,
+  getRowClassName = undefined as
+    | ((person: Person) => string | undefined)
+    | undefined,
 } = {}) {
   render(
     <DataTable
@@ -80,6 +83,7 @@ function renderTable({
       getRowActions={() => []}
       getActionsLabel={(person) => `Acciones de ${person.name}`}
       onOpenRow={onOpenRow}
+      getRowClassName={getRowClassName}
       hiddenColumns={hiddenColumns}
       onHiddenColumnsChange={onHiddenColumnsChange}
     />,
@@ -91,6 +95,20 @@ describe("DataTable", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     searchParams.value = "";
+  });
+
+  it("RNF-27: cada fila puede llevar su propia clase", () => {
+    renderTable({
+      getRowClassName: (person) =>
+        person.id === "1" ? "bg-section-green/10" : undefined,
+    });
+
+    expect(screen.getByRole("row", { name: /Ana Ficticia/ })).toHaveClass(
+      "bg-section-green/10",
+    );
+    expect(
+      screen.getByRole("row", { name: /Beto Ficticio/ }),
+    ).not.toHaveClass("bg-section-green/10");
   });
 
   it("RF-TAB-06: respeta las columnas ocultas guardadas", () => {

@@ -88,13 +88,19 @@ const FOLDER: ClinicalFolder = {
   camEvaluation: null,
   physicalEvaluation: null,
   annexes: [],
+  excludedAttachmentCount: 0,
   epicrises: [],
+  excludedAnnulledEpicrisisCount: 0,
   generatedAt: new Date("2026-12-02T17:30:00Z"),
   generatedByName: "Ana Prueba",
 };
 
 function buildEpicrisisPrint(isAnnulled: boolean): EpicrisisPrint {
   return {
+    id: isAnnulled
+      ? "00000000-0000-4000-8000-000000000021"
+      : "00000000-0000-4000-8000-000000000022",
+    isAnnulled,
     indexTitle: isAnnulled
       ? "Epicrisis emitida el 20/11/2026 · Anulada"
       : "Epicrisis emitida el 22/11/2026",
@@ -198,8 +204,10 @@ function buildAnnex(
   bytes: Uint8Array | null,
 ): AnnexPrint {
   return {
+    id: `00000000-0000-4000-8000-${String(fileName.length).padStart(12, "0")}`,
     fileName,
     caption: `${fileName} · Entrevista de admisión · Subido el 12/11/2026 por Ana Prueba`,
+    selectionLabel: `${fileName} · Entrevista de admisión · Subido el 12/11/2026`,
     kind,
     readFile: async () => {
       if (!bytes) {
@@ -609,6 +617,82 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       { title: "Anexos", pageNumber: 8 },
       {
         title: "informe.docx · No se imprime: es un archivo de Word",
+        pageNumber: null,
+        isNested: true,
+      },
+    ]);
+    expect(pageCount).toBe(9);
+  });
+
+  it("RF-DOC-02, RF-DOC-03: si se excluyeron epicrisis anuladas, Epicrisis y el índice dicen cuántas", async () => {
+    const folder = {
+      ...FOLDER,
+      epicrises: [buildEpicrisisPrint(false)],
+      excludedAnnulledEpicrisisCount: 2,
+    };
+
+    const content = buildClinicalFolderPdfContent(folder);
+    const { indexEntries, pageCount } = await renderClinicalFolderPdf(folder);
+
+    expect(content.epicrisesNotice?.notice).toBe(
+      "No se incluyeron 2 epicrisis anuladas en esta impresión.",
+    );
+    expect(indexEntries.slice(-3)).toEqual([
+      { title: "Epicrisis", pageNumber: 9 },
+      {
+        title: "No se incluyeron 2 epicrisis anuladas en esta impresión.",
+        pageNumber: null,
+        isNested: true,
+      },
+      { title: "Epicrisis emitida el 22/11/2026", pageNumber: 10 },
+    ]);
+    expect(pageCount).toBe(10);
+  });
+
+  it("RF-DOC-02, RF-DOC-03: sin epicrisis por imprimir, Epicrisis dice cuántas anuladas quedaron afuera", () => {
+    const content = buildClinicalFolderPdfContent({
+      ...FOLDER,
+      excludedAnnulledEpicrisisCount: 1,
+    });
+
+    expect(content.epicrisesNotice?.notice).toBe(
+      "No se incluyó 1 epicrisis anulada en esta impresión.",
+    );
+  });
+
+  it("RF-DOC-02, RF-DOC-03: si se excluyeron algunos adjuntos, Anexos abre con cuántos y sigue con los elegidos", async () => {
+    const { indexEntries, pageCount } = await renderClinicalFolderPdf({
+      ...FOLDER,
+      annexes: [buildAnnex("foto.png", "image", buildFictitiousPng(40, 30))],
+      excludedAttachmentCount: 1,
+    });
+
+    expect(indexEntries.slice(7)).toEqual([
+      { title: "Anexos", pageNumber: 8 },
+      {
+        title: "No se incluyó 1 adjunto en esta impresión.",
+        pageNumber: null,
+        isNested: true,
+      },
+      { title: "foto.png", pageNumber: 9, isNested: true },
+      { title: "Epicrisis", pageNumber: 10 },
+    ]);
+    expect(pageCount).toBe(10);
+  });
+
+  it("RF-DOC-02, RF-DOC-03: si se excluyeron todos los adjuntos, Anexos lo indica en su hoja", async () => {
+    const folder = { ...FOLDER, excludedAttachmentCount: 3 };
+
+    const content = buildClinicalFolderPdfContent(folder);
+    const { indexEntries, pageCount } = await renderClinicalFolderPdf(folder);
+
+    expect(content.annexesExclusionNotice).toBe(
+      "Los adjuntos no se incluyeron en esta impresión.",
+    );
+    expect(indexEntries.slice(7, 9)).toEqual([
+      { title: "Anexos", pageNumber: 8 },
+      {
+        title: "Los adjuntos no se incluyeron en esta impresión.",
         pageNumber: null,
         isNested: true,
       },

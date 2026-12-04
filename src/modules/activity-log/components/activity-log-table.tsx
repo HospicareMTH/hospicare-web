@@ -5,6 +5,7 @@ import {
   type DataTableColumn,
 } from "@/components/shared/data-table/data-table";
 import { ExportSpreadsheetButton } from "@/components/shared/data-table/export-spreadsheet-button";
+import type { SectionColor } from "@/components/shared/navigation";
 import {
   type SaveHiddenColumnsAction,
   saveHiddenColumnsWith,
@@ -33,6 +34,22 @@ const STATUS_BADGE_VARIANTS: Record<AuditStatus, "outline" | "destructive"> = {
   success: "outline",
   failure: "destructive",
 };
+
+// RNF-27: la fila entera, fondo y texto, lleva el color de la sección a la que pertenece la actividad.
+const SECTION_ROW_CLASS_NAMES: Record<SectionColor, string> = {
+  blue: "bg-section-blue/10 text-section-blue hover:bg-section-blue/15 data-[state=selected]:bg-section-blue/20",
+  green:
+    "bg-section-green/10 text-section-green hover:bg-section-green/15 data-[state=selected]:bg-section-green/20",
+  ochre:
+    "bg-section-ochre/10 text-section-ochre hover:bg-section-ochre/15 data-[state=selected]:bg-section-ochre/20",
+  plum: "bg-section-plum/10 text-section-plum hover:bg-section-plum/15 data-[state=selected]:bg-section-plum/20",
+};
+
+function findRowClassName(entry: ActivityLogEntry): string | undefined {
+  return entry.sectionColor
+    ? SECTION_ROW_CLASS_NAMES[entry.sectionColor]
+    : undefined;
+}
 
 const COLUMNS: DataTableColumn<ActivityLogEntry, ActivityLogSortKey>[] = [
   {
@@ -149,6 +166,7 @@ export function ActivityLogTable({
       totalLabel={describeEntryCount(activityLog.totalCount)}
       paginationLabel="Páginas del registro de actividad"
       getRowActions={() => []}
+      getRowClassName={findRowClassName}
       getActionsLabel={(entry) =>
         `Acciones de la entrada del ${formatDateTime(entry.occurredAt)}`
       }

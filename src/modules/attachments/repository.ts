@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import {
   type DatabaseTransaction,
@@ -108,6 +108,22 @@ export async function markAttachmentRemoved(
     .update(attachments)
     .set({ removedAt, removedByUserId })
     .where(eq(attachments.id, attachmentId));
+}
+
+export function listAttachmentTargetsByIds(
+  attachmentIds: readonly string[],
+): Promise<(AttachmentTargetColumns & { id: string })[]> {
+  if (attachmentIds.length === 0) {
+    return Promise.resolve([]);
+  }
+  return getDatabase()
+    .select({
+      id: attachments.id,
+      admissionInterviewId: attachments.admissionInterviewId,
+      physicalEvaluationId: attachments.physicalEvaluationId,
+    })
+    .from(attachments)
+    .where(inArray(attachments.id, [...attachmentIds]));
 }
 
 export function listActiveAttachmentTargets(): Promise<

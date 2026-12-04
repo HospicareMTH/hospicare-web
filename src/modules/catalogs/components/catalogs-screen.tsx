@@ -2,6 +2,7 @@ import { forbidden } from "next/navigation";
 import { Suspense } from "react";
 
 import { DataTableSkeleton } from "@/components/shared/data-table/data-table-skeleton";
+import { SectionScope } from "@/components/shared/section-scope";
 import {
   getCurrentUser,
   getHiddenColumns,
@@ -12,6 +13,7 @@ import {
 import { readSearchParam, type SearchParams } from "@/platform/list-query";
 
 import {
+  CATALOG_GROUP_COLORS,
   type CatalogDefinition,
   catalogPermission,
   type CatalogPermissionScope,
@@ -116,7 +118,10 @@ async function CatalogsContent({
   );
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <SectionScope
+      color={CATALOG_GROUP_COLORS[catalog.group]}
+      className="flex flex-1 flex-col gap-4"
+    >
       <CatalogPicker
         catalogs={catalogChoices}
         currentCatalog={{
@@ -137,7 +142,7 @@ async function CatalogsContent({
           catalog={catalog}
         />
       )}
-    </div>
+    </SectionScope>
   );
 }
 

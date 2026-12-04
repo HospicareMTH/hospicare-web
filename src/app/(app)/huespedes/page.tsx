@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { GUESTS_DESTINATION } from "@/components/shared/navigation";
 import { SectionSheet } from "@/components/shared/section-sheet";
+import { loadFolderPrintOptionsAction } from "@/modules/clinical-folder";
 import { GuestsScreen } from "@/modules/guests";
 
 export const metadata: Metadata = {
@@ -14,7 +15,10 @@ export const metadata: Metadata = {
 export default function GuestsPage({ searchParams }: PageProps<"/huespedes">) {
   return (
     <SectionSheet destination={GUESTS_DESTINATION}>
-      <GuestsScreen searchParams={searchParams} />
+      <GuestsScreen
+        searchParams={searchParams}
+        loadFolderPrintOptions={loadFolderPrintOptionsAction}
+      />
     </SectionSheet>
   );
 }
