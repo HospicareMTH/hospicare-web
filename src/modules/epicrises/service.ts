@@ -479,6 +479,8 @@ export type EpicrisisEditForm = EpicrisisFormData & {
   version: string;
 };
 
+export type EpicrisisViewForm = EpicrisisFormData & { version: string };
+
 export type EpicrisisIssuanceStart =
   | { status: "form"; form: EpicrisisIssuanceForm }
   | { status: "existing"; epicrisisId: string }
@@ -940,15 +942,94 @@ export async function findEpicrisisToEdit(
     form: {
       epicrisisId: record.id,
       version: toVersion(record.updatedAt),
-      // RF-EPI-04: la identidad es la copia guardada al emitir.
-      guest: {
-        id: record.guestId,
-        fullName: `${record.guestFirstName} ${record.guestLastName}`,
-        dni: record.guestDni,
-        birthDate: record.guestBirthDate,
-      },
+      guest: toSavedIdentity(record),
       initialEpicrisis: toEpicrisisInput(record, sedation),
       catalogs: { healthInsurance, sedationMedication, sedationReason },
+      sedationReasonOtherOptionId,
+      today: getBusinessDate(new Date()),
+    },
+  };
+}
+
+// RF-EPI-04: la identidad es la copia guardada al emitir.
+function toSavedIdentity(record: EpicrisisRecord): EpicrisisGuestIdentity {
+  return {
+    id: record.guestId,
+    fullName: `${record.guestFirstName} ${record.guestLastName}`,
+    dni: record.guestDni,
+    birthDate: record.guestBirthDate,
+  };
+}
+
+// 14.3: la vista muestra el texto guardado, como el PDF, aunque la opción se haya renombrado o desactivado.
+function toSavedCatalogField(
+  catalog: CatalogKey,
+  options: readonly SelectedOption[],
+): CatalogFieldData {
+  return {
+    catalog,
+    options: options
+      .map(({ optionId, optionLabel }) => ({
+        id: optionId,
+        label: optionLabel,
+        isActive: true,
+      }))
+      .sort((first, second) => first.label.localeCompare(second.label, "es")),
+    canCreate: false,
+  };
+}
+
+function savedHealthInsuranceOf(record: EpicrisisRecord): SelectedOption[] {
+  const { healthInsuranceOptionId, healthInsuranceLabel } = record;
+  if (!healthInsuranceOptionId || !healthInsuranceLabel) {
+    return [];
+  }
+  return [
+    { optionId: healthInsuranceOptionId, optionLabel: healthInsuranceLabel },
+  ];
+}
+
+export type EpicrisisToView = {
+  epicrisis: EpicrisisView;
+  form: EpicrisisViewForm;
+};
+
+export async function findEpicrisisToView(
+  candidateId: string,
+): Promise<EpicrisisToView | null> {
+  const parsedId = epicrisisIdSchema.safeParse(candidateId);
+  if (!parsedId.success) {
+    return null;
+  }
+  const record = await findEpicrisisRecord(parsedId.data);
+  if (!record) {
+    return null;
+  }
+  const [epicrisis, sedation, sedationReasonOtherOptionId] = await Promise.all([
+    toEpicrisisView(record),
+    findSedationOptions(record.id),
+    findSedationReasonOtherOptionId(),
+  ]);
+  return {
+    epicrisis,
+    form: {
+      version: toVersion(record.updatedAt),
+      guest: toSavedIdentity(record),
+      initialEpicrisis: toEpicrisisInput(record, sedation),
+      catalogs: {
+        healthInsurance: toSavedCatalogField(
+          "health_insurance",
+          savedHealthInsuranceOf(record),
+        ),
+        sedationMedication: toSavedCatalogField(
+          "epicrisis_sedation_medication",
+          sedation.medications,
+        ),
+        sedationReason: toSavedCatalogField(
+          "epicrisis_sedation_reason",
+          sedation.reasons,
+        ),
+      },
       sedationReasonOtherOptionId,
       today: getBusinessDate(new Date()),
     },

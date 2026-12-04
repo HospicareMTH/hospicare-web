@@ -54,7 +54,14 @@ test("RF-TAB-04, RF-EPI-02: abre la epicrisis desde el listado y la ficha avisa 
   ).toHaveCount(1);
   await expect(page.getByText(/^hasta el \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
   await expect(page.getByText(/Emitida el .* por Ana Prueba\./)).toBeVisible();
-  await expect(page.getByText("Sí: Clínica médica")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Diagnóstico y seguimiento" }).click();
+  const specialist = page.getByRole("textbox", { name: "Especialista" });
+  await expect(specialist).toHaveValue("Clínica médica");
+  await expect(specialist).not.toBeEditable();
+  await expect(
+    page.getByRole("button", { name: "Guardar cambios" }),
+  ).toHaveCount(0);
 
   await page
     .getByRole("tab", { name: "Tratamiento y soporte domiciliario" })
@@ -73,6 +80,9 @@ test("RF-TAB-04, RF-EPI-02: abre la epicrisis desde el listado y la ficha avisa 
 
   await page.getByRole("link", { name: "Ver la epicrisis" }).click();
   await expect(page).toHaveURL(/\/epicrisis\/[0-9a-f-]+$/);
+
+  await page.getByRole("link", { name: "Volver a Epicrisis" }).click();
+  await expect(page).toHaveURL(/\/epicrisis$/);
 });
 
 test("RF-ROL-09: sin permiso de ver epicrisis, la ficha avisa el cierre sin enlace", async ({
