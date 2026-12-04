@@ -6,6 +6,10 @@ import { type FormEvent, type ReactNode, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import {
+  AfterSaveTasksProvider,
+  useAfterSaveTasks,
+} from "@/components/shared/after-save-tasks";
+import {
   ChoiceField,
   type ChoiceOption,
   DateInputField,
@@ -48,7 +52,8 @@ import {
 type FieldErrors = Partial<Record<string, string[]>>;
 
 type EditableFormMode =
-  { kind: "create" } | { kind: "update"; version: string };
+  | { kind: "create" }
+  | { kind: "update"; physicalEvaluationId: string; version: string };
 
 export type PhysicalEvaluationFormMode =
   EditableFormMode | { kind: "view"; version: string };
@@ -161,6 +166,7 @@ function PhysicalEvaluationFormContent({
   catalogs,
   today,
   cancelHref,
+  attachments,
 }: {
   guestId: string;
   mode: PhysicalEvaluationFormMode;
@@ -168,8 +174,10 @@ function PhysicalEvaluationFormContent({
   catalogs: PhysicalEvaluationFormCatalogs;
   today: string;
   cancelHref: string;
+  attachments?: ReactNode;
 }) {
   const router = useRouter();
+  const afterSaveTasks = useAfterSaveTasks();
   const [evaluation, setEvaluation] = useState(initialEvaluation);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSaving, startSaving] = useTransition();
@@ -250,19 +258,30 @@ function PhysicalEvaluationFormContent({
     );
   }
 
-  function save(editableMode: EditableFormMode) {
-    return editableMode.kind === "create"
-      ? createPhysicalEvaluationAction(guestId, evaluation)
-      : updatePhysicalEvaluationAction(
-          guestId,
-          editableMode.version,
-          evaluation,
-        );
+  async function save(editableMode: EditableFormMode) {
+    if (editableMode.kind === "create") {
+      return createPhysicalEvaluationAction(guestId, evaluation);
+    }
+    const result = await updatePhysicalEvaluationAction(
+      guestId,
+      editableMode.version,
+      evaluation,
+    );
+    return result.status === "success"
+      ? {
+          status: "success" as const,
+          physicalEvaluationId: editableMode.physicalEvaluationId,
+        }
+      : result;
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mode.kind === "view") {
+      return;
+    }
+    if (afterSaveTasks.hasProblems) {
+      toast.error(INVALID_FORM_MESSAGE);
       return;
     }
     startSaving(async () => {
@@ -274,9 +293,11 @@ function PhysicalEvaluationFormContent({
         setFieldErrors(result.fieldErrors);
         toast.error(INVALID_FORM_MESSAGE);
       }
-      if (result?.status === "success") {
-        router.push(buildPhysicalEvaluationPath(guestId));
+      if (result?.status !== "success") {
+        return;
       }
+      await afterSaveTasks.runAll(result.physicalEvaluationId);
+      router.push(buildPhysicalEvaluationPath(guestId));
     });
   }
 
@@ -519,6 +540,12 @@ function PhysicalEvaluationFormContent({
           />
         </FormBlock>
       </FormSection>
+
+      {attachments && (
+        <AfterSaveTasksProvider register={afterSaveTasks.register}>
+          {attachments}
+        </AfterSaveTasksProvider>
+      )}
 
       {mode.kind !== "view" && (
         <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">

@@ -21,6 +21,7 @@ import {
 import {
   createCamEvaluation,
   createPhysicalEvaluation,
+  type CreatePhysicalEvaluationResult,
   updateCamEvaluation,
   updatePhysicalEvaluation,
 } from "./service";
@@ -88,7 +89,7 @@ export async function updateCamEvaluationAction(
 export async function createPhysicalEvaluationAction(
   guestId: string,
   input: PhysicalEvaluationInput,
-): Promise<ActionResult> {
+): Promise<CreatePhysicalEvaluationResult> {
   const { access } = await requirePermission(
     "guests.physical_evaluations.create",
   );

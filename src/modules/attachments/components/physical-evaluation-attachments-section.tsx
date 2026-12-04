@@ -1,41 +1,44 @@
-import { getCurrentUser, hasPermission } from "@/modules/access";
+import {
+  type AttachmentsPanel,
+  loadAttachmentsEditorPanel,
+  loadAttachmentsPanel,
+} from "./attachments-panel";
 
-import { loadAttachmentsPanel } from "./attachments-panel";
+const SECTION_TITLE_ID_PREFIX = "physical-evaluation-attachments";
+const SECTION_TITLE = "Adjuntos";
+const TARGET_KIND = "physicalEvaluation";
 
-const SECTION_TITLE_ID = "physical-evaluation-attachments-title";
-const PENDING_EVALUATION_MESSAGE =
-  "Vas a poder adjuntar documentos después de guardar la evaluación física de ingreso.";
+function loadPanel(
+  physicalEvaluationId: string | null,
+  isEditing: boolean,
+): Promise<AttachmentsPanel | null> {
+  if (isEditing) {
+    return loadAttachmentsEditorPanel(TARGET_KIND, physicalEvaluationId);
+  }
+  return physicalEvaluationId
+    ? loadAttachmentsPanel({ kind: TARGET_KIND, id: physicalEvaluationId })
+    : Promise.resolve(null);
+}
 
-// RF-FIS-02 y RF-ADJ-01: los adjuntos de la evaluación física, que tiene que existir antes.
+// RF-FIS-02 y RF-ADJ-01: al cargar o modificar la evaluación física se agregan y se marcan adjuntos; al verla, solo se consultan.
 export async function PhysicalEvaluationAttachmentsSection({
   physicalEvaluationId,
-  canChangeAttachments,
+  isEditing,
 }: {
   physicalEvaluationId: string | null;
-  canChangeAttachments: boolean;
+  isEditing: boolean;
 }) {
-  if (!physicalEvaluationId) {
-    const { access } = await getCurrentUser();
-    const canUploadLater =
-      canChangeAttachments &&
-      hasPermission(access, "guests.physical_evaluation_attachments.create");
-    return canUploadLater ? (
-      <p className="text-base text-muted-foreground">
-        {PENDING_EVALUATION_MESSAGE}
-      </p>
-    ) : null;
-  }
-  const panel = await loadAttachmentsPanel(
-    { kind: "physicalEvaluation", id: physicalEvaluationId },
-    canChangeAttachments,
-  );
+  const panel = await loadPanel(physicalEvaluationId, isEditing);
   if (!panel) {
     return null;
   }
+  const titleId = `${SECTION_TITLE_ID_PREFIX}-${isEditing ? "edit" : "view"}-title`;
   return (
-    <section aria-labelledby={SECTION_TITLE_ID} className="flex flex-col gap-4">
-      <h2 id={SECTION_TITLE_ID} className="text-lg font-semibold">
-        Adjuntos ({panel.count})
+    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+      <h2 id={titleId} className="text-lg font-semibold">
+        {panel.count === null
+          ? SECTION_TITLE
+          : `${SECTION_TITLE} (${panel.count})`}
       </h2>
       {panel.content}
     </section>

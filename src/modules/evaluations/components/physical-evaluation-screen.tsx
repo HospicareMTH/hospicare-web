@@ -66,7 +66,7 @@ function LockNotice({ message }: { message: string }) {
 
 export type PhysicalEvaluationAttachmentsSlot = {
   physicalEvaluationId: string | null;
-  canChangeAttachments: boolean;
+  isEditing: boolean;
 };
 
 type RenderAttachments = (slot: PhysicalEvaluationAttachmentsSlot) => ReactNode;
@@ -92,10 +92,6 @@ async function PhysicalEvaluationContent({
   const evaluation = await findPhysicalEvaluationOfGuest(guest.id);
   const lockMessage = findGuestLockMessage(guest);
   const evaluationsHref = buildGuestEvaluationsPath(guest.id);
-  const attachments = renderAttachments({
-    physicalEvaluationId: evaluation?.id ?? null,
-    canChangeAttachments: lockMessage === null,
-  });
   const today = getBusinessDate(new Date());
 
   if (!evaluation) {
@@ -115,8 +111,11 @@ async function PhysicalEvaluationContent({
               catalogs={await loadPhysicalEvaluationCatalogs(access, null)}
               today={today}
               cancelHref={evaluationsHref}
+              attachments={renderAttachments({
+                physicalEvaluationId: null,
+                isEditing: true,
+              })}
             />
-            {attachments}
           </>
         ) : (
           <>
@@ -165,7 +164,10 @@ async function PhysicalEvaluationContent({
         today={today}
         cancelHref={evaluationsHref}
       />
-      {attachments}
+      {renderAttachments({
+        physicalEvaluationId: evaluation.id,
+        isEditing: false,
+      })}
       <LinkButton href={evaluationsHref}>Ver el huésped</LinkButton>
     </SectionSheet>
   );
@@ -209,7 +211,11 @@ async function EditPhysicalEvaluationContent({
       </div>
       <PhysicalEvaluationForm
         guestId={guest.id}
-        mode={{ kind: "update", version: evaluation.version }}
+        mode={{
+          kind: "update",
+          physicalEvaluationId: evaluation.id,
+          version: evaluation.version,
+        }}
         initialEvaluation={evaluation.input}
         catalogs={await loadPhysicalEvaluationCatalogs(
           access,
@@ -217,11 +223,11 @@ async function EditPhysicalEvaluationContent({
         )}
         today={today}
         cancelHref={viewHref}
+        attachments={renderAttachments({
+          physicalEvaluationId: evaluation.id,
+          isEditing: true,
+        })}
       />
-      {renderAttachments({
-        physicalEvaluationId: evaluation.id,
-        canChangeAttachments: true,
-      })}
     </SectionSheet>
   );
 }

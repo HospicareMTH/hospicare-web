@@ -225,20 +225,27 @@ export async function insertPhysicalEvaluation(
   guestId: string,
   details: PhysicalEvaluationDetails,
   actorUserId: string,
-): Promise<void> {
+): Promise<string> {
   const { columns, selections } = splitSelections(details);
-  await transaction.insert(physicalAdmissionEvaluations).values({
-    guestId,
-    ...columns,
-    createdByUserId: actorUserId,
-    updatedByUserId: actorUserId,
-  });
+  const [inserted] = await transaction
+    .insert(physicalAdmissionEvaluations)
+    .values({
+      guestId,
+      ...columns,
+      createdByUserId: actorUserId,
+      updatedByUserId: actorUserId,
+    })
+    .returning({ id: physicalAdmissionEvaluations.id });
+  if (!inserted) {
+    throw new Error("No se pudo registrar la evaluación física de ingreso.");
+  }
   await saveSelectionChanges(
     transaction,
     guestId,
     buildEmptySelections(),
     selections,
   );
+  return inserted.id;
 }
 
 export async function updatePhysicalEvaluationRecord(

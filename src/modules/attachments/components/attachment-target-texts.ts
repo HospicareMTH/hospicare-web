@@ -2,11 +2,9 @@ import type { AttachmentTargetKind } from "../schemas";
 
 type AttachmentTargetTexts = {
   emptyMessage: string;
-  removalDescription: string;
+  saveNotice: string;
+  removalRetryHint: string;
 };
-
-const KEPT_FILE_NOTICE =
-  "y no se puede recuperar desde la aplicación. El archivo se conserva guardado y la eliminación queda en el registro de actividad.";
 
 export const ATTACHMENT_TARGET_TEXTS: Record<
   AttachmentTargetKind,
@@ -14,10 +12,13 @@ export const ATTACHMENT_TARGET_TEXTS: Record<
 > = {
   admissionInterview: {
     emptyMessage: "Esta entrevista no tiene adjuntos.",
-    removalDescription: `Deja de verse en esta entrevista ${KEPT_FILE_NOTICE}`,
+    saveNotice: "Se suben al guardar la entrevista.",
+    removalRetryHint: "Volvé a editar la entrevista para intentarlo de nuevo.",
   },
   physicalEvaluation: {
     emptyMessage: "Esta evaluación física de ingreso no tiene adjuntos.",
-    removalDescription: `Deja de verse en esta evaluación física de ingreso ${KEPT_FILE_NOTICE}`,
+    saveNotice: "Se suben al guardar la evaluación.",
+    removalRetryHint:
+      "Volvé a modificar la evaluación para intentarlo de nuevo.",
   },
 };
