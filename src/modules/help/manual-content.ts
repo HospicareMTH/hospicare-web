@@ -421,7 +421,9 @@ export const ROLES_SECTION: ManualSection = {
     {
       title: "Asignar permisos",
       paragraphs: [
-        "«Permisos» muestra los permisos del rol, agrupados por módulo. Marcá acciones sueltas o el módulo completo y tocá «Guardar permisos». Las personas con ese rol ven el cambio en la próxima pantalla que abran.",
+        "«Permisos» muestra los permisos del rol, agrupados por módulo. A la izquierda está la lista de módulos, cada uno con cuántos permisos tiene marcados; en el teléfono, elegilo en «Módulo». Admisiones, Huéspedes y Epicrisis llevan su color.",
+        "Marcá acciones sueltas o «Todo el módulo» y tocá «Guardar permisos». Las personas con ese rol ven el cambio en la próxima pantalla que abran.",
+        "Si no sabés en qué módulo está un permiso, escribilo en «Buscar permisos». No hace falta el nombre exacto: encuentra partes de palabras, sin importar tildes ni mayúsculas, y también palabras parecidas, como «receta» para las indicaciones o «Excel» para exportar. Podés marcar los permisos ahí mismo.",
       ],
       steps: [],
     },
@@ -509,6 +511,7 @@ export const CATALOGS_SECTION: ManualSection = {
       title: "Elegir un catálogo",
       paragraphs: [
         "Arriba elegí el grupo, Admisiones o Huéspedes, y después el catálogo. Profesionales de salud está dentro de Admisiones. Solo ves los catálogos que tu rol te permite ver.",
+        "Cada grupo lleva el color de su sección: Admisiones en verde y Huéspedes en ocre.",
       ],
       steps: [],
     },
@@ -578,6 +581,7 @@ export const ACTIVITY_LOG_SECTION: ManualSection = {
       paragraphs: [
         "Cada alta, cambio o baja de datos, cada ingreso y cierre de sesión, los intentos de ingreso fallidos y los cambios de seguridad de una cuenta, como la contraseña o el segundo factor.",
         "También queda cada impresión de una epicrisis, de una indicación o de una carpeta, cada apertura de un adjunto y cada exportación de un listado a Excel.",
+        "Las entradas de Admisiones, Huéspedes y Epicrisis tienen la fila del color de su sección: verde, ocre y ciruela. Un adjunto toma el color de la entrevista o la evaluación física a la que pertenece. El resto de las entradas no lleva color.",
       ],
       steps: [],
     },
@@ -1188,7 +1192,7 @@ export const CLINICAL_FOLDER_SECTION: ManualSection = {
   id: "carpeta-del-huesped",
   title: "Carpeta del huésped",
   summary:
-    "Cómo imprimir la carpeta completa de un huésped y qué contiene: todo lo registrado, en un solo PDF.",
+    "Cómo imprimir la carpeta de un huésped en un solo PDF, cómo elegir qué epicrisis anuladas y qué adjuntos incluir, y qué contiene.",
   audience:
     "Quienes tengan permiso para ver huéspedes y para imprimir carpetas completas.",
   topics: [
@@ -1196,6 +1200,7 @@ export const CLINICAL_FOLDER_SECTION: ManualSection = {
       title: "Imprimir la carpeta",
       paragraphs: [
         "«Imprimir carpeta», en la ficha del huésped o en el menú de la fila del listado, abre la carpeta en PDF en otra pestaña, lista para imprimir o guardar. Una carpeta con muchos adjuntos puede tardar unos segundos.",
+        "Si el huésped tiene epicrisis anuladas o adjuntos, antes se abre una ventana para elegir si van en la carpeta. Respondé «Sí» o «No» en cada grupo. Con «Sí», todo empieza marcado: desmarcá lo que no quieras incluir, o usá los botones para marcar todo o nada. Un grupo en «Sí» sin nada marcado no se incluye. La epicrisis vigente sale siempre.",
         "Se puede imprimir en cualquier momento, también con una epicrisis activa o con el huésped anulado. El huésped anulado no está en el listado: su carpeta se imprime desde su ficha.",
         "La carpeta muestra lo registrado en el momento de imprimirla. Si después cambia algo, imprimila de nuevo.",
       ],
@@ -1209,7 +1214,7 @@ export const CLINICAL_FOLDER_SECTION: ManualSection = {
         "Internación empieza con el número de historia clínica y termina con un resumen de ingreso: el ECOG y la ESAS de la evaluación física de ingreso, y la fecha y el resultado de la CAM. Evaluaciones muestra completas la evaluación CAM y la evaluación física de ingreso, una debajo de la otra.",
         "Los registros van del más antiguo al más reciente. Las evoluciones anuladas se imprimen en su lugar, con quién las anuló, cuándo y por qué, y las notas aclaratorias van debajo de su evolución. Una entrevista anulada se imprime con la marca «ENTREVISTA ANULADA» y su motivo.",
         "Cada indicación empieza en hoja nueva y se imprime igual que su PDF propio, con sus notas aclaratorias y su firma. Las anuladas también entran, con la marca «ANULADA», quién la anuló, cuándo y por qué.",
-        "Cada epicrisis se imprime igual que su PDF propio, con su firma y su estado, también las anuladas.",
+        "Cada epicrisis se imprime igual que su PDF propio, con su firma y su estado, también las anuladas que elegiste incluir. Si dejaste afuera alguna, la parte Epicrisis y el índice dicen cuántas.",
         "Todas las hojas llevan la marca de agua, el nombre, el número de historia clínica y el DNI del huésped, y «Página X de Y», incluidas las de los adjuntos.",
       ],
       steps: [],
@@ -1217,7 +1222,7 @@ export const CLINICAL_FOLDER_SECTION: ManualSection = {
     {
       title: "Anexos",
       paragraphs: [
-        "Entran los adjuntos vigentes: primero los de la entrevista y después los de la evaluación física de ingreso, cada grupo del más antiguo al más reciente. Los adjuntos eliminados no entran.",
+        "Entran los adjuntos vigentes que elegiste incluir: primero los de la entrevista y después los de la evaluación física de ingreso, cada grupo del más antiguo al más reciente. Los adjuntos eliminados no entran. Si dejaste afuera alguno, la parte Anexos y el índice dicen cuántos.",
         "Cada imagen va en su propia hoja y cada PDF, hoja por hoja. Se ajustan a una hoja A4 vertical sin recortarse. Arriba de cada hoja figuran el nombre del archivo, de dónde viene y quién lo subió.",
         "Los archivos de Word o Excel no se pueden imprimir en la carpeta. Tampoco un PDF protegido o dañado, una imagen dañada o un archivo que no está disponible. Igual figuran en el índice con el motivo, y la carpeta se genera con el resto. Para verlos, abrilos desde la entrevista o la evaluación física.",
       ],
@@ -1228,11 +1233,12 @@ export const CLINICAL_FOLDER_SECTION: ManualSection = {
   rules: [
     "Imprimir la carpeta pide dos permisos: ver huéspedes e imprimir carpetas completas.",
     "La carpeta sale completa aunque tu rol no pueda ver alguna de sus partes, como las evoluciones, las indicaciones o los adjuntos.",
-    "Cada carpeta impresa queda en el registro de actividad con quién la generó, cuándo, cuántas páginas tiene y cuántos adjuntos se incluyeron o no se pudieron imprimir. Si no se puede registrar, la carpeta no se entrega.",
+    "Cada carpeta impresa queda en el registro de actividad con quién la generó, cuándo, cuántas páginas tiene, cuántos adjuntos se incluyeron, no se pudieron imprimir o se dejaron afuera, y cuántas epicrisis anuladas se dejaron afuera. Si no se puede registrar, la carpeta no se entrega.",
   ],
   decisions: [
     "Las evoluciones, indicaciones y entrevistas anuladas se imprimen marcadas, para que la carpeta muestre todo lo que pasó.",
     "Solo entran los adjuntos vigentes: un adjunto eliminado deja de formar parte del registro del huésped.",
+    "Quien imprime decide si incluye las epicrisis anuladas y los adjuntos. La carpeta siempre dice cuántos quedaron afuera, para que se sepa que no está todo.",
   ],
 };
 
@@ -1305,6 +1311,7 @@ export const SETTINGS_SECTION: ManualSection = {
   rules: [
     "El número de historia clínica nunca baja: cada número se usa una sola vez.",
     "Debajo de cada parámetro figura quién lo cambió por última vez y cuándo.",
+    "Cada parámetro lleva el color de su sección: la ventana de edición de epicrisis va en ciruela, y el resto, en el ocre de Huéspedes.",
     "Cada cambio queda en el registro de actividad, con el valor anterior y el nuevo. Asignar un número al crear un huésped no cuenta como cambio de configuración.",
   ],
   decisions: [

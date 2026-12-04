@@ -18,6 +18,7 @@ import {
   readSearchParam,
   type SearchParams,
 } from "@/platform/list-query";
+import type { RejectedOperation } from "@/platform/operation-result";
 
 import type { GuestOrigin } from "./tables";
 
@@ -34,9 +35,89 @@ export function buildEditGuestPath(guestId: string): string {
 
 export const PRINT_FOLDER_LABEL = "Imprimir carpeta";
 
-// RF-DOC-02: la carpeta completa del huésped, en PDF.
-export function buildGuestFolderPath(guestId: string): string {
-  return `${buildGuestPath(guestId)}/carpeta`;
+const FOLDER_SELECTION_PARAMETERS = {
+  annulledEpicrisisIds: "epicrisis-anuladas",
+  attachmentIds: "adjuntos",
+} as const;
+
+const FOLDER_SELECTION_SEPARATOR = ",";
+
+// RF-DOC-02: null es todo lo que haya; una lista, solo lo elegido.
+export type FolderSelection = {
+  annulledEpicrisisIds: readonly string[] | null;
+  attachmentIds: readonly string[] | null;
+};
+
+export const COMPLETE_FOLDER_SELECTION: FolderSelection = {
+  annulledEpicrisisIds: null,
+  attachmentIds: null,
+};
+
+export type FolderPrintOption = {
+  id: string;
+  label: string;
+  unprintableReason: string | null;
+};
+
+export type FolderPrintOptions = {
+  annulledEpicrises: FolderPrintOption[];
+  attachments: FolderPrintOption[];
+};
+
+export type FolderPrintOptionsResult =
+  { status: "success"; options: FolderPrintOptions } | RejectedOperation;
+
+export type LoadFolderPrintOptions = (
+  guestId: string,
+) => Promise<FolderPrintOptionsResult>;
+
+export const FOLDER_UNAVAILABLE_MESSAGE =
+  "No pudimos preparar la carpeta. Volvé a intentarlo.";
+
+// RF-DOC-02: la carpeta del huésped en PDF, con las epicrisis anuladas y los adjuntos elegidos.
+export function buildGuestFolderPath(
+  guestId: string,
+  selection: FolderSelection = COMPLETE_FOLDER_SELECTION,
+): string {
+  const path = `${buildGuestPath(guestId)}/carpeta`;
+  const query = new URLSearchParams();
+  for (const key of ["annulledEpicrisisIds", "attachmentIds"] as const) {
+    const ids = selection[key];
+    if (ids !== null) {
+      query.set(
+        FOLDER_SELECTION_PARAMETERS[key],
+        ids.join(FOLDER_SELECTION_SEPARATOR),
+      );
+    }
+  }
+  const queryText = query.toString();
+  return queryText ? `${path}?${queryText}` : path;
+}
+
+function readSelectedIds(
+  searchParams: URLSearchParams,
+  parameter: string,
+): string[] | null {
+  const value = searchParams.get(parameter);
+  if (value === null) {
+    return null;
+  }
+  return value.split(FOLDER_SELECTION_SEPARATOR).filter((id) => id !== "");
+}
+
+export function parseFolderSelection(
+  searchParams: URLSearchParams,
+): FolderSelection {
+  return {
+    annulledEpicrisisIds: readSelectedIds(
+      searchParams,
+      FOLDER_SELECTION_PARAMETERS.annulledEpicrisisIds,
+    ),
+    attachmentIds: readSelectedIds(
+      searchParams,
+      FOLDER_SELECTION_PARAMETERS.attachmentIds,
+    ),
+  };
 }
 
 export const guestIdSchema = z.uuid();

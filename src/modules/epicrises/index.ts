@@ -9,8 +9,10 @@ export { GuestEpicrisis } from "./components/guest-epicrisis";
 export { NewEpicrisisScreen } from "./components/new-epicrisis-screen";
 export { drawEpicrisis } from "./pdf/epicrisis-pdf";
 export {
+  type AnnulledEpicrisisSummary,
   type EpicrisesReport,
   type EpicrisisPrint,
   getEpicrisesReport,
+  listAnnulledEpicrisisSummaries,
   listEpicrisisPrints,
 } from "./service";

@@ -18,13 +18,18 @@ import {
   insertAnnulledEpicrisis,
 } from "@/testing/epicrisis-closure";
 
+import { loadFolderPrintOptionsAction } from "./actions";
 import { buildFictitiousPdf } from "./annex-test-files";
 import {
   buildClinicalFolderPdfContent,
   renderClinicalFolderPdf,
 } from "./pdf/folder-pdf";
 import { handleClinicalFolderPdfRequest } from "./pdf-route";
-import { countRecentFolderPrints, loadClinicalFolder } from "./service";
+import {
+  countRecentFolderPrints,
+  listFolderPrintOptions,
+  loadClinicalFolder,
+} from "./service";
 import {
   insertFictitiousAttachment,
   insertFictitiousGuestId,
@@ -49,8 +54,8 @@ const PDF_CONTENT_TYPE = "application/pdf";
 const WORD_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-function buildRequest(guestId: string): Request {
-  return new Request(`http://localhost/huespedes/${guestId}/carpeta`, {
+function buildRequest(guestId: string, query = ""): Request {
+  return new Request(`http://localhost/huespedes/${guestId}/carpeta${query}`, {
     headers: {
       "cf-connecting-ip": CLIENT_IP,
       "user-agent": "Navegador de prueba",
@@ -115,6 +120,8 @@ describe("carpeta completa: impresión", () => {
           pageCount: 9,
           includedAttachmentCount: 0,
           unprintableAttachmentCount: 0,
+          excludedAttachmentCount: 0,
+          excludedAnnulledEpicrisisCount: 0,
         },
       },
     ]);
@@ -329,6 +336,180 @@ describe("carpeta completa: impresión", () => {
         },
       },
     ]);
+  });
+
+  it("RF-DOC-02, RF-DOC-05: ofrece las epicrisis anuladas y los adjuntos vigentes, con el motivo de los que no se imprimen", async () => {
+    const actorUserId = await signInAsSuperUser();
+    const interviewId = await insertFictitiousInterviewId();
+    const guestId = await insertFictitiousGuestId({
+      admissionInterviewId: interviewId,
+    });
+    await insertAnnulledEpicrisis(guestId, actorUserId);
+    await closeGuestWithEpicrisis(guestId);
+    const interview = { admissionInterviewId: interviewId };
+    await insertFictitiousAttachment({
+      target: interview,
+      fileName: "informe.docx",
+      contentType: WORD_CONTENT_TYPE,
+      sizeBytes: 2048,
+      minutesAgo: 30,
+    });
+    await insertFictitiousAttachment({
+      target: interview,
+      fileName: "estudio.pdf",
+      contentType: PDF_CONTENT_TYPE,
+      sizeBytes: 2048,
+      minutesAgo: 20,
+    });
+    await insertFictitiousAttachment({
+      target: interview,
+      fileName: "eliminado.pdf",
+      contentType: PDF_CONTENT_TYPE,
+      sizeBytes: 2048,
+      minutesAgo: 10,
+      isRemoved: true,
+    });
+    const guest = await findGuestPrint(guestId);
+    if (!guest) {
+      throw new Error("No se encontró el huésped de prueba.");
+    }
+
+    const options = await listFolderPrintOptions(guest);
+
+    expect(options.annulledEpicrises).toEqual([
+      {
+        id: expect.any(String),
+        label: expect.stringMatching(
+          /^Emitida el \d{2}\/\d{2}\/\d{4} · Anulada el \d{2}\/\d{2}\/\d{4}$/,
+        ),
+        unprintableReason: null,
+      },
+    ]);
+    expect(options.attachments).toEqual([
+      {
+        id: expect.any(String),
+        label: expect.stringMatching(
+          /^informe\.docx · Entrevista de admisión · Subido el \d{2}\/\d{2}\/\d{4}$/,
+        ),
+        unprintableReason: "No se imprime: es un archivo de Word",
+      },
+      {
+        id: expect.any(String),
+        label: expect.stringMatching(/^estudio\.pdf · /),
+        unprintableReason: null,
+      },
+    ]);
+  });
+
+  it("RF-DOC-02, RF-DOC-03, RF-DOC-06: imprime solo lo elegido, indica cuánto quedó afuera y lo registra", async () => {
+    const actorUserId = await signInAsSuperUser();
+    const interviewId = await insertFictitiousInterviewId();
+    const guestId = await insertFictitiousGuestId({
+      admissionInterviewId: interviewId,
+    });
+    await insertAnnulledEpicrisis(guestId, actorUserId);
+    await insertAnnulledEpicrisis(guestId, actorUserId);
+    await closeGuestWithEpicrisis(guestId);
+    for (const fileName of ["informe.docx", "planilla.docx"]) {
+      await insertFictitiousAttachment({
+        target: { admissionInterviewId: interviewId },
+        fileName,
+        contentType: WORD_CONTENT_TYPE,
+        sizeBytes: 2048,
+      });
+    }
+    const guest = await findGuestPrint(guestId);
+    if (!guest) {
+      throw new Error("No se encontró el huésped de prueba.");
+    }
+    const { name, access } = await getCurrentUser();
+    const options = await listFolderPrintOptions(guest);
+    const chosenEpicrisisId = options.annulledEpicrises[0]?.id ?? "";
+
+    const folder = await loadClinicalFolder(access, guest, name, {
+      annulledEpicrisisIds: [chosenEpicrisisId],
+      attachmentIds: [],
+    });
+    const content = buildClinicalFolderPdfContent(folder);
+    const { indexEntries } = await renderClinicalFolderPdf(folder);
+    const response = await handleClinicalFolderPdfRequest(
+      buildRequest(
+        guestId,
+        `?epicrisis-anuladas=${chosenEpicrisisId}&adjuntos=`,
+      ),
+      guestId,
+    );
+
+    expect(folder.epicrises.map(({ isAnnulled }) => isAnnulled)).toEqual([
+      true,
+      false,
+    ]);
+    expect(folder.epicrises[0]?.id).toBe(chosenEpicrisisId);
+    expect(folder.excludedAnnulledEpicrisisCount).toBe(1);
+    expect(folder.annexes).toEqual([]);
+    expect(folder.excludedAttachmentCount).toBe(2);
+    expect(content.epicrisesExclusionNotice).toBe(
+      "No se incluyó 1 epicrisis anulada en esta impresión.",
+    );
+    expect(content.annexesExclusionNotice).toBe(
+      "Los adjuntos no se incluyeron en esta impresión.",
+    );
+    expect(indexEntries).toContainEqual({
+      title: "Los adjuntos no se incluyeron en esta impresión.",
+      pageNumber: null,
+      isNested: true,
+    });
+    expect(response.status).toBe(200);
+    await expect(listPrintEntries(guestId)).resolves.toMatchObject([
+      {
+        details: {
+          includedAttachmentCount: 0,
+          excludedAttachmentCount: 2,
+          excludedAnnulledEpicrisisCount: 1,
+        },
+      },
+    ]);
+  });
+
+  it("RF-DOC-02: un identificador que no es del huésped no suma nada a la carpeta", async () => {
+    const actorUserId = await signInAsSuperUser();
+    const guestId = await insertFictitiousGuestId();
+    await insertAnnulledEpicrisis(guestId, actorUserId);
+    const guest = await findGuestPrint(guestId);
+    if (!guest) {
+      throw new Error("No se encontró el huésped de prueba.");
+    }
+    const { name, access } = await getCurrentUser();
+
+    const folder = await loadClinicalFolder(access, guest, name, {
+      annulledEpicrisisIds: [UNKNOWN_GUEST_ID],
+      attachmentIds: null,
+    });
+
+    expect(folder.epicrises).toEqual([]);
+    expect(folder.excludedAnnulledEpicrisisCount).toBe(1);
+  });
+
+  it("RF-DOC-02: las opciones para elegir piden los mismos permisos que la carpeta", async () => {
+    await signInAsSuperUser();
+    const guestId = await insertFictitiousGuestId();
+
+    await expect(loadFolderPrintOptionsAction(guestId)).resolves.toEqual({
+      status: "success",
+      options: { annulledEpicrises: [], attachments: [] },
+    });
+    await expect(
+      loadFolderPrintOptionsAction(UNKNOWN_GUEST_ID),
+    ).resolves.toEqual({
+      status: "rejected",
+      message:
+        "No encontramos este huésped. Volvé a Huéspedes y buscalo de nuevo.",
+    });
+
+    await restrictSignedInUserTo(["guests.records.view"]);
+    await expect(loadFolderPrintOptionsAction(guestId)).rejects.toMatchObject({
+      digest: FORBIDDEN_DIGEST,
+    });
   });
 
   it("RF-DAS-02, 7.2: cuenta cada carpeta impresa en los últimos 7 días, también las reimpresiones", async () => {

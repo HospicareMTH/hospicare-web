@@ -82,6 +82,7 @@ export function DataTable<Row extends { id: string }, SortKey extends string>({
   getRowActions,
   getActionsLabel,
   onOpenRow,
+  getRowClassName,
   hiddenColumns,
   onHiddenColumnsChange,
   reorder,
@@ -99,6 +100,7 @@ export function DataTable<Row extends { id: string }, SortKey extends string>({
   getRowActions: (row: Row) => RowAction[];
   getActionsLabel: (row: Row) => string;
   onOpenRow?: (row: Row) => void;
+  getRowClassName?: (row: Row) => string | undefined;
   hiddenColumns: string[];
   onHiddenColumnsChange: (hiddenColumns: string[]) => void;
   reorder?: RowReorder<Row>;
@@ -239,6 +241,7 @@ export function DataTable<Row extends { id: string }, SortKey extends string>({
               isSelected: row.id === selectedRowId,
               onSelect: () => setSelectedRowId(row.id),
               onOpen: onOpenRow ? () => onOpenRow(row.original) : undefined,
+              className: getRowClassName?.(row.original),
               children: row.getVisibleCells().map((cell) => {
                 const column = columnsById.get(cell.column.id);
                 return (

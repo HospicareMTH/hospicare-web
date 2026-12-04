@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/platform/operation-result";
 import { runAction } from "@/components/shared/run-action";
 import { DIALOG_BUTTON_CLASS_NAME } from "@/components/shared/form-styles";
+import { InheritedSectionScope } from "@/components/shared/section-scope";
 
 type SuccessResult<Result extends ActionResult> = Extract<
   Result,
@@ -60,34 +61,36 @@ export function ConfirmActionDialog<Result extends ActionResult>({
   return (
     <AlertDialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogMedia
-            className={cn(
-              isDestructive
-                ? "bg-destructive/10 text-destructive"
-                : "bg-primary/10 text-primary",
-            )}
-          >
-            <HugeiconsIcon icon={icon} aria-hidden="true" />
-          </AlertDialogMedia>
-          <AlertDialogTitle className="text-lg">{title}</AlertDialogTitle>
-          <AlertDialogDescription className="text-base">
-            {description}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel className={DIALOG_BUTTON_CLASS_NAME}>
-            Cancelar
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant={isDestructive ? "destructive" : "default"}
-            onClick={confirm}
-            disabled={isRunning}
-            className={DIALOG_BUTTON_CLASS_NAME}
-          >
-            {isRunning ? pendingLabel : confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
+        <InheritedSectionScope>
+          <AlertDialogHeader>
+            <AlertDialogMedia
+              className={cn(
+                isDestructive
+                  ? "bg-destructive/10 text-destructive"
+                  : "bg-primary/10 text-primary",
+              )}
+            >
+              <HugeiconsIcon icon={icon} aria-hidden="true" />
+            </AlertDialogMedia>
+            <AlertDialogTitle className="text-lg">{title}</AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
+              {description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className={DIALOG_BUTTON_CLASS_NAME}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant={isDestructive ? "destructive" : "default"}
+              onClick={confirm}
+              disabled={isRunning}
+              className={DIALOG_BUTTON_CLASS_NAME}
+            >
+              {isRunning ? pendingLabel : confirmLabel}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </InheritedSectionScope>
       </AlertDialogContent>
     </AlertDialog>
   );

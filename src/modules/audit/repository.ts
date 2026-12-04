@@ -51,6 +51,7 @@ export type AuditEntryRecord = {
   action: string;
   operation: AuditOperation;
   resource: string;
+  resourceId: string | null;
   actorUserId: string | null;
   targetUserId: string | null;
   status: AuditStatus;
@@ -64,6 +65,7 @@ const LIST_COLUMNS = {
   action: auditLog.action,
   operation: auditLog.operation,
   resource: auditLog.resource,
+  resourceId: auditLog.resourceId,
   actorUserId: auditLog.actorUserId,
   targetUserId: auditLog.targetUserId,
   status: auditLog.status,

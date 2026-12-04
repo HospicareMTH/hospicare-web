@@ -34,7 +34,13 @@ test("RF-ROL-04 a RF-ROL-07: el Super user crea un rol, le asigna permisos y lo 
     .getByRole("button", { name: "Acciones de Asistencia espiritual" })
     .click();
   await page.getByRole("menuitem", { name: "Permisos" }).click();
-  await page.getByRole("checkbox", { name: "Documentación" }).click();
+  await page
+    .getByRole("navigation", { name: "Módulos" })
+    .getByRole("button", { name: /^Documentación/ })
+    .click();
+  await page
+    .getByRole("checkbox", { name: "Todo el módulo Documentación" })
+    .click();
   await page.getByRole("button", { name: "Guardar permisos" }).click();
   await expect(page.getByText("Permisos guardados.")).toBeVisible();
 

@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 export type RowAction = {
   label: string;
@@ -34,6 +35,7 @@ export type ActionTableRowProps = {
   isSelected: boolean;
   onSelect: () => void;
   onOpen?: () => void;
+  className?: string;
   children: ReactNode;
 };
 
@@ -45,6 +47,7 @@ export function ActionTableRow({
   isSelected,
   onSelect,
   onOpen,
+  className,
   children,
   rowRef,
   rowStyle,
@@ -75,7 +78,10 @@ export function ActionTableRow({
       onKeyDown={onOpen ? openWithKeyboard : undefined}
       onFocus={onOpen ? onSelect : undefined}
       tabIndex={onOpen ? 0 : undefined}
-      className="h-14 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset data-[state=selected]:bg-primary/10 data-dragging:relative data-dragging:z-10 data-dragging:bg-background data-dragging:shadow-[0_8px_24px_-8px_rgb(20_33_45/0.35)]"
+      className={cn(
+        "h-14 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset data-[state=selected]:bg-primary/10 data-dragging:relative data-dragging:z-10 data-dragging:bg-background data-dragging:shadow-[0_8px_24px_-8px_rgb(20_33_45/0.35)]",
+        className,
+      )}
     >
       {leadingCell}
       {children}

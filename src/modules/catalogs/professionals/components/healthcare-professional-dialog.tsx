@@ -8,6 +8,7 @@ import {
 } from "@/components/shared/form-styles";
 import { RequiredFieldLabel } from "@/components/shared/required-field-label";
 import { runAction } from "@/components/shared/run-action";
+import { InheritedSectionScope } from "@/components/shared/section-scope";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -130,82 +131,84 @@ export function HealthcareProfessionalDialog({
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="text-lg">
-            {isEditing ? "Editar profesional" : "Nuevo profesional"}
-          </DialogTitle>
-          <DialogDescription className="text-base">
-            El correo vincula al profesional con su cuenta para firmar.
-          </DialogDescription>
-        </DialogHeader>
-        <form id={FORM_ID} onSubmit={save} noValidate>
-          <FieldGroup>
-            <Field data-invalid={fieldErrors.fullName ? true : undefined}>
-              <RequiredFieldLabel
-                htmlFor="healthcare-professional-fullName"
-                className="text-base"
-              >
-                Nombre
-              </RequiredFieldLabel>
-              <Input
-                id="healthcare-professional-fullName"
-                name="fullName"
-                required
-                maxLength={HEALTHCARE_PROFESSIONAL_TEXT_MAX_LENGTH}
-                defaultValue={professional?.fullName}
-                aria-invalid={fieldErrors.fullName ? true : undefined}
-                className={FIELD_CONTROL_CLASS_NAME}
-                autoComplete="off"
-                autoFocus
-              />
-              <FieldError errors={toFieldError(fieldErrors.fullName)} />
-            </Field>
-            {OPTIONAL_FIELDS.map((field) => {
-              const inputId = `healthcare-professional-${field.name}`;
-              const errors = fieldErrors[field.name];
-              return (
-                <Field
-                  key={field.name}
-                  data-invalid={errors ? true : undefined}
+        <InheritedSectionScope>
+          <DialogHeader>
+            <DialogTitle className="text-lg">
+              {isEditing ? "Editar profesional" : "Nuevo profesional"}
+            </DialogTitle>
+            <DialogDescription className="text-base">
+              El correo vincula al profesional con su cuenta para firmar.
+            </DialogDescription>
+          </DialogHeader>
+          <form id={FORM_ID} onSubmit={save} noValidate>
+            <FieldGroup>
+              <Field data-invalid={fieldErrors.fullName ? true : undefined}>
+                <RequiredFieldLabel
+                  htmlFor="healthcare-professional-fullName"
+                  className="text-base"
                 >
-                  <FieldLabel htmlFor={inputId} className="text-base">
-                    {field.label}
-                  </FieldLabel>
-                  <Input
-                    id={inputId}
-                    name={field.name}
-                    type={field.type}
-                    maxLength={field.maxLength}
-                    defaultValue={professional?.[field.name] ?? ""}
-                    aria-invalid={errors ? true : undefined}
-                    className={FIELD_CONTROL_CLASS_NAME}
-                    autoComplete="off"
-                  />
-                  <FieldError errors={toFieldError(errors)} />
-                </Field>
-              );
-            })}
-          </FieldGroup>
-        </form>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" className={DIALOG_BUTTON_CLASS_NAME}>
-              Cancelar
+                  Nombre
+                </RequiredFieldLabel>
+                <Input
+                  id="healthcare-professional-fullName"
+                  name="fullName"
+                  required
+                  maxLength={HEALTHCARE_PROFESSIONAL_TEXT_MAX_LENGTH}
+                  defaultValue={professional?.fullName}
+                  aria-invalid={fieldErrors.fullName ? true : undefined}
+                  className={FIELD_CONTROL_CLASS_NAME}
+                  autoComplete="off"
+                  autoFocus
+                />
+                <FieldError errors={toFieldError(fieldErrors.fullName)} />
+              </Field>
+              {OPTIONAL_FIELDS.map((field) => {
+                const inputId = `healthcare-professional-${field.name}`;
+                const errors = fieldErrors[field.name];
+                return (
+                  <Field
+                    key={field.name}
+                    data-invalid={errors ? true : undefined}
+                  >
+                    <FieldLabel htmlFor={inputId} className="text-base">
+                      {field.label}
+                    </FieldLabel>
+                    <Input
+                      id={inputId}
+                      name={field.name}
+                      type={field.type}
+                      maxLength={field.maxLength}
+                      defaultValue={professional?.[field.name] ?? ""}
+                      aria-invalid={errors ? true : undefined}
+                      className={FIELD_CONTROL_CLASS_NAME}
+                      autoComplete="off"
+                    />
+                    <FieldError errors={toFieldError(errors)} />
+                  </Field>
+                );
+              })}
+            </FieldGroup>
+          </form>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" className={DIALOG_BUTTON_CLASS_NAME}>
+                Cancelar
+              </Button>
+            </DialogClose>
+            <Button
+              type="submit"
+              form={FORM_ID}
+              disabled={isSaving}
+              className={DIALOG_BUTTON_CLASS_NAME}
+            >
+              {isSaving
+                ? "Guardando…"
+                : isEditing
+                  ? "Guardar cambios"
+                  : "Crear profesional"}
             </Button>
-          </DialogClose>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            disabled={isSaving}
-            className={DIALOG_BUTTON_CLASS_NAME}
-          >
-            {isSaving
-              ? "Guardando…"
-              : isEditing
-                ? "Guardar cambios"
-                : "Crear profesional"}
-          </Button>
-        </DialogFooter>
+          </DialogFooter>
+        </InheritedSectionScope>
       </DialogContent>
     </Dialog>
   );

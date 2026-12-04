@@ -409,6 +409,8 @@ export async function findEpicrisis(
 }
 
 export type EpicrisisPrint = {
+  id: string;
+  isAnnulled: boolean;
   indexTitle: string;
   content: EpicrisisPdfContent;
 };
@@ -427,9 +429,27 @@ export async function listEpicrisisPrints(
   const records = await listEpicrisisRecordsOfGuestOldestFirst(guestId);
   const views = await Promise.all(records.map(toEpicrisisView));
   return views.map((epicrisis) => ({
+    id: epicrisis.id,
+    isAnnulled: epicrisis.annulment !== null,
     indexTitle: describeEpicrisisIndexTitle(epicrisis),
     content: buildEpicrisisPdfContent(epicrisis),
   }));
+}
+
+export type AnnulledEpicrisisSummary = {
+  id: string;
+  issuedAt: Date;
+  annulledAt: Date;
+};
+
+// RF-DOC-02: las epicrisis anuladas que se pueden sumar a la carpeta, de la más antigua a la más reciente.
+export async function listAnnulledEpicrisisSummaries(
+  guestId: string,
+): Promise<AnnulledEpicrisisSummary[]> {
+  const records = await listEpicrisisRecordsOfGuestOldestFirst(guestId);
+  return records.flatMap(({ id, createdAt, annulledAt }) =>
+    annulledAt ? [{ id, issuedAt: createdAt, annulledAt }] : [],
+  );
 }
 
 export type ActiveEpicrisisSummary = {

@@ -64,6 +64,8 @@ const WITHOUT_EPICRISES_NOTICE = "No se emitió ninguna epicrisis.";
 const WITHOUT_ANNEXES_NOTICE = "No hay adjuntos.";
 const WITHOUT_PRINTABLE_ANNEXES_NOTICE =
   "Ningún adjunto se puede imprimir. Figuran en el índice con su motivo.";
+const EVERY_ATTACHMENT_EXCLUDED_NOTICE =
+  "Los adjuntos no se incluyeron en esta impresión.";
 const ANNEX_CAPTION_GAP = 8;
 const EVOLUTION_GAP = 9;
 const EVOLUTION_LINE_GAP = 3;
@@ -148,8 +150,10 @@ export type ClinicalFolderPdfContent = {
   medicalOrders: MedicalOrderPdfContent[];
   medicalOrdersNotice: FolderPartContent | null;
   annexes: AnnexPrint[];
+  annexesExclusionNotice: string | null;
   epicrises: EpicrisisPrint[];
   epicrisesNotice: FolderPartContent | null;
+  epicrisesExclusionNotice: string | null;
   footer: string;
 };
 
@@ -193,15 +197,43 @@ function buildAdmissionPart(folder: ClinicalFolder): FolderPartContent {
   });
 }
 
-// Cada epicrisis se imprime como su propio documento; sin ninguna, la parte lo indica.
+// RF-DOC-03: si se excluyeron adjuntos al imprimir, Anexos lo indica con la cantidad.
+function describeExcludedAttachments(folder: ClinicalFolder): string | null {
+  const count = folder.excludedAttachmentCount;
+  if (count === 0) {
+    return null;
+  }
+  if (folder.annexes.length === 0) {
+    return EVERY_ATTACHMENT_EXCLUDED_NOTICE;
+  }
+  return count === 1
+    ? "No se incluyó 1 adjunto en esta impresión."
+    : `No se incluyeron ${count} adjuntos en esta impresión.`;
+}
+
+// RF-DOC-03: si se excluyeron epicrisis anuladas al imprimir, Epicrisis lo indica con la cantidad.
+function describeExcludedAnnulledEpicrises(
+  folder: ClinicalFolder,
+): string | null {
+  const count = folder.excludedAnnulledEpicrisisCount;
+  if (count === 0) {
+    return null;
+  }
+  return count === 1
+    ? "No se incluyó 1 epicrisis anulada en esta impresión."
+    : `No se incluyeron ${count} epicrisis anuladas en esta impresión.`;
+}
+
+// Cada epicrisis se imprime como su propio documento; sin ninguna o con exclusiones, la parte lo indica.
 function buildEpicrisesNotice(
   folder: ClinicalFolder,
+  exclusionNotice: string | null,
 ): FolderPartContent | null {
-  if (folder.epicrises.length > 0) {
+  if (folder.epicrises.length > 0 && !exclusionNotice) {
     return null;
   }
   return buildPart(FOLDER_PART_TITLES.epicrises, {
-    notice: WITHOUT_EPICRISES_NOTICE,
+    notice: exclusionNotice ?? WITHOUT_EPICRISES_NOTICE,
   });
 }
 
@@ -306,6 +338,7 @@ export function buildClinicalFolderPdfContent(
   folder: ClinicalFolder,
 ): ClinicalFolderPdfContent {
   const { guest } = folder.guest;
+  const epicrisesExclusionNotice = describeExcludedAnnulledEpicrises(folder);
   return {
     title: `Carpeta de ${guest.fullName}`,
     author: folder.generatedByName,
@@ -335,8 +368,10 @@ export function buildClinicalFolderPdfContent(
     medicalOrders: folder.medicalOrders.map(buildMedicalOrderPdfContent),
     medicalOrdersNotice: buildMedicalOrdersNotice(folder),
     annexes: folder.annexes,
+    annexesExclusionNotice: describeExcludedAttachments(folder),
     epicrises: folder.epicrises,
-    epicrisesNotice: buildEpicrisesNotice(folder),
+    epicrisesNotice: buildEpicrisesNotice(folder, epicrisesExclusionNotice),
+    epicrisesExclusionNotice,
     footer: describeGuestFooter("Carpeta", guest),
   };
 }
@@ -615,11 +650,25 @@ function drawAnnexHeader(document: PDFKit.PDFDocument, caption: string): void {
   document.y = captionBottom + ANNEX_CAPTION_GAP;
 }
 
+function exclusionIndexEntry(notice: string): PrintIndexEntry {
+  return { title: notice, pageNumber: null, isNested: true };
+}
+
 // RF-DOC-05: sin hojas para imprimir, la parte Anexos lo indica en una hoja propia.
+// RF-DOC-03: si se excluyeron adjuntos, esa hoja abre la parte.
 async function drawAnnexesPart(
   context: PrintContext,
-  annexes: readonly AnnexPrint[],
+  content: ClinicalFolderPdfContent,
 ): Promise<AnnexPages> {
+  const { annexes, annexesExclusionNotice } = content;
+  const exclusionPageNumber = annexesExclusionNotice
+    ? drawPart(
+        context,
+        buildPart(FOLDER_PART_TITLES.annexes, {
+          notice: annexesExclusionNotice,
+        }),
+      ).pageNumber
+    : null;
   const pages = await drawAnnexPages(context, annexes, {
     startAnnexPage: (caption) => {
       context.drawPageHeader = () => drawAnnexHeader(context.document, caption);
@@ -632,6 +681,7 @@ async function drawAnnexesPart(
     pages.entries.find(({ pageNumber }) => pageNumber !== null)?.pageNumber ??
     null;
   const partPageNumber =
+    exclusionPageNumber ??
     firstAnnexPage ??
     drawPart(
       context,
@@ -646,6 +696,9 @@ async function drawAnnexesPart(
     ...pages,
     entries: [
       { title: FOLDER_PART_TITLES.annexes, pageNumber: partPageNumber },
+      ...(annexesExclusionNotice
+        ? [exclusionIndexEntry(annexesExclusionNotice)]
+        : []),
       ...pages.entries,
     ],
   };
@@ -655,18 +708,29 @@ function drawEpicrisesPart(
   context: PrintContext,
   content: ClinicalFolderPdfContent,
 ): PrintIndexEntry[] {
+  const entries: PrintIndexEntry[] = [];
   if (content.epicrisesNotice) {
-    return [
-      {
-        title: content.epicrisesNotice.title,
-        pageNumber: drawPart(context, content.epicrisesNotice).pageNumber,
-      },
-    ];
+    entries.push({
+      title: content.epicrisesNotice.title,
+      pageNumber: drawPart(context, content.epicrisesNotice).pageNumber,
+    });
   }
-  return content.epicrises.map((epicrisis) => ({
-    title: epicrisis.indexTitle,
-    pageNumber: drawFolderEpicrisis(context, epicrisis),
-  }));
+  if (content.epicrisesExclusionNotice) {
+    entries.push(exclusionIndexEntry(content.epicrisesExclusionNotice));
+  }
+  for (const epicrisis of content.epicrises) {
+    entries.push({
+      title: epicrisis.indexTitle,
+      pageNumber: drawFolderEpicrisis(context, epicrisis),
+    });
+  }
+  return entries;
+}
+
+function countPresent(
+  ...notices: (string | FolderPartContent | null)[]
+): number {
+  return notices.filter((notice) => notice !== null).length;
 }
 
 function countIndexEntries(content: ClinicalFolderPdfContent): number {
@@ -682,7 +746,12 @@ function countIndexEntries(content: ClinicalFolderPdfContent): number {
     medicalOrdersPartEntry +
     annexesPartEntry +
     content.annexes.length +
-    Math.max(content.epicrises.length, 1)
+    content.epicrises.length +
+    countPresent(
+      content.annexesExclusionNotice,
+      content.epicrisesNotice,
+      content.epicrisesExclusionNotice,
+    )
   );
 }
 
@@ -708,7 +777,7 @@ export async function renderClinicalFolderPdf(
       return [{ title: part.title, pageNumber }, ...evaluationEntries];
     });
     const medicalOrdersEntry = drawMedicalOrdersPart(context, content);
-    const annexPages = await drawAnnexesPart(context, content.annexes);
+    const annexPages = await drawAnnexesPart(context, content);
     const indexEntries = [
       ...partEntries,
       medicalOrdersEntry,

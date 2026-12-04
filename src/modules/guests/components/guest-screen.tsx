@@ -1,8 +1,4 @@
-import {
-  AlertCircleIcon,
-  PencilEdit02Icon,
-  PrinterIcon,
-} from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,11 +18,10 @@ import type { SearchParams } from "@/platform/list-query";
 
 import {
   buildEditGuestPath,
-  buildGuestFolderPath,
   DEFAULT_GUEST_TAB,
   GUEST_ORIGIN_LABELS,
   GUESTS_PATH,
-  PRINT_FOLDER_LABEL,
+  type LoadFolderPrintOptions,
   parseGuestTab,
 } from "../schemas";
 import {
@@ -37,6 +32,7 @@ import {
 import { AnnulGuestButton } from "./annul-guest-button";
 import { GuestForm } from "./guest-form";
 import { type GuestTabPanel, GuestTabs } from "./guest-tabs";
+import { PrintFolderButton } from "./print-folder-button";
 
 const GUEST_TITLE = "Huésped";
 
@@ -54,6 +50,7 @@ type GuestScreenProps = {
   renderMedicalOrders: (guest: GuestTabSlot) => ReactNode;
   renderEvaluations: (guest: GuestTabSlot) => ReactNode;
   renderEpicrisis: (guest: GuestTabSlot) => ReactNode;
+  loadFolderPrintOptions: LoadFolderPrintOptions;
 };
 function RecordHistory({
   guest,
@@ -94,6 +91,7 @@ async function GuestContent({
   renderMedicalOrders,
   renderEvaluations,
   renderEpicrisis,
+  loadFolderPrintOptions,
 }: GuestScreenProps) {
   const { access } = await requirePermission("guests.records.view");
   const { id } = await params;
@@ -178,24 +176,10 @@ async function GuestContent({
             <Link href={GUESTS_PATH}>Volver a Huéspedes</Link>
           </Button>
           {canPrintFolder && (
-            <Button
-              asChild
-              variant="outline"
-              className={DIALOG_BUTTON_CLASS_NAME}
-            >
-              <a
-                href={buildGuestFolderPath(guest.id)}
-                target="_blank"
-                rel="noopener"
-              >
-                <HugeiconsIcon
-                  icon={PrinterIcon}
-                  data-icon="inline-start"
-                  aria-hidden="true"
-                />
-                {PRINT_FOLDER_LABEL}
-              </a>
-            </Button>
+            <PrintFolderButton
+              guestId={guest.id}
+              loadFolderPrintOptions={loadFolderPrintOptions}
+            />
           )}
           {canAnnul && (
             <AnnulGuestButton
