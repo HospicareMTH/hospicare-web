@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { DateField } from "@/components/shared/date-field";
+import { EMPTY_VALUE_LABEL } from "@/components/shared/detail-list";
 import { FIELD_CONTROL_CLASS_NAME } from "@/components/shared/form-styles";
 import {
   RequiredFieldLabel,
@@ -39,6 +40,7 @@ export function FieldFrame({
   id,
   label,
   isRequired,
+  isReadOnly = false,
   errors,
   className,
   children,
@@ -46,11 +48,12 @@ export function FieldFrame({
   id: string;
   label: string;
   isRequired: boolean;
+  isReadOnly?: boolean;
   errors: string[] | undefined;
   className?: string;
   children: ReactNode;
 }) {
-  const Label = isRequired ? RequiredFieldLabel : FieldLabel;
+  const Label = isRequired && !isReadOnly ? RequiredFieldLabel : FieldLabel;
   return (
     <Field data-invalid={errors ? true : undefined} className={className}>
       <Label htmlFor={id} className={LABEL_CLASS_NAME}>
@@ -73,6 +76,7 @@ export function TextField({
   maxLength,
   isRequired = false,
   isMultiline = false,
+  isReadOnly = false,
   errors,
   className,
   onBlur,
@@ -84,6 +88,7 @@ export function TextField({
   maxLength: number;
   isRequired?: boolean;
   isMultiline?: boolean;
+  isReadOnly?: boolean;
   errors: string[] | undefined;
   className?: string;
   onBlur?: () => void;
@@ -92,7 +97,9 @@ export function TextField({
     id,
     value,
     maxLength,
-    required: isRequired,
+    required: isRequired && !isReadOnly,
+    readOnly: isReadOnly,
+    placeholder: isReadOnly ? EMPTY_VALUE_LABEL : undefined,
     onBlur,
     "aria-invalid": errors ? true : undefined,
     "aria-describedby": errors ? errorDescriptionId(id) : undefined,
@@ -102,6 +109,7 @@ export function TextField({
       id={id}
       label={label}
       isRequired={isRequired}
+      isReadOnly={isReadOnly}
       errors={errors}
       className={className}
     >
@@ -129,6 +137,7 @@ export function DateInputField({
   onValueChange,
   latestIsoDate,
   isRequired = true,
+  isReadOnly = false,
   errors,
 }: {
   id: string;
@@ -137,15 +146,23 @@ export function DateInputField({
   onValueChange: (value: string) => void;
   latestIsoDate: string;
   isRequired?: boolean;
+  isReadOnly?: boolean;
   errors: string[] | undefined;
 }) {
   return (
-    <FieldFrame id={id} label={label} isRequired={isRequired} errors={errors}>
+    <FieldFrame
+      id={id}
+      label={label}
+      isRequired={isRequired}
+      isReadOnly={isReadOnly}
+      errors={errors}
+    >
       <DateField
         id={id}
         value={value}
         onValueChange={onValueChange}
         latestIsoDate={latestIsoDate}
+        isReadOnly={isReadOnly}
         isInvalid={Boolean(errors)}
         describedBy={errors ? errorDescriptionId(id) : undefined}
       />
@@ -167,6 +184,7 @@ export function ChoiceField({
   value,
   onValueChange,
   isRequired = false,
+  isReadOnly = false,
   errors,
   className,
   groupClassName,
@@ -179,6 +197,7 @@ export function ChoiceField({
   value: string;
   onValueChange: (value: string) => void;
   isRequired?: boolean;
+  isReadOnly?: boolean;
   errors?: string[];
   className?: string;
   groupClassName?: string;
@@ -197,7 +216,7 @@ export function ChoiceField({
     >
       <FieldTitle id={labelId} className={LABEL_CLASS_NAME}>
         {label}
-        {isRequired && <RequiredMark />}
+        {isRequired && !isReadOnly && <RequiredMark />}
       </FieldTitle>
       {description && (
         <FieldDescription id={descriptionId} className={LABEL_CLASS_NAME}>
@@ -212,13 +231,18 @@ export function ChoiceField({
           describedBy.length > 0 ? describedBy.join(" ") : undefined
         }
         aria-invalid={errors ? true : undefined}
+        aria-readonly={isReadOnly || undefined}
         value={value}
         onValueChange={(nextValue) => {
-          if (nextValue) {
+          if (nextValue && !isReadOnly) {
             onValueChange(nextValue);
           }
         }}
-        className={cn("flex-wrap", groupClassName)}
+        className={cn(
+          "flex-wrap",
+          isReadOnly && "pointer-events-none",
+          groupClassName,
+        )}
       >
         {options.map((option) => (
           <ToggleGroupItem
@@ -262,6 +286,7 @@ export function YesNoField({
   value: boolean | null;
   onValueChange: (value: boolean) => void;
   isRequired?: boolean;
+  isReadOnly?: boolean;
   errors?: string[];
   className?: string;
 }) {

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAdmissionInterviewAction } from "../actions";
@@ -104,5 +110,91 @@ describe("AdmissionInterviewForm", () => {
       "Conservada",
     );
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("RF-ENT-03: la vista muestra el mismo formulario en solo lectura, sin guardar", () => {
+    render(
+      <AdmissionInterviewForm
+        mode={{ kind: "view", version: "version-ficticia" }}
+        initialInterview={{
+          ...buildEmptyInterview("2026-11-16"),
+          guestFirstName: "Clara",
+          guestDni: "20333444",
+          religionOptionId: "id-ninguna",
+        }}
+        catalogFields={{
+          ...CATALOG_FIELDS,
+          religion: {
+            ...EMPTY_CATALOG_FIELD,
+            options: [{ id: "id-ninguna", label: "Ninguna", isActive: true }],
+          },
+        }}
+        religionOtherOptionId={null}
+        today="2026-11-16"
+        additionalTab={{ label: "Adjuntos (0)", content: "Sin adjuntos" }}
+      />,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue(
+      "Clara",
+    );
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveAttribute(
+      "readonly",
+    );
+    expect(screen.getByRole("textbox", { name: "DNI" })).toHaveValue(
+      "20.333.444",
+    );
+    expect(screen.getByRole("textbox", { name: "Religión" })).toHaveValue(
+      "Ninguna",
+    );
+    expect(screen.getByRole("textbox", { name: "Dirección" })).toHaveAttribute(
+      "placeholder",
+      "Sin cargar",
+    );
+    expect(screen.getByRole("tab", { name: "Adjuntos (0)" })).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Volver a Admisiones" }),
+    ).toHaveAttribute("href", "/admisiones");
+    expect(
+      screen.queryByRole("button", { name: /Guardar/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Elegir en el calendario" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("RF-ENT-02: con la vista oculta en la página, los rótulos de Nueva entrevista nombran sus propios campos", () => {
+    render(
+      <>
+        <div hidden>
+          <AdmissionInterviewForm
+            mode={{ kind: "view", version: "version-ficticia" }}
+            initialInterview={{
+              ...buildEmptyInterview("2026-11-16"),
+              guestFirstName: "Anterior",
+            }}
+            catalogFields={CATALOG_FIELDS}
+            religionOtherOptionId={null}
+            today="2026-11-16"
+          />
+        </div>
+        <section aria-label="Nueva entrevista">
+          <AdmissionInterviewForm
+            mode={{ kind: "create" }}
+            initialInterview={buildEmptyInterview("2026-11-16")}
+            catalogFields={CATALOG_FIELDS}
+            religionOtherOptionId={null}
+            today="2026-11-16"
+          />
+        </section>
+      </>,
+    );
+    const newInterview = within(
+      screen.getByRole("region", { name: "Nueva entrevista" }),
+    );
+
+    expect(newInterview.getByRole("textbox", { name: "Nombre" })).toHaveValue(
+      "",
+    );
   });
 });

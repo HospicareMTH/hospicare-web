@@ -72,7 +72,9 @@ test("RF-ENT-02: se carga una entrevista en tres secciones y aparece en el lista
   await expect(
     page.getByRole("heading", { level: 1, name: "Clara Alta Ficticia" }),
   ).toBeVisible();
-  await expect(page.getByText("20.333.444")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "DNI" })).toHaveValue(
+    "20.333.444",
+  );
 
   await page.getByRole("link", { name: "Volver a Admisiones" }).click();
   await expect(

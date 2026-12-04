@@ -12,9 +12,9 @@ import { describeRecordAuthor } from "@/components/shared/record-author";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { hasPermission, requirePermission } from "@/modules/access";
-import { formatDateTime } from "@/platform/dates";
+import { formatDateTime, getBusinessDate } from "@/platform/dates";
 
-import { ADMISSIONS_PATH, buildEditAdmissionInterviewPath } from "../schemas";
+import { buildEditAdmissionInterviewPath } from "../schemas";
 import {
   ADMISSION_INTERVIEW_REJECTION_MESSAGES,
   type AdmissionInterviewView,
@@ -23,9 +23,9 @@ import {
   loadInterviewFormOptions,
 } from "../service";
 import {
-  type AdditionalDetailTab,
-  AdmissionInterviewDetail,
-} from "./admission-interview-detail";
+  type AdditionalFormTab,
+  AdmissionInterviewForm,
+} from "./admission-interview-form";
 import { AnnulInterviewButton } from "./annul-interview-button";
 
 const INTERVIEW_TITLE = "Entrevista de admisión";
@@ -60,7 +60,7 @@ type AdmissionInterviewScreenProps = {
   findInterviewIdsWithClosedGuest: FindInterviewIdsWithClosedGuest;
   loadAttachmentsTab: (
     interview: InterviewAttachmentsSlot,
-  ) => Promise<AdditionalDetailTab | null>;
+  ) => Promise<AdditionalFormTab | null>;
 };
 
 async function AdmissionInterviewContent({
@@ -98,13 +98,6 @@ async function AdmissionInterviewContent({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <RecordHistory interview={interview} />
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
-          <Button
-            asChild
-            variant="outline"
-            className={DIALOG_BUTTON_CLASS_NAME}
-          >
-            <Link href={ADMISSIONS_PATH}>Volver a Admisiones</Link>
-          </Button>
           {canAnnul && (
             <AnnulInterviewButton
               interviewId={interview.id}
@@ -154,10 +147,12 @@ async function AdmissionInterviewContent({
           </AlertDescription>
         </Alert>
       )}
-      <AdmissionInterviewDetail
-        interview={interview.details}
+      <AdmissionInterviewForm
+        mode={{ kind: "view", version: interview.version }}
+        initialInterview={interview.details}
         catalogFields={catalogFields}
         religionOtherOptionId={religionOtherOptionId}
+        today={getBusinessDate(new Date())}
         additionalTab={attachmentsTab}
       />
     </SectionSheet>

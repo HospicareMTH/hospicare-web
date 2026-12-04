@@ -16,6 +16,7 @@ export function CatalogOptionField({
   value,
   onValueChange,
   isRequired = false,
+  isReadOnly = false,
   errors,
   className,
 }: {
@@ -26,6 +27,7 @@ export function CatalogOptionField({
   value: string[];
   onValueChange: (selectedIds: string[]) => void;
   isRequired?: boolean;
+  isReadOnly?: boolean;
   errors: string[] | undefined;
   className?: string;
 }) {
@@ -34,6 +36,7 @@ export function CatalogOptionField({
       id={id}
       label={label}
       isRequired={isRequired}
+      isReadOnly={isReadOnly}
       errors={errors}
       className={className}
     >
@@ -46,6 +49,7 @@ export function CatalogOptionField({
         onValueChange={onValueChange}
         canCreate={catalogField.canCreate}
         isInvalid={Boolean(errors)}
+        isReadOnly={isReadOnly}
       />
     </FieldFrame>
   );

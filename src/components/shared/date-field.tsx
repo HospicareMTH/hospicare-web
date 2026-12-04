@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { es } from "react-day-picker/locale";
 
+import { EMPTY_VALUE_LABEL } from "@/components/shared/detail-list";
 import { FIELD_CONTROL_CLASS_NAME } from "@/components/shared/form-styles";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -43,6 +44,7 @@ export function DateField({
   onValueChange,
   latestIsoDate,
   isInvalid = false,
+  isReadOnly = false,
   describedBy,
 }: {
   id: string;
@@ -50,6 +52,7 @@ export function DateField({
   onValueChange: (isoDateOrText: string) => void;
   latestIsoDate: string;
   isInvalid?: boolean;
+  isReadOnly?: boolean;
   describedBy?: string;
 }) {
   const [text, setText] = useState(() =>
@@ -80,40 +83,43 @@ export function DateField({
         id={id}
         value={text}
         onChange={(event) => changeText(event.target.value)}
-        placeholder={DATE_PLACEHOLDER}
+        readOnly={isReadOnly}
+        placeholder={isReadOnly ? EMPTY_VALUE_LABEL : DATE_PLACEHOLDER}
         inputMode="numeric"
         autoComplete="off"
         aria-invalid={isInvalid || undefined}
         aria-describedby={describedBy}
         className={FIELD_CONTROL_CLASS_NAME}
       />
-      <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label="Elegir en el calendario"
-            className="size-10 shrink-0"
-          >
-            <HugeiconsIcon icon={Calendar03Icon} aria-hidden="true" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-auto p-0">
-          <Calendar
-            mode="single"
-            locale={es}
-            captionLayout="dropdown"
-            selected={selectedDate}
-            defaultMonth={selectedDate ?? latestDate}
-            startMonth={EARLIEST_CALENDAR_MONTH}
-            endMonth={latestDate}
-            disabled={latestDate ? { after: latestDate } : undefined}
-            onSelect={chooseDate}
-            autoFocus
-          />
-        </PopoverContent>
-      </Popover>
+      {!isReadOnly && (
+        <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Elegir en el calendario"
+              className="size-10 shrink-0"
+            >
+              <HugeiconsIcon icon={Calendar03Icon} aria-hidden="true" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-auto p-0">
+            <Calendar
+              mode="single"
+              locale={es}
+              captionLayout="dropdown"
+              selected={selectedDate}
+              defaultMonth={selectedDate ?? latestDate}
+              startMonth={EARLIEST_CALENDAR_MONTH}
+              endMonth={latestDate}
+              disabled={latestDate ? { after: latestDate } : undefined}
+              onSelect={chooseDate}
+              autoFocus
+            />
+          </PopoverContent>
+        </Popover>
+      )}
     </div>
   );
 }

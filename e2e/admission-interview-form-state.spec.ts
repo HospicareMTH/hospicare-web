@@ -121,7 +121,9 @@ test("RF-ENT-04: al volver a Editar, el formulario muestra lo último guardado y
   );
   await page.getByRole("link", { name: "Volver a Admisiones" }).click();
   await page.getByRole("row", { name: /Vera/ }).dblclick();
-  await expect(page.getByText("Calle Cambiada 2")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Dirección" })).toHaveValue(
+    "Calle Cambiada 2",
+  );
   await page.getByRole("link", { name: "Editar" }).click();
 
   await expect(page.getByRole("textbox", { name: "Dirección" })).toHaveValue(

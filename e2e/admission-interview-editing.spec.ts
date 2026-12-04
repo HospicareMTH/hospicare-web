@@ -24,7 +24,7 @@ async function insertNamedInterview(guestFirstName: string): Promise<string> {
   return interview.id;
 }
 
-test("RF-TAB-04, RF-ENT-03: doble clic en el listado abre el detalle con etiquetas y datos sin cargar", async ({
+test("RF-TAB-04, RF-ENT-03: doble clic en el listado abre el formulario en solo lectura, con etiquetas y datos sin cargar", async ({
   page,
 }) => {
   await insertNamedInterview("Irma");
@@ -37,8 +37,18 @@ test("RF-TAB-04, RF-ENT-03: doble clic en el listado abre el detalle con etiquet
     page.getByRole("heading", { level: 1, name: "Irma Detalle" }),
   ).toBeVisible();
   await expect(page.getByText("Cargada el")).toBeVisible();
-  await expect(page.getByText("Ninguna", { exact: true })).toBeVisible();
-  await expect(page.getByText("Sin cargar").first()).toBeVisible();
+  const religion = page.getByRole("textbox", { name: "Religión" });
+  await expect(religion).toHaveValue("Ninguna");
+  await expect(religion).toHaveAttribute("readonly");
+  await expect(page.getByRole("textbox", { name: "Obra social" })).toHaveValue(
+    "",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "Obra social" }),
+  ).toHaveAttribute("placeholder", "Sin cargar");
+  await expect(
+    page.getByRole("button", { name: /Guardar/ }),
+  ).not.toBeAttached();
 });
 
 test("RF-ENT-04: se edita la entrevista y el detalle muestra el cambio", async ({
@@ -60,7 +70,9 @@ test("RF-ENT-04: se edita la entrevista y el detalle muestra el cambio", async (
 
   await expect(page.getByText("Cambios guardados.")).toBeVisible();
   await expect(page).toHaveURL(`${ADMISSIONS_PATH}/${interviewId}`);
-  await expect(page.getByText("Calle Editada 9")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Dirección" })).toHaveValue(
+    "Calle Editada 9",
+  );
   await expect(page.getByText("Última modificación el")).toBeVisible();
 });
 
