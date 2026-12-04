@@ -64,6 +64,9 @@
   --section-ochre-border: #b0864a;
   --section-ochre-muted: #f6ecdc;
   --section-plum: #9c3557;
+  --section-plum-foreground: #ffffff;
+  --section-plum-border: #b86e86;
+  --section-plum-muted: #f6e7ed;
   --background: #ffffff;
   --foreground: #14212d;
   --card: #ffffff;
@@ -111,6 +114,9 @@
   --section-ochre-border: #94702f;
   --section-ochre-muted: #33291b;
   --section-plum: #db7f9c;
+  --section-plum-foreground: #2a0a16;
+  --section-plum-border: #a35d75;
+  --section-plum-muted: #35202a;
   --background: #16212c;
   --foreground: #e8eef4;
   --card: #1c2935;
@@ -163,6 +169,16 @@
   --input: var(--section-ochre-border);
   --table-border: var(--section-ochre-border);
   --table-header: var(--section-ochre-muted);
+}
+
+:root:has([data-section-theme="plum"]) {
+  --primary: var(--section-plum);
+  --primary-foreground: var(--section-plum-foreground);
+  --ring: var(--section-plum);
+  --sidebar-ring: var(--section-plum);
+  --input: var(--section-plum-border);
+  --table-border: var(--section-plum-border);
+  --table-header: var(--section-plum-muted);
 }
 
 /* La variante outline de shadcn usa el borde general en claro; en una sección, sigue al de los campos. */

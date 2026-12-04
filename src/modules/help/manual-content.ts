@@ -1120,7 +1120,7 @@ export const EPICRISES_SECTION: ManualSection = {
     {
       title: "Ver una epicrisis",
       paragraphs: [
-        "Arriba figuran quién la emitió y cuándo, la última modificación si la hubo, y el estado, con el plazo para corregirla o anularla. Debajo están los datos del cierre y las cuatro secciones del documento, en pestañas. Donde no se cargó nada, dice «Sin cargar».",
+        "Arriba figuran quién la emitió y cuándo, la última modificación si la hubo, y el estado, con el plazo para corregirla o anularla. Debajo está el mismo formulario de la emisión, sin poder cambiar nada: el DNI, la fecha de nacimiento, la edad y los días de seguimiento, y las pestañas del cierre y de las cuatro secciones del documento. Donde no se cargó nada, dice «Sin cargar». «Volver a Epicrisis», al pie, te lleva al listado.",
         "Si tu rol puede ver huéspedes, «Ver huésped» abre su ficha.",
       ],
       steps: [],

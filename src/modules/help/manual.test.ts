@@ -310,6 +310,20 @@ describe("manual funcional", () => {
     );
   });
 
+  it("RF-MAN-02, RF-EPI-05: Ver una epicrisis explica el formulario sin cambios, los días de seguimiento y cómo volver", () => {
+    const epicrisesSection = listVisibleManualSections(
+      createAccess(ALL_PERMISSIONS),
+    ).find((section) => section.id === "epicrisis");
+    const viewTopic = epicrisesSection?.topics.find(
+      (topic) => topic.title === "Ver una epicrisis",
+    );
+    const viewText = viewTopic?.paragraphs.join(" ") ?? "";
+
+    expect(viewText).toContain("mismo formulario de la emisión");
+    expect(viewText).toContain("días de seguimiento");
+    expect(viewText).toContain("«Volver a Epicrisis»");
+  });
+
   it("RF-MAN-02, RF-TAB-02: Cómo se usa explica la exportación a Excel y cada listado la menciona", () => {
     const sections = listVisibleManualSections(createAccess(ALL_PERMISSIONS));
     const sectionText = (sectionId: string) =>

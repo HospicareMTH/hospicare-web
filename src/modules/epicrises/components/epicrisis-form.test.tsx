@@ -12,7 +12,11 @@ import type { CatalogFieldData, CatalogKey } from "@/modules/catalogs";
 
 import { issueEpicrisisAction, updateEpicrisisAction } from "../actions";
 import type { EpicrisisInput } from "../schemas";
-import type { EpicrisisEditForm, EpicrisisIssuanceForm } from "../service";
+import type {
+  EpicrisisEditForm,
+  EpicrisisIssuanceForm,
+  EpicrisisViewForm,
+} from "../service";
 import { EpicrisisForm } from "./epicrisis-form";
 
 const push = vi.fn();
@@ -117,6 +121,41 @@ const EDIT_FORM: EpicrisisEditForm = {
   version: VERSION,
 };
 
+const HEALTH_INSURANCE_ID = "00000000-0000-4000-8000-000000000021";
+const MEDICATION_ID = "00000000-0000-4000-8000-000000000022";
+
+const VIEW_FORM: EpicrisisViewForm = {
+  guest: FORM.guest,
+  initialEpicrisis: {
+    ...EDIT_FORM.initialEpicrisis,
+    healthInsuranceOptionId: HEALTH_INSURANCE_ID,
+    hasSedation: true,
+    sedationMedicationOptionIds: [MEDICATION_ID],
+  },
+  catalogs: {
+    healthInsurance: {
+      catalog: "health_insurance",
+      options: [
+        {
+          id: HEALTH_INSURANCE_ID,
+          label: "Obra Social Ficticia",
+          isActive: true,
+        },
+      ],
+      canCreate: false,
+    },
+    sedationMedication: {
+      catalog: "epicrisis_sedation_medication",
+      options: [{ id: MEDICATION_ID, label: "Midazolam", isActive: true }],
+      canCreate: false,
+    },
+    sedationReason: emptyCatalog("epicrisis_sedation_reason"),
+  },
+  sedationReasonOtherOptionId: null,
+  today: FORM.today,
+  version: VERSION,
+};
+
 function valueOf(label: string): HTMLElement {
   const term = screen.getByText(label, { selector: "dt" });
   const value = term.nextElementSibling;
@@ -124,6 +163,10 @@ function valueOf(label: string): HTMLElement {
     throw new Error(`No hay valor para ${label}.`);
   }
   return value;
+}
+
+function openSection(sectionLabel: string) {
+  fireEvent.click(screen.getByRole("tab", { name: sectionLabel }));
 }
 
 function choose(groupName: string, optionName: string) {
@@ -278,5 +321,70 @@ describe("EpicrisisForm", () => {
       );
     });
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("RF-EPI-05: muestra los días de seguimiento y los recalcula al cambiar las fechas", () => {
+    render(<EpicrisisForm mode={{ kind: "issue", form: FORM }} />);
+    const careEndDate = screen.getByRole("textbox", {
+      name: /Fin de atención/,
+    });
+
+    expect(valueOf("Días de seguimiento")).toHaveTextContent("8 días");
+
+    fireEvent.change(careEndDate, { target: { value: "13/11/2026" } });
+    expect(valueOf("Días de seguimiento")).toHaveTextContent("1 día");
+
+    fireEvent.change(careEndDate, { target: { value: "10/11/2026" } });
+    expect(valueOf("Días de seguimiento")).toHaveTextContent("Sin cargar");
+  });
+
+  it("RF-EPI-01: al ver, muestra el mismo formulario en solo lectura y solo permite volver al listado", () => {
+    render(<EpicrisisForm mode={{ kind: "view", form: VIEW_FORM }} />);
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Cierre",
+      "Diagnóstico y seguimiento",
+      "Familia y acompañamiento",
+      "Tratamiento y soporte domiciliario",
+      "Sedación y comentario",
+    ]);
+    expect(valueOf("Días de seguimiento")).toHaveTextContent("8 días");
+    expect(screen.queryByText("*")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Guardar cambios" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Emitir epicrisis" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Volver a Epicrisis" }),
+    ).toHaveAttribute("href", "/epicrisis");
+
+    openSection("Diagnóstico y seguimiento");
+
+    expect(
+      screen.getByRole("textbox", { name: "Enfermedad oncológica" }),
+    ).toHaveAttribute("readonly");
+    expect(
+      screen.getByRole("textbox", { name: "Enfermedad oncológica" }),
+    ).toHaveValue("Cáncer de pulmón");
+    expect(screen.getByRole("textbox", { name: "Metástasis" })).toHaveAttribute(
+      "placeholder",
+      "Sin cargar",
+    );
+  });
+
+  it("14.3: al ver, muestra las opciones de catálogo con el texto guardado", () => {
+    render(<EpicrisisForm mode={{ kind: "view", form: VIEW_FORM }} />);
+
+    expect(screen.getByRole("textbox", { name: "Obra social" })).toHaveValue(
+      "Obra Social Ficticia",
+    );
+
+    openSection("Sedación y comentario");
+
+    expect(screen.getByRole("textbox", { name: "Medicación" })).toHaveValue(
+      "Midazolam",
+    );
   });
 });

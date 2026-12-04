@@ -23,17 +23,16 @@ import { formatDateTime } from "@/platform/dates";
 import {
   buildEditEpicrisisPath,
   buildEpicrisisPdfPath,
-  EPICRISES_PATH,
   EPICRISIS_STATUS_LABELS,
 } from "../schemas";
 import {
   type EpicrisisView,
-  findEpicrisis,
   findEpicrisisAnnulBlock,
   findEpicrisisEditBlock,
+  findEpicrisisToView,
 } from "../service";
 import { AnnulEpicrisisButton } from "./annul-epicrisis-button";
-import { EpicrisisDetail } from "./epicrisis-detail";
+import { EpicrisisForm } from "./epicrisis-form";
 
 const EPICRISIS_TITLE = "Epicrisis";
 
@@ -94,10 +93,11 @@ async function EpicrisisContent({
 }) {
   const { access } = await requirePermission("epicrises.records.view");
   const { id } = await params;
-  const epicrisis = await findEpicrisis(id);
-  if (!epicrisis) {
+  const found = await findEpicrisisToView(id);
+  if (!found) {
     notFound();
   }
+  const { epicrisis, form } = found;
   const canViewGuest = hasPermission(access, "guests.records.view");
   const editBlock = findEpicrisisEditBlock(access, epicrisis);
   const canAnnul = findEpicrisisAnnulBlock(access, epicrisis) === null;
@@ -108,13 +108,6 @@ async function EpicrisisContent({
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <RecordHistory epicrisis={epicrisis} />
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap xl:shrink-0 xl:flex-nowrap">
-          <Button
-            asChild
-            variant="outline"
-            className={DIALOG_BUTTON_CLASS_NAME}
-          >
-            <Link href={EPICRISES_PATH}>Volver a Epicrisis</Link>
-          </Button>
           {canViewGuest && (
             <Button
               asChild
@@ -181,7 +174,7 @@ async function EpicrisisContent({
           isIssuerOnly={editBlock === "notIssuer"}
         />
       )}
-      <EpicrisisDetail epicrisis={epicrisis} />
+      <EpicrisisForm mode={{ kind: "view", form }} />
     </SectionSheet>
   );
 }

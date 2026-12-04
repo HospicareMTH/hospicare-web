@@ -22,7 +22,11 @@ import { SectionTabPanel, SectionTabs } from "@/components/shared/section-tabs";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { CatalogOptionField } from "@/modules/catalogs/components";
-import { computeAgeOn, formatIsoDate } from "@/platform/dates";
+import {
+  computeAgeOn,
+  countDaysBetween,
+  formatIsoDate,
+} from "@/platform/dates";
 import { formatDni } from "@/platform/dni";
 
 import { issueEpicrisisAction, updateEpicrisisAction } from "../actions";
@@ -39,6 +43,7 @@ import {
 import type {
   EpicrisisEditForm,
   EpicrisisIssuanceForm,
+  EpicrisisViewForm,
   IssueEpicrisisResult,
 } from "../service";
 import {
@@ -131,10 +136,6 @@ function toChoice<Value extends string>(
   return values.find((value) => value === candidate) ?? "";
 }
 
-function fieldId(field: EpicrisisField): string {
-  return `${FORM_ID_PREFIX}-${field}`;
-}
-
 function hasSectionErrors(
   sectionId: EpicrisisFormSectionId,
   fieldErrors: FieldErrors,
@@ -150,6 +151,22 @@ function describeAge(birthDate: string, careEndDate: string): string {
   }
   const age = computeAgeOn(birthDate, careEndDate);
   return `${age} ${age === 1 ? "año" : "años"}`;
+}
+
+// RF-EPI-05: con una fecha incompleta o el fin antes del inicio no hay cuenta que mostrar; el servidor marca el error.
+function describeFollowUpDays(
+  careStartDate: string,
+  careEndDate: string,
+): string {
+  if (
+    !ISO_DATE_PATTERN.test(careStartDate) ||
+    !ISO_DATE_PATTERN.test(careEndDate) ||
+    careEndDate < careStartDate
+  ) {
+    return "";
+  }
+  const days = countDaysBetween(careStartDate, careEndDate);
+  return `${days} ${days === 1 ? "día" : "días"}`;
 }
 
 function describeEditWindowConsequence(form: EpicrisisIssuanceForm): string {
@@ -169,13 +186,14 @@ function describeIssued(
 
 type EpicrisisFormMode =
   | { kind: "issue"; form: EpicrisisIssuanceForm }
-  | { kind: "edit"; form: EpicrisisEditForm };
+  | { kind: "edit"; form: EpicrisisEditForm }
+  | { kind: "view"; form: EpicrisisViewForm };
 
 // Next conserva el estado de la pantalla al salir (Activity): volver a entrar o editar otra versión arranca de cero.
 export function EpicrisisForm({ mode }: { mode: EpicrisisFormMode }) {
   const { bfcacheId } = useRouter();
   const contentKey =
-    mode.kind === "edit" ? mode.form.version : mode.form.guest.id;
+    mode.kind === "issue" ? mode.form.guest.id : mode.form.version;
   return (
     <EpicrisisFormContent key={`${bfcacheId}-${contentKey}`} mode={mode} />
   );
@@ -193,6 +211,9 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const [isSaving, startSaving] = useTransition();
   const { guest, catalogs } = form;
+  const isReadOnly = mode.kind === "view";
+  // Next deja la pantalla anterior oculta en la página: cada modo usa sus propios id.
+  const idPrefix = `${FORM_ID_PREFIX}-${mode.kind}`;
   const isOtherReasonSelected =
     form.sedationReasonOtherOptionId !== null &&
     epicrisis.sedationReasonOptionIds.includes(
@@ -208,7 +229,11 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
   }
 
   function fieldProps(field: EpicrisisField) {
-    return { id: fieldId(field), errors: fieldErrors[field] };
+    return {
+      id: `${idPrefix}-${field}`,
+      errors: fieldErrors[field],
+      isReadOnly,
+    };
   }
 
   function textField(
@@ -304,7 +329,9 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
       saveChanges(mode.form);
       return;
     }
-    setIsConfirming(true);
+    if (mode.kind === "issue") {
+      setIsConfirming(true);
+    }
   }
 
   return (
@@ -324,13 +351,20 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
               label: "Edad al fin de atención",
               value: describeAge(guest.birthDate, epicrisis.careEndDate),
             },
+            {
+              label: "Días de seguimiento",
+              value: describeFollowUpDays(
+                epicrisis.careStartDate,
+                epicrisis.careEndDate,
+              ),
+            },
           ]}
         />
       </section>
 
       <div className="flex flex-col gap-6">
         <SectionTabs
-          idPrefix={FORM_ID_PREFIX}
+          idPrefix={idPrefix}
           label={EPICRISIS_SECTIONS_LABEL}
           tabs={EPICRISIS_FORM_SECTION_IDS.map((sectionId) => ({
             id: sectionId,
@@ -342,7 +376,7 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
         />
 
         <SectionTabPanel
-          idPrefix={FORM_ID_PREFIX}
+          idPrefix={idPrefix}
           tabId="closure"
           activeTabId={activeSectionId}
         >
@@ -409,7 +443,7 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
         </SectionTabPanel>
 
         <SectionTabPanel
-          idPrefix={FORM_ID_PREFIX}
+          idPrefix={idPrefix}
           tabId="diagnosis"
           activeTabId={activeSectionId}
         >
@@ -445,7 +479,7 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
         </SectionTabPanel>
 
         <SectionTabPanel
-          idPrefix={FORM_ID_PREFIX}
+          idPrefix={idPrefix}
           tabId="family"
           activeTabId={activeSectionId}
         >
@@ -473,7 +507,7 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
         </SectionTabPanel>
 
         <SectionTabPanel
-          idPrefix={FORM_ID_PREFIX}
+          idPrefix={idPrefix}
           tabId="homeCare"
           activeTabId={activeSectionId}
         >
@@ -509,7 +543,7 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
         </SectionTabPanel>
 
         <SectionTabPanel
-          idPrefix={FORM_ID_PREFIX}
+          idPrefix={idPrefix}
           tabId="sedation"
           activeTabId={activeSectionId}
         >
@@ -557,28 +591,44 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
       </div>
 
       <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
-        <Button asChild variant="outline" className={DIALOG_BUTTON_CLASS_NAME}>
-          <Link
-            href={
-              mode.kind === "edit"
-                ? buildEpicrisisPath(mode.form.epicrisisId)
-                : EPICRISES_PATH
-            }
+        {mode.kind === "view" ? (
+          <Button
+            asChild
+            variant="outline"
+            className={DIALOG_BUTTON_CLASS_NAME}
           >
-            Cancelar
-          </Link>
-        </Button>
-        <Button
-          type="submit"
-          disabled={isSaving}
-          className={DIALOG_BUTTON_CLASS_NAME}
-        >
-          {mode.kind === "issue"
-            ? "Emitir epicrisis"
-            : isSaving
-              ? "Guardando…"
-              : "Guardar cambios"}
-        </Button>
+            <Link href={EPICRISES_PATH}>Volver a Epicrisis</Link>
+          </Button>
+        ) : (
+          <>
+            <Button
+              asChild
+              variant="outline"
+              className={DIALOG_BUTTON_CLASS_NAME}
+            >
+              <Link
+                href={
+                  mode.kind === "edit"
+                    ? buildEpicrisisPath(mode.form.epicrisisId)
+                    : EPICRISES_PATH
+                }
+              >
+                Cancelar
+              </Link>
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSaving}
+              className={DIALOG_BUTTON_CLASS_NAME}
+            >
+              {mode.kind === "issue"
+                ? "Emitir epicrisis"
+                : isSaving
+                  ? "Guardando…"
+                  : "Guardar cambios"}
+            </Button>
+          </>
+        )}
       </div>
 
       {mode.kind === "issue" && isConfirming && (
