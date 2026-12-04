@@ -238,7 +238,7 @@ El registro clínico sigue un ciclo único: entrevista, huésped, seguimiento y 
 | --- | --- | --- |
 | RF-ENT-01 | El personal debe poder listar entrevistas. | Busca por huésped, DNI o entrevistado. Filtra por vínculo y médico. Ordena por fecha, huésped, entrevistado o alta. Exporta. |
 | RF-ENT-02 | El personal debe poder crear una entrevista. | Campos de la tabla siguiente, organizados en pestañas. |
-| RF-ENT-03 | El personal debe poder ver el detalle y sus adjuntos. | Muestra etiquetas de catálogo, no códigos. |
+| RF-ENT-03 | El personal debe poder ver el detalle y sus adjuntos. | Muestra etiquetas de catálogo, no códigos. El detalle usa la misma pantalla del formulario, en solo lectura. |
 | RF-ENT-04 | El personal debe poder editar una entrevista. | Bloqueado si su huésped tiene epicrisis activa. Una opción de catálogo ya desactivada se conserva si ya estaba elegida. En una entrevista aceptada, los cambios no se pasan al huésped y la pantalla lo avisa. |
 | RF-ENT-05 | El personal debe poder anular una entrevista. | Exige motivo de 10 a 500 caracteres. Bloqueado con epicrisis activa. No borra el registro. |
 | RF-ENT-06 | El personal debe poder aceptar una entrevista para crear el huésped. | Permiso de crear huéspedes. Ver RF-HUE-02. |
@@ -366,9 +366,9 @@ La evaluación tiene dos partes: la Escala de síntomas (ESAS) y la Evaluación 
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
-| RF-ADJ-01 | Debe poder adjuntarse documentación a entrevistas y a la evaluación física de ingreso. | PDF hasta 16 MB (4 por carga), imágenes JPG y PNG hasta 8 MB (4 por carga), otros (Word y Excel) hasta 16 MB (2 por carga). Los límites se cuentan por tipo dentro de una misma carga. Cualquier otro tipo se rechaza. Se adjunta desde el detalle de la entrevista y desde la pantalla de la evaluación física, que debe existir antes. |
+| RF-ADJ-01 | Debe poder adjuntarse documentación a entrevistas y a la evaluación física de ingreso. | PDF hasta 16 MB (4 por carga), imágenes JPG y PNG hasta 8 MB (4 por carga), otros (Word y Excel) hasta 16 MB (2 por carga). Los límites se cuentan por tipo dentro de una misma carga. Cualquier otro tipo se rechaza. Se adjunta al crear o editar la entrevista; los archivos se suben solo después de guardarla. Al ver la entrevista, los adjuntos se consultan y se abren. En la evaluación física se adjunta desde su pantalla, que debe existir antes. |
 | RF-ADJ-02 | Cada adjunto debe registrar quién lo subió y cuándo. | Nombre, tipo y tamaño. |
-| RF-ADJ-03 | Debe poder eliminarse un adjunto. | Baja lógica del vínculo: el archivo se conserva (SA-02). Con confirmación y sin motivo; registra quién y cuándo. Puede eliminarlo cualquiera con el permiso. Bloqueado con epicrisis activa. Permiso propio. |
+| RF-ADJ-03 | Debe poder eliminarse un adjunto. | Baja lógica del vínculo: el archivo se conserva (SA-02). En la entrevista, se marca al editar y se aplica al guardarla; en la evaluación física, con confirmación. Sin motivo; registra quién y cuándo. Puede eliminarlo cualquiera con el permiso. Bloqueado con epicrisis activa. Permiso propio. |
 | RF-ADJ-04 | Subir un adjunto debe validar sesión, permiso y existencia del registro. | Antes de aceptar el archivo, y otra vez al registrarlo, comprobando que el archivo recibido tiene el tamaño declarado (SA-04). Se rechaza con la entrevista o el huésped anulados, o con epicrisis activa: los adjuntos quedan de solo lectura. |
 | RF-ADJ-05 | El personal debe poder abrir un adjunto. | Con permiso de ver adjuntos del registro, por un enlace firmado breve (SA-03). PDF e imágenes se abren en el navegador; el resto se descarga con su nombre original. Cada apertura queda en el registro de actividad. |
 
@@ -499,7 +499,7 @@ Todas las ventanas temporales son de 7 días: hoy y los 6 días anteriores, por 
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
-| RF-TAB-01 | Los listados deben tener búsqueda, orden y paginación. | El estado queda en la dirección de la página. 50, 100 o 150 filas por página; 50 por defecto. |
+| RF-TAB-01 | Los listados deben tener búsqueda, orden y paginación. | El estado queda en la dirección de la página. 50, 100 o 150 filas por página; 50 por defecto. En pantallas chicas, los filtros y la elección de columnas se agrupan en un botón. |
 | RF-TAB-02 | Los listados deben poder exportarse a Excel. | Se aplica al registro de actividad, entrevistas, huéspedes y epicrisis (RF-LOG-02, RF-ENT-01, RF-HUE-01 y RF-EPI-01). Exporta todas las filas que cumplen la búsqueda y los filtros, con todas las columnas del listado, generadas en el servidor y anotadas en el registro de actividad. Requiere el permiso de exportar de cada listado. |
 | RF-TAB-03 | Un clic debe marcar la fila. | Solo una fila marcada por tabla. |
 | RF-TAB-04 | Doble clic debe abrir el registro. | Solo donde existe detalle. |
