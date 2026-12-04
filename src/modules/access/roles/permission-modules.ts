@@ -82,9 +82,7 @@ function listGroupPermissions(
   );
 }
 
-function wholeGroupSection(
-  key: PermissionGroupKey,
-): PermissionModuleSection {
+function wholeGroupSection(key: PermissionGroupKey): PermissionModuleSection {
   return {
     key,
     title: null,
@@ -126,7 +124,10 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
         key: "admissions-interviews",
         title: "Entrevistas",
         keywords: [],
-        permissions: listGroupPermissions("admissions", "admissions.interviews."),
+        permissions: listGroupPermissions(
+          "admissions",
+          "admissions.interviews.",
+        ),
       },
       {
         key: "admissions-attachments",
@@ -180,10 +181,7 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
         key: "guests-daily-evolutions",
         title: "Evolución diaria",
         keywords: ["seguimiento", "nota"],
-        permissions: listGroupPermissions(
-          "guests",
-          "guests.daily_evolutions.",
-        ),
+        permissions: listGroupPermissions("guests", "guests.daily_evolutions."),
       },
       {
         key: "guests-medical-orders",

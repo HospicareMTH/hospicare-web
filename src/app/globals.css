@@ -217,9 +217,12 @@
   --table-header: var(--section-plum-muted);
 }
 
-:is([data-section-scope], [data-section-scope] *)[data-variant="outline"][data-size]:not(
-    :focus-visible
-  ):not([aria-invalid="true"]) {
+:is(
+    [data-section-scope],
+    [data-section-scope] *
+  )[data-variant="outline"][data-size]:not(:focus-visible):not(
+    [aria-invalid="true"]
+  ) {
   border-color: var(--input);
 }
 

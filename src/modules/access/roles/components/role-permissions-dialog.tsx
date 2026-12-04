@@ -214,10 +214,7 @@ function ModulePanel({
             toggles.setPermissions(modulePermissions, isChecked === true)
           }
         />
-        <FieldLabel
-          htmlFor={wholeModuleId}
-          className="text-base font-semibold"
-        >
+        <FieldLabel htmlFor={wholeModuleId} className="text-base font-semibold">
           {WHOLE_MODULE_LABEL}
         </FieldLabel>
       </Field>

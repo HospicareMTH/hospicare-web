@@ -55,8 +55,7 @@ function renderTable({
   onHiddenColumnsChange = vi.fn(),
   onOpenRow = undefined as ((person: Person) => void) | undefined,
   getRowClassName = undefined as
-    | ((person: Person) => string | undefined)
-    | undefined,
+    ((person: Person) => string | undefined) | undefined,
 } = {}) {
   render(
     <DataTable
@@ -106,9 +105,9 @@ describe("DataTable", () => {
     expect(screen.getByRole("row", { name: /Ana Ficticia/ })).toHaveClass(
       "bg-section-green/10",
     );
-    expect(
-      screen.getByRole("row", { name: /Beto Ficticio/ }),
-    ).not.toHaveClass("bg-section-green/10");
+    expect(screen.getByRole("row", { name: /Beto Ficticio/ })).not.toHaveClass(
+      "bg-section-green/10",
+    );
   });
 
   it("RF-TAB-06: respeta las columnas ocultas guardadas", () => {

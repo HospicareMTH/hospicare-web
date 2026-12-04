@@ -106,9 +106,12 @@ describe("RF-ROL-06: ventana de permisos de un rol", () => {
   it("RF-ROL-06: el buscador encuentra permisos de cualquier módulo y se marcan ahí mismo", () => {
     renderDialog();
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar permisos" }), {
-      target: { value: "nota anular" },
-    });
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Buscar permisos" }),
+      {
+        target: { value: "nota anular" },
+      },
+    );
 
     expect(
       screen.getByRole("heading", { level: 3, name: "Huéspedes" }),

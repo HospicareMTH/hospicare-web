@@ -22,20 +22,28 @@ const SYMPTOMS: CatalogChoice = {
 describe("RNF-27: grupos de catálogos con el color de su sección", () => {
   it("RNF-27: Admisiones va en verde y Huéspedes en ocre", () => {
     render(
-      <CatalogPicker catalogs={[RELIGION, SYMPTOMS]} currentCatalog={RELIGION} />,
+      <CatalogPicker
+        catalogs={[RELIGION, SYMPTOMS]}
+        currentCatalog={RELIGION}
+      />,
     );
 
-    expect(
-      screen.getByRole("link", { name: "Admisiones" }),
-    ).toHaveAttribute("data-section-scope", "green");
-    expect(
-      screen.getByRole("link", { name: "Huéspedes" }),
-    ).toHaveAttribute("data-section-scope", "ochre");
+    expect(screen.getByRole("link", { name: "Admisiones" })).toHaveAttribute(
+      "data-section-scope",
+      "green",
+    );
+    expect(screen.getByRole("link", { name: "Huéspedes" })).toHaveAttribute(
+      "data-section-scope",
+      "ochre",
+    );
   });
 
   it("RNF-27: el grupo actual se marca como la página en curso", () => {
     render(
-      <CatalogPicker catalogs={[RELIGION, SYMPTOMS]} currentCatalog={SYMPTOMS} />,
+      <CatalogPicker
+        catalogs={[RELIGION, SYMPTOMS]}
+        currentCatalog={SYMPTOMS}
+      />,
     );
 
     expect(screen.getByRole("link", { name: "Huéspedes" })).toHaveAttribute(

@@ -77,7 +77,8 @@ function selectEpicrises(
   selectedIds: readonly string[] | null,
 ): EpicrisisPrint[] {
   return epicrises.filter(
-    (epicrisis) => !epicrisis.isAnnulled || isSelected(selectedIds, epicrisis.id),
+    (epicrisis) =>
+      !epicrisis.isAnnulled || isSelected(selectedIds, epicrisis.id),
   );
 }
 

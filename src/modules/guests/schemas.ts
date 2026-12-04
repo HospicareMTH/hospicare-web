@@ -65,8 +65,7 @@ export type FolderPrintOptions = {
 };
 
 export type FolderPrintOptionsResult =
-  | { status: "success"; options: FolderPrintOptions }
-  | RejectedOperation;
+  { status: "success"; options: FolderPrintOptions } | RejectedOperation;
 
 export type LoadFolderPrintOptions = (
   guestId: string,

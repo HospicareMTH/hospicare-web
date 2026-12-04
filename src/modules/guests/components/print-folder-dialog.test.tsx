@@ -1,12 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import {
-  afterEach,
-  describe,
-  expect,
-  it,
-  type MockInstance,
-  vi,
-} from "vitest";
+import { afterEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
 import type { FolderPrintOptions } from "../schemas";
 import { PrintFolderDialog } from "./print-folder-dialog";
@@ -48,7 +41,11 @@ function renderDialog(options: FolderPrintOptions = OPTIONS) {
   const onClose = vi.fn();
   const openWindow = vi.spyOn(window, "open").mockReturnValue(null);
   render(
-    <PrintFolderDialog guestId={GUEST_ID} options={options} onClose={onClose} />,
+    <PrintFolderDialog
+      guestId={GUEST_ID}
+      options={options}
+      onClose={onClose}
+    />,
   );
   return { onClose, openWindow };
 }
@@ -73,8 +70,13 @@ describe("carpeta del huésped: elegir qué incluir", () => {
   it("RF-DOC-02: empieza en «Sí» con todo marcado y muestra por qué un adjunto no se imprime", () => {
     renderDialog();
 
-    for (const option of [...OPTIONS.annulledEpicrises, ...OPTIONS.attachments]) {
-      expect(screen.getByRole("checkbox", { name: option.label })).toBeChecked();
+    for (const option of [
+      ...OPTIONS.annulledEpicrises,
+      ...OPTIONS.attachments,
+    ]) {
+      expect(
+        screen.getByRole("checkbox", { name: option.label }),
+      ).toBeChecked();
     }
     expect(
       screen.getByText("No se imprime: es un archivo de Excel"),

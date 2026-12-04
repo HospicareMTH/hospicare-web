@@ -69,7 +69,9 @@ function matchesEveryToken(
   tokens: readonly string[],
   words: readonly string[],
 ): boolean {
-  return tokens.every((token) => words.some((word) => matchesWord(token, word)));
+  return tokens.every((token) =>
+    words.some((word) => matchesWord(token, word)),
+  );
 }
 
 function findMatchingPermissions(

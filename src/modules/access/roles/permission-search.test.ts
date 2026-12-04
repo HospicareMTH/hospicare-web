@@ -107,9 +107,7 @@ describe("RF-ROL-06: buscador de permisos", () => {
     expect(listFoundLabels("indicasiones")).toContain(
       "Huéspedes: Ver indicaciones",
     );
-    expect(listFoundLabels("evlucion")).toContain(
-      "Huéspedes: Ver evoluciones",
-    );
+    expect(listFoundLabels("evlucion")).toContain("Huéspedes: Ver evoluciones");
     expect(listFoundLabels("xyz")).toEqual([]);
   });
 

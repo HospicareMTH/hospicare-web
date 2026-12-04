@@ -108,7 +108,9 @@ function GroupChoiceFields({
         id={`${id}-included`}
         label={question}
         value={choice.isIncluded}
-        onValueChange={(isIncluded) => onChoiceChange({ ...choice, isIncluded })}
+        onValueChange={(isIncluded) =>
+          onChoiceChange({ ...choice, isIncluded })
+        }
       />
       {choice.isIncluded && (
         <ChecklistField
@@ -140,8 +142,8 @@ export function PrintFolderDialog({
   const [epicrisesChoice, setEpicrisesChoice] = useState<GroupChoice>(() =>
     startWithEverything(options.annulledEpicrises),
   );
-  const [attachmentsChoice, setAttachmentsChoice] = useState<GroupChoice>(
-    () => startWithEverything(options.attachments),
+  const [attachmentsChoice, setAttachmentsChoice] = useState<GroupChoice>(() =>
+    startWithEverything(options.attachments),
   );
 
   function print() {
@@ -230,7 +232,10 @@ export function useFolderPrint(loadOptions: LoadFolderPrintOptions): {
         setRequest({ guestId, options: result.options });
       } catch (error) {
         unstable_rethrow(error);
-        console.error("No se pudieron preparar las opciones de la carpeta.", error);
+        console.error(
+          "No se pudieron preparar las opciones de la carpeta.",
+          error,
+        );
         toast.error(FOLDER_UNAVAILABLE_MESSAGE);
       }
     });
