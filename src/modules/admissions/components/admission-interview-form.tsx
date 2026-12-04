@@ -8,6 +8,10 @@ import { type FormEvent, type ReactNode, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import {
+  AfterSaveTasksProvider,
+  useAfterSaveTasks,
+} from "@/components/shared/after-save-tasks";
+import {
   DateInputField,
   INVALID_SECTIONED_FORM_MESSAGE,
   TextField,
@@ -151,6 +155,7 @@ function AdmissionInterviewFormContent({
   const [hasDuplicateDni, setHasDuplicateDni] = useState(false);
   const [isSaving, startSaving] = useTransition();
   const [, startDniCheck] = useTransition();
+  const afterSaveTasks = useAfterSaveTasks();
 
   function update<Field extends AdmissionInterviewField>(
     field: Field,
@@ -208,6 +213,11 @@ function AdmissionInterviewFormContent({
     if (mode.kind === "view") {
       return;
     }
+    if (afterSaveTasks.hasProblems) {
+      setActiveTabId(ADDITIONAL_TAB_ID);
+      toast.error(INVALID_SECTIONED_FORM_MESSAGE);
+      return;
+    }
     startSaving(async () => {
       const result = await saveInterview(mode, interview);
       if (result?.status === "invalid") {
@@ -216,6 +226,7 @@ function AdmissionInterviewFormContent({
       if (result?.status !== "success") {
         return;
       }
+      await afterSaveTasks.runAll(result.interviewId);
       router.push(buildAdmissionInterviewPath(result.interviewId));
     });
   }
@@ -232,7 +243,13 @@ function AdmissionInterviewFormContent({
     }),
   );
   const additionalTabs: SectionTab<FormTabId>[] = additionalTab
-    ? [{ id: ADDITIONAL_TAB_ID, label: additionalTab.label, hasErrors: false }]
+    ? [
+        {
+          id: ADDITIONAL_TAB_ID,
+          label: additionalTab.label,
+          hasErrors: afterSaveTasks.hasProblems,
+        },
+      ]
     : [];
   const isReligionOther =
     religionOtherOptionId !== null &&
@@ -626,7 +643,9 @@ function AdmissionInterviewFormContent({
           tabId={ADDITIONAL_TAB_ID}
           activeTabId={activeTabId}
         >
-          {additionalTab.content}
+          <AfterSaveTasksProvider register={afterSaveTasks.register}>
+            {additionalTab.content}
+          </AfterSaveTasksProvider>
         </SectionTabPanel>
       )}
 

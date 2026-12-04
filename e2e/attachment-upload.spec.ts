@@ -6,7 +6,7 @@ import { buildFictitiousAttachment } from "../src/modules/attachments/test-fixtu
 import { insertEpicrisis } from "../src/modules/epicrises/test-fixtures";
 import { insertGuest } from "../src/modules/guests/test-fixtures";
 import { getDatabase } from "../src/platform/database/client";
-import { signIn } from "./fixtures";
+import { fillRequiredInterviewFields, signIn } from "./fixtures";
 
 // Otra IP de documentación: estos ingresos no comparten el límite con los demás archivos.
 test.use({ extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.22" } });
@@ -42,60 +42,74 @@ async function insertAttachmentRecord(
     );
 }
 
+const CLOSED_INTERVIEW_MESSAGE =
+  "El huésped de esta entrevista tiene una epicrisis activa: la entrevista no se puede modificar.";
+
 async function openAttachmentsTab(page: Page, label: string) {
   await page.getByRole("tab", { name: label }).click();
   return page.getByRole("tabpanel", { name: label });
 }
 
-test("RF-ADJ-01, RF-ADJ-02, RF-ENT-03: sube un PDF a una entrevista y lo muestra en la pestaña Adjuntos", async ({
+async function chooseFileToUpload(
+  page: Page,
+  tabLabel: string,
+  file: { name: string; mimeType: string; buffer: Buffer },
+) {
+  const attachmentsPanel = await openAttachmentsTab(page, tabLabel);
+  await attachmentsPanel.getByLabel("Agregar archivos").setInputFiles(file);
+  return attachmentsPanel;
+}
+
+async function uploadWhileEditing(page: Page, interviewId: string) {
+  await chooseFileToUpload(page, "Adjuntos (0)", FICTITIOUS_PDF);
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByText("Se subió 1 adjunto.")).toBeVisible();
+  await expect(page).toHaveURL(`/admisiones/${interviewId}`);
+}
+
+test("RF-ADJ-01, RF-ADJ-02, RF-ENT-03: al crear la entrevista, el PDF elegido se sube después de guardarla y al verla solo se consulta", async ({
   page,
 }) => {
-  const interviewId = await insertInterviewNamed("Elsa");
-
-  await page.goto(`/admisiones/${interviewId}`);
+  await page.goto("/admisiones/nueva");
   await signIn(page);
-  const attachmentsPanel = await openAttachmentsTab(page, "Adjuntos (0)");
+  await fillRequiredInterviewFields(page, "Elsa");
+  const attachmentsPanel = await chooseFileToUpload(
+    page,
+    "Adjuntos",
+    FICTITIOUS_PDF,
+  );
   await expect(
-    attachmentsPanel.getByText("Esta entrevista no tiene adjuntos."),
-  ).toBeVisible();
-
-  await attachmentsPanel
-    .getByRole("button", { name: "Subir adjuntos" })
-    .click();
-  const dialog = page.getByRole("dialog", { name: "Subir adjuntos" });
-  await dialog.getByLabel("Archivos").setInputFiles(FICTITIOUS_PDF);
-  await expect(
-    dialog
-      .getByRole("list", { name: "Archivos elegidos" })
+    attachmentsPanel
+      .getByRole("list", { name: "Archivos para subir" })
       .getByText("PDF · 1 KB"),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Subir", exact: true }).click();
 
+  await page.getByRole("button", { name: "Guardar entrevista" }).click();
+
+  await expect(page.getByText("Entrevista guardada.")).toBeVisible();
   await expect(page.getByText("Se subió 1 adjunto.")).toBeVisible();
-  const updatedAttachments = await openAttachmentsTab(page, "Adjuntos (1)");
+  await expect(page).toHaveURL(/\/admisiones\/[0-9a-f-]{36}$/);
+  const savedAttachments = await openAttachmentsTab(page, "Adjuntos (1)");
   await expect(
-    updatedAttachments.getByText("estudio-ficticio.pdf"),
+    savedAttachments.getByText("estudio-ficticio.pdf"),
   ).toBeVisible();
+  await expect(savedAttachments.getByLabel("Agregar archivos")).toHaveCount(0);
+  await expect(
+    savedAttachments.getByRole("button", { name: /^Eliminar/ }),
+  ).toHaveCount(0);
 });
 
-test("RF-ADJ-05, SA-03: abre el adjunto en una pestaña nueva con un enlace firmado", async ({
+test("RF-ADJ-01, RF-ADJ-05, SA-03: al editar se sube el adjunto y se abre en una pestaña nueva con un enlace firmado", async ({
   page,
 }) => {
   const interviewId = await insertInterviewNamed("Irma");
 
-  await page.goto(`/admisiones/${interviewId}`);
+  await page.goto(`/admisiones/${interviewId}/editar`);
   await signIn(page);
-  const attachmentsPanel = await openAttachmentsTab(page, "Adjuntos (0)");
-  await attachmentsPanel
-    .getByRole("button", { name: "Subir adjuntos" })
-    .click();
-  const dialog = page.getByRole("dialog", { name: "Subir adjuntos" });
-  await dialog.getByLabel("Archivos").setInputFiles(FICTITIOUS_PDF);
-  await dialog.getByRole("button", { name: "Subir", exact: true }).click();
-  await expect(page.getByText("Se subió 1 adjunto.")).toBeVisible();
-  const updatedAttachments = await openAttachmentsTab(page, "Adjuntos (1)");
+  await uploadWhileEditing(page, interviewId);
+  const savedAttachments = await openAttachmentsTab(page, "Adjuntos (1)");
 
-  const link = updatedAttachments.getByRole("link", {
+  const link = savedAttachments.getByRole("link", {
     name: "Abrir estudio-ficticio.pdf (se abre en una pestaña nueva)",
   });
   await expect(link).toHaveAttribute("target", "_blank");
@@ -114,32 +128,40 @@ test("RF-ADJ-05, SA-03: abre el adjunto en una pestaña nueva con un enlace firm
   expect(await file.text()).toBe(FICTITIOUS_PDF.buffer.toString());
 });
 
-test("RF-ADJ-01: avisa qué archivo no se puede subir y no deja confirmar", async ({
+test("RF-ADJ-01: un archivo que no se puede subir impide guardar y marca la pestaña Adjuntos", async ({
   page,
 }) => {
   const interviewId = await insertInterviewNamed("Nora");
 
-  await page.goto(`/admisiones/${interviewId}`);
+  await page.goto(`/admisiones/${interviewId}/editar`);
   await signIn(page);
-  const attachmentsPanel = await openAttachmentsTab(page, "Adjuntos (0)");
-  await attachmentsPanel
-    .getByRole("button", { name: "Subir adjuntos" })
-    .click();
-  const dialog = page.getByRole("dialog", { name: "Subir adjuntos" });
-  await dialog.getByLabel("Archivos").setInputFiles({
+  const attachmentsPanel = await chooseFileToUpload(page, "Adjuntos (0)", {
     name: "pagina.html",
     mimeType: "text/html",
     buffer: Buffer.from("<p>no permitido</p>"),
   });
-
   await expect(
-    dialog.getByText(
+    attachmentsPanel.getByText(
       "No se puede subir este tipo de archivo. Elegí un PDF, una imagen JPG o PNG, o un archivo de Word o Excel.",
     ),
   ).toBeVisible();
+
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+
   await expect(
-    dialog.getByRole("button", { name: "Subir", exact: true }),
-  ).toBeDisabled();
+    page.getByText("Hay datos para corregir. Revisá las secciones marcadas."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "Adjuntos (0), tiene datos para corregir" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(`/admisiones/${interviewId}/editar`);
+
+  await attachmentsPanel
+    .getByRole("button", { name: "Quitar pagina.html" })
+    .click();
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByText("Cambios guardados.")).toBeVisible();
+  await expect(page).toHaveURL(`/admisiones/${interviewId}`);
 });
 
 test("CA-14, RN-05: con epicrisis activa los adjuntos de la entrevista se pueden ver pero no subir ni eliminar", async ({
@@ -162,7 +184,6 @@ test("CA-14, RN-05: con epicrisis activa los adjuntos de la entrevista se pueden
     guestLastName: "Adjuntos",
     guestDni: "30444171",
   });
-
   await insertAttachmentRecord(interviewId, "informe-previo.pdf");
 
   await page.goto(`/admisiones/${interviewId}`);
@@ -170,38 +191,42 @@ test("CA-14, RN-05: con epicrisis activa los adjuntos de la entrevista se pueden
   const attachmentsPanel = await openAttachmentsTab(page, "Adjuntos (1)");
 
   await expect(attachmentsPanel.getByText("informe-previo.pdf")).toBeVisible();
-  await expect(
-    attachmentsPanel.getByRole("button", { name: "Subir adjuntos" }),
-  ).toHaveCount(0);
+  await expect(attachmentsPanel.getByLabel("Agregar archivos")).toHaveCount(0);
   await expect(
     attachmentsPanel.getByRole("button", {
       name: "Eliminar informe-previo.pdf",
     }),
   ).toHaveCount(0);
+
+  await page.goto(`/admisiones/${interviewId}/editar`);
+  await expect(page.getByText(CLOSED_INTERVIEW_MESSAGE)).toBeVisible();
+  await expect(page.getByLabel("Agregar archivos")).toHaveCount(0);
 });
 
-test("RF-ADJ-03: elimina un adjunto de la entrevista después de confirmar", async ({
+test("RF-ADJ-03: al editar, el adjunto marcado se elimina recién al guardar", async ({
   page,
 }) => {
   const interviewId = await insertInterviewNamed("Delia");
   await insertAttachmentRecord(interviewId, "estudio-repetido.pdf");
 
-  await page.goto(`/admisiones/${interviewId}`);
+  await page.goto(`/admisiones/${interviewId}/editar`);
   await signIn(page);
   const attachmentsPanel = await openAttachmentsTab(page, "Adjuntos (1)");
   await attachmentsPanel
     .getByRole("button", { name: "Eliminar estudio-repetido.pdf" })
     .click();
-  const confirmation = page.getByRole("alertdialog", {
-    name: "¿Eliminar estudio-repetido.pdf?",
-  });
-  await confirmation.getByRole("button", { name: "Eliminar adjunto" }).click();
+  await expect(
+    attachmentsPanel.getByText("Se elimina al guardar"),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
 
   await expect(
     page.getByText("Se eliminó estudio-repetido.pdf."),
   ).toBeVisible();
-  const updatedPanel = await openAttachmentsTab(page, "Adjuntos (0)");
+  await expect(page).toHaveURL(`/admisiones/${interviewId}`);
+  const savedAttachments = await openAttachmentsTab(page, "Adjuntos (0)");
   await expect(
-    updatedPanel.getByText("Esta entrevista no tiene adjuntos."),
+    savedAttachments.getByText("Esta entrevista no tiene adjuntos."),
   ).toBeVisible();
 });

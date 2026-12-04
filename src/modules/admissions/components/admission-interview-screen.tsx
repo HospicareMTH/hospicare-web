@@ -49,18 +49,13 @@ export type InterviewAcceptanceSlot = {
   guestDni: string;
 };
 
-export type InterviewAttachmentsSlot = {
-  interviewId: string;
-  canChangeAttachments: boolean;
-};
-
 type AdmissionInterviewScreenProps = {
   params: Promise<{ id: string }>;
   renderAcceptance: (interview: InterviewAcceptanceSlot) => ReactNode;
   findInterviewIdsWithClosedGuest: FindInterviewIdsWithClosedGuest;
-  loadAttachmentsTab: (
-    interview: InterviewAttachmentsSlot,
-  ) => Promise<AdditionalFormTab | null>;
+  loadAttachmentsTab: (interview: {
+    interviewId: string;
+  }) => Promise<AdditionalFormTab | null>;
 };
 
 async function AdmissionInterviewContent({
@@ -88,7 +83,6 @@ async function AdmissionInterviewContent({
     canChange && hasPermission(access, "admissions.interviews.annul");
   const attachmentsTab = await loadAttachmentsTab({
     interviewId: interview.id,
-    canChangeAttachments: canChange,
   });
   const { guestFirstName, guestLastName } = interview.details;
   const guestFullName = `${guestFirstName} ${guestLastName}`;

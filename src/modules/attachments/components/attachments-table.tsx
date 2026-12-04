@@ -1,5 +1,6 @@
 import { FileAttachmentIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { ReactNode } from "react";
 
 import { describeRecordAuthor } from "@/components/shared/record-author";
 import {
@@ -21,16 +22,15 @@ import { formatDateTime } from "@/platform/dates";
 import { type AttachmentTargetKind, buildAttachmentPath } from "../schemas";
 import type { AttachmentView } from "../service";
 import { ATTACHMENT_TARGET_TEXTS } from "./attachment-target-texts";
-import { RemoveAttachmentButton } from "./remove-attachment-button";
 
 export function AttachmentsTable({
   attachments,
   targetKind,
-  canRemove,
+  renderRowAction,
 }: {
   attachments: AttachmentView[];
   targetKind: AttachmentTargetKind;
-  canRemove: boolean;
+  renderRowAction?: (attachment: AttachmentView) => ReactNode;
 }) {
   const texts = ATTACHMENT_TARGET_TEXTS[targetKind];
   if (attachments.length === 0) {
@@ -75,7 +75,7 @@ export function AttachmentsTable({
             <TableHead className="text-right font-semibold text-foreground">
               Fecha
             </TableHead>
-            {canRemove && (
+            {renderRowAction && (
               <TableHead className="w-0">
                 <span className="sr-only">Acciones</span>
               </TableHead>
@@ -120,13 +120,9 @@ export function AttachmentsTable({
                 <TableCell className="text-right whitespace-normal tabular-nums">
                   {formatDateTime(attachment.uploadedAt)}
                 </TableCell>
-                {canRemove && (
+                {renderRowAction && (
                   <TableCell className="text-right">
-                    <RemoveAttachmentButton
-                      attachmentId={attachment.id}
-                      fileName={attachment.fileName}
-                      description={texts.removalDescription}
-                    />
+                    {renderRowAction(attachment)}
                   </TableCell>
                 )}
               </TableRow>

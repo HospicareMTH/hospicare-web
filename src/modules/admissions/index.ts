@@ -2,7 +2,6 @@ export { AdmissionInterviewNotFound } from "./components/admission-interview-not
 export {
   AdmissionInterviewScreen,
   type InterviewAcceptanceSlot,
-  type InterviewAttachmentsSlot,
 } from "./components/admission-interview-screen";
 export { AdmissionInterviewsScreen } from "./components/admission-interviews-screen";
 export { EditAdmissionInterviewScreen } from "./components/edit-admission-interview-screen";

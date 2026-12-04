@@ -6,13 +6,23 @@ import { getBusinessDate } from "@/platform/dates";
 
 import { buildEmptyInterview } from "../schemas";
 import { loadInterviewFormOptions } from "../service";
-import { AdmissionInterviewForm } from "./admission-interview-form";
+import {
+  type AdditionalFormTab,
+  AdmissionInterviewForm,
+} from "./admission-interview-form";
 
-async function NewAdmissionInterviewContent() {
+type NewAdmissionInterviewScreenProps = {
+  loadAttachmentsTab: () => Promise<AdditionalFormTab | null>;
+};
+
+async function NewAdmissionInterviewContent({
+  loadAttachmentsTab,
+}: NewAdmissionInterviewScreenProps) {
   const { access } = await requirePermission("admissions.interviews.create");
   const { catalogFields, religionOtherOptionId } =
     await loadInterviewFormOptions(access, null);
   const today = getBusinessDate(new Date());
+  const attachmentsTab = await loadAttachmentsTab();
 
   return (
     <AdmissionInterviewForm
@@ -21,14 +31,17 @@ async function NewAdmissionInterviewContent() {
       catalogFields={catalogFields}
       religionOtherOptionId={religionOtherOptionId}
       today={today}
+      additionalTab={attachmentsTab}
     />
   );
 }
 
-export function NewAdmissionInterviewScreen() {
+export function NewAdmissionInterviewScreen(
+  props: NewAdmissionInterviewScreenProps,
+) {
   return (
     <Suspense fallback={<LoadingStatus label="Cargando el formulario…" />}>
-      <NewAdmissionInterviewContent />
+      <NewAdmissionInterviewContent {...props} />
     </Suspense>
   );
 }
