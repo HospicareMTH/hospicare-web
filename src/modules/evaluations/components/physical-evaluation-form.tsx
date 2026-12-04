@@ -23,7 +23,9 @@ import {
   createPhysicalEvaluationAction,
   updatePhysicalEvaluationAction,
 } from "../actions";
+import { WITHOUT_PAIN_NOTICE } from "../evaluation-items";
 import {
+  buildPhysicalEvaluationPath,
   ESAS_SCORE_MARKS,
   ESAS_SCORES,
   ESAS_SYMPTOMS,
@@ -45,8 +47,11 @@ import {
 
 type FieldErrors = Partial<Record<string, string[]>>;
 
-export type PhysicalEvaluationFormMode =
+type EditableFormMode =
   { kind: "create" } | { kind: "update"; version: string };
+
+export type PhysicalEvaluationFormMode =
+  EditableFormMode | { kind: "view"; version: string };
 
 const FORM_ID_PREFIX = "physical-evaluation";
 const FIELD_GROUP_CLASS_NAME =
@@ -81,8 +86,9 @@ const ESAS_OPTIONS: readonly ChoiceOption[] = ESAS_SCORES.map((score) => {
 const PRESSURE_ULCER_STAGE_OPTIONS: readonly ChoiceOption[] =
   PRESSURE_ULCER_STAGES.map((stage) => ({ value: stage, label: stage }));
 
-function fieldId(field: PhysicalEvaluationField): string {
-  return `${FORM_ID_PREFIX}-${field}`;
+// Next deja la pantalla anterior oculta en la página: cada modo usa sus propios id.
+function buildIdPrefix(mode: PhysicalEvaluationFormMode): string {
+  return `${FORM_ID_PREFIX}-${mode.kind}`;
 }
 
 function FormSection({
@@ -96,7 +102,7 @@ function FormSection({
   description?: string;
   children: ReactNode;
 }) {
-  const titleId = `${FORM_ID_PREFIX}-${id}-title`;
+  const titleId = `${id}-title`;
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
       <h2 id={titleId} className="text-lg font-semibold">
@@ -119,7 +125,7 @@ function FormBlock({
   title: string;
   children: ReactNode;
 }) {
-  const titleId = `${FORM_ID_PREFIX}-${id}-title`;
+  const titleId = `${id}-title`;
   return (
     <section
       aria-labelledby={titleId}
@@ -139,7 +145,7 @@ export function PhysicalEvaluationForm(
 ) {
   const { bfcacheId } = useRouter();
   const versionKey =
-    props.mode.kind === "update" ? props.mode.version : props.mode.kind;
+    props.mode.kind === "create" ? props.mode.kind : props.mode.version;
   return (
     <PhysicalEvaluationFormContent
       key={`${bfcacheId}-${versionKey}`}
@@ -154,20 +160,21 @@ function PhysicalEvaluationFormContent({
   initialEvaluation,
   catalogs,
   today,
-  returnHref,
+  cancelHref,
 }: {
   guestId: string;
   mode: PhysicalEvaluationFormMode;
   initialEvaluation: PhysicalEvaluationInput;
   catalogs: PhysicalEvaluationFormCatalogs;
   today: string;
-  returnHref: string;
+  cancelHref: string;
 }) {
   const router = useRouter();
   const [evaluation, setEvaluation] = useState(initialEvaluation);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSaving, startSaving] = useTransition();
-  const texts = SAVE_TEXTS[mode.kind];
+  const isReadOnly = mode.kind === "view";
+  const idPrefix = buildIdPrefix(mode);
   const hasPain = evaluation.painScore !== null && evaluation.painScore > 0;
   const isNeurologicalLesion =
     catalogs.neurologicalLesionCauseOptionId !== null &&
@@ -183,7 +190,11 @@ function PhysicalEvaluationFormContent({
   }
 
   function fieldProps(field: PhysicalEvaluationField) {
-    return { id: fieldId(field), errors: fieldErrors[field] };
+    return {
+      id: `${idPrefix}-${field}`,
+      errors: fieldErrors[field],
+      isReadOnly,
+    };
   }
 
   function textFieldProps(
@@ -239,22 +250,32 @@ function PhysicalEvaluationFormContent({
     );
   }
 
-  function save() {
-    return mode.kind === "create"
+  function save(editableMode: EditableFormMode) {
+    return editableMode.kind === "create"
       ? createPhysicalEvaluationAction(guestId, evaluation)
-      : updatePhysicalEvaluationAction(guestId, mode.version, evaluation);
+      : updatePhysicalEvaluationAction(
+          guestId,
+          editableMode.version,
+          evaluation,
+        );
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode.kind === "view") {
+      return;
+    }
     startSaving(async () => {
-      const result = await runAction(save, texts.successMessage);
+      const result = await runAction(
+        () => save(mode),
+        SAVE_TEXTS[mode.kind].successMessage,
+      );
       if (result?.status === "invalid") {
         setFieldErrors(result.fieldErrors);
         toast.error(INVALID_FORM_MESSAGE);
       }
       if (result?.status === "success") {
-        router.push(returnHref);
+        router.push(buildPhysicalEvaluationPath(guestId));
       }
     });
   }
@@ -272,9 +293,13 @@ function PhysicalEvaluationFormContent({
       </FieldGroup>
 
       <FormSection
-        id="esas"
+        id={`${idPrefix}-esas`}
         title="Escala de síntomas (ESAS)"
-        description="Elegí para cada síntoma un puntaje de 0 (nada) a 10 (mucho)."
+        description={
+          isReadOnly
+            ? undefined
+            : "Elegí para cada síntoma un puntaje de 0 (nada) a 10 (mucho)."
+        }
       >
         <FieldGroup className="gap-0">
           {ESAS_SYMPTOMS.map(({ key, label }) => (
@@ -294,8 +319,11 @@ function PhysicalEvaluationFormContent({
         </FieldGroup>
       </FormSection>
 
-      <FormSection id="nursing" title="Evaluación de ingreso de enfermería">
-        <FormBlock id="vital-signs" title="Signos vitales">
+      <FormSection
+        id={`${idPrefix}-nursing`}
+        title="Evaluación de ingreso de enfermería"
+      >
+        <FormBlock id={`${idPrefix}-vital-signs`} title="Signos vitales">
           <TextField
             {...textFieldProps("heartRate", VITAL_SIGN_MAX_LENGTH)}
             label="Frecuencia cardíaca"
@@ -314,7 +342,7 @@ function PhysicalEvaluationFormContent({
           />
         </FormBlock>
 
-        <FormBlock id="pain" title="Dolor">
+        <FormBlock id={`${idPrefix}-pain`} title="Dolor">
           {hasPain ? (
             PAIN_DETAIL_FIELDS.map(({ key, label }) => (
               <TextField
@@ -329,12 +357,14 @@ function PhysicalEvaluationFormContent({
             ))
           ) : (
             <p className="text-base text-muted-foreground md:col-span-full">
-              Se completa cuando el dolor de la ESAS es mayor que 0.
+              {isReadOnly
+                ? WITHOUT_PAIN_NOTICE
+                : "Se completa cuando el dolor de la ESAS es mayor que 0."}
             </p>
           )}
         </FormBlock>
 
-        <FormBlock id="mobility" title="Movilidad">
+        <FormBlock id={`${idPrefix}-mobility`} title="Movilidad">
           {catalogField("ambulationOptionId", "Deambulación")}
           {catalogField("ambulationCauseOptionId", "Causa de la deambulación")}
           {isNeurologicalLesion && (
@@ -351,12 +381,12 @@ function PhysicalEvaluationFormContent({
           {catalogField("bathroomTransferOptionId", "Traslado al baño")}
         </FormBlock>
 
-        <FormBlock id="personal-care" title="Cuidado personal">
+        <FormBlock id={`${idPrefix}-personal-care`} title="Cuidado personal">
           {catalogField("hygieneOptionIds", "Higiene")}
           {catalogField("mouthOptionIds", "Boca")}
         </FormBlock>
 
-        <FormBlock id="feeding" title="Alimentación">
+        <FormBlock id={`${idPrefix}-feeding`} title="Alimentación">
           {catalogField("swallowingOptionId", "Deglución")}
           {catalogField("nutritionOptionId", "Nutrición")}
           {catalogField("hydrationOptionId", "Hidratación")}
@@ -364,7 +394,7 @@ function PhysicalEvaluationFormContent({
           {catalogField("abdomenOptionId", "Abdomen")}
         </FormBlock>
 
-        <FormBlock id="elimination" title="Eliminación">
+        <FormBlock id={`${idPrefix}-elimination`} title="Eliminación">
           {catalogField("diuresisOptionId", "Diuresis")}
           {catalogField("urineOptionId", "Orinas")}
           <DateInputField
@@ -382,7 +412,7 @@ function PhysicalEvaluationFormContent({
           )}
         </FormBlock>
 
-        <FormBlock id="respiratory" title="Respiratorio">
+        <FormBlock id={`${idPrefix}-respiratory`} title="Respiratorio">
           {catalogField("respiratoryOptionId", "Aparato respiratorio")}
           <TextField
             {...textFieldProps(
@@ -393,7 +423,7 @@ function PhysicalEvaluationFormContent({
           />
         </FormBlock>
 
-        <FormBlock id="skin" title="Piel">
+        <FormBlock id={`${idPrefix}-skin`} title="Piel">
           <YesNoField
             {...fieldProps("hasPressureUlcers")}
             label="Úlceras por presión"
@@ -436,7 +466,7 @@ function PhysicalEvaluationFormContent({
           />
         </FormBlock>
 
-        <FormBlock id="others" title="Otros">
+        <FormBlock id={`${idPrefix}-others`} title="Otros">
           <YesNoField
             {...fieldProps("hasEdemas")}
             label="Edemas"
@@ -490,18 +520,24 @@ function PhysicalEvaluationFormContent({
         </FormBlock>
       </FormSection>
 
-      <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
-        <Button asChild variant="outline" className={DIALOG_BUTTON_CLASS_NAME}>
-          <Link href={returnHref}>Cancelar</Link>
-        </Button>
-        <Button
-          type="submit"
-          disabled={isSaving}
-          className={DIALOG_BUTTON_CLASS_NAME}
-        >
-          {isSaving ? "Guardando…" : texts.submitLabel}
-        </Button>
-      </div>
+      {mode.kind !== "view" && (
+        <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+          <Button
+            asChild
+            variant="outline"
+            className={DIALOG_BUTTON_CLASS_NAME}
+          >
+            <Link href={cancelHref}>Cancelar</Link>
+          </Button>
+          <Button
+            type="submit"
+            disabled={isSaving}
+            className={DIALOG_BUTTON_CLASS_NAME}
+          >
+            {isSaving ? "Guardando…" : SAVE_TEXTS[mode.kind].submitLabel}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

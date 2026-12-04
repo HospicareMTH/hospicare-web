@@ -1,7 +1,7 @@
-import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 
 import { DIALOG_BUTTON_CLASS_NAME } from "@/components/shared/form-styles";
@@ -10,11 +10,7 @@ import { GUESTS_DESTINATION } from "@/components/shared/navigation";
 import { SectionSheet } from "@/components/shared/section-sheet";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  hasPermission,
-  requirePermission,
-  type UserAccess,
-} from "@/modules/access";
+import { hasPermission, requirePermission } from "@/modules/access";
 import {
   buildGuestEvaluationsPath,
   findGuestLockMessage,
@@ -23,20 +19,20 @@ import {
 } from "@/modules/guests";
 import { getBusinessDate } from "@/platform/dates";
 
-import { buildEmptyPhysicalEvaluation } from "../schemas";
+import {
+  buildEditPhysicalEvaluationPath,
+  buildEmptyPhysicalEvaluation,
+  buildPhysicalEvaluationPath,
+} from "../schemas";
 import {
   findPhysicalEvaluationOfGuest,
   loadPhysicalEvaluationCatalogs,
-  type PhysicalEvaluationView,
 } from "../service";
 import { EvaluationHistory } from "./evaluation-history";
-import { PhysicalEvaluationDetail } from "./physical-evaluation-detail";
-import {
-  PhysicalEvaluationForm,
-  type PhysicalEvaluationFormMode,
-} from "./physical-evaluation-form";
+import { PhysicalEvaluationForm } from "./physical-evaluation-form";
 
 const SCREEN_TITLE = "Evaluación física de ingreso";
+const EDIT_SCREEN_TITLE = "Modificar evaluación física de ingreso";
 
 function GuestIdentity({ guest }: { guest: GuestSummary }) {
   return (
@@ -49,32 +45,23 @@ function GuestIdentity({ guest }: { guest: GuestSummary }) {
   );
 }
 
-function ReturnButton({ href }: { href: string }) {
+function LinkButton({ href, children }: { href: string; children: ReactNode }) {
   return (
     <div>
       <Button asChild variant="outline" className={DIALOG_BUTTON_CLASS_NAME}>
-        <Link href={href}>Ver el huésped</Link>
+        <Link href={href}>{children}</Link>
       </Button>
     </div>
   );
 }
 
-function findFormMode(
-  access: UserAccess,
-  guest: GuestSummary,
-  evaluation: PhysicalEvaluationView | null,
-): PhysicalEvaluationFormMode | null {
-  if (findGuestLockMessage(guest)) {
-    return null;
-  }
-  if (!evaluation) {
-    return hasPermission(access, "guests.physical_evaluations.create")
-      ? { kind: "create" }
-      : null;
-  }
-  return hasPermission(access, "guests.physical_evaluations.update")
-    ? { kind: "update", version: evaluation.version }
-    : null;
+function LockNotice({ message }: { message: string }) {
+  return (
+    <Alert>
+      <HugeiconsIcon icon={AlertCircleIcon} aria-hidden="true" />
+      <AlertDescription className="text-base">{message}</AlertDescription>
+    </Alert>
+  );
 }
 
 export type PhysicalEvaluationAttachmentsSlot = {
@@ -84,51 +71,16 @@ export type PhysicalEvaluationAttachmentsSlot = {
 
 type RenderAttachments = (slot: PhysicalEvaluationAttachmentsSlot) => ReactNode;
 
-function ReadOnlyContent({
-  guest,
-  evaluation,
-  attachments,
-  returnHref,
-}: {
-  guest: GuestSummary;
-  evaluation: PhysicalEvaluationView | null;
-  attachments: ReactNode;
-  returnHref: string;
-}) {
-  const lockMessage = findGuestLockMessage(guest);
-  return (
-    <>
-      {lockMessage && (
-        <Alert>
-          <HugeiconsIcon icon={AlertCircleIcon} aria-hidden="true" />
-          <AlertDescription className="text-base">
-            {lockMessage}
-          </AlertDescription>
-        </Alert>
-      )}
-      {evaluation ? (
-        <>
-          <EvaluationHistory {...evaluation} />
-          <PhysicalEvaluationDetail evaluation={evaluation} />
-        </>
-      ) : (
-        <p className="text-base text-muted-foreground">
-          Todavía no se cargó la evaluación física de ingreso.
-        </p>
-      )}
-      {attachments}
-      <ReturnButton href={returnHref} />
-    </>
-  );
-}
+type PhysicalEvaluationScreenProps = {
+  params: Promise<{ id: string }>;
+  renderAttachments: RenderAttachments;
+};
 
+// RF-FIS-01 y RF-FIS-02: sin evaluación se carga acá; con evaluación se consulta en su formulario, en solo lectura.
 async function PhysicalEvaluationContent({
   params,
   renderAttachments,
-}: {
-  params: Promise<{ id: string }>;
-  renderAttachments: RenderAttachments;
-}) {
+}: PhysicalEvaluationScreenProps) {
   const { access } = await requirePermission(
     "guests.physical_evaluations.view",
   );
@@ -138,60 +90,143 @@ async function PhysicalEvaluationContent({
     notFound();
   }
   const evaluation = await findPhysicalEvaluationOfGuest(guest.id);
-  const returnHref = buildGuestEvaluationsPath(guest.id);
-  const mode = findFormMode(access, guest, evaluation);
+  const lockMessage = findGuestLockMessage(guest);
+  const evaluationsHref = buildGuestEvaluationsPath(guest.id);
   const attachments = renderAttachments({
     physicalEvaluationId: evaluation?.id ?? null,
-    canChangeAttachments: findGuestLockMessage(guest) === null,
+    canChangeAttachments: lockMessage === null,
   });
-  let content: ReactNode;
-  if (mode) {
-    const today = getBusinessDate(new Date());
-    content = (
-      <>
-        {evaluation && <EvaluationHistory {...evaluation} />}
-        <PhysicalEvaluationForm
-          guestId={guest.id}
-          mode={mode}
-          initialEvaluation={
-            evaluation?.input ?? buildEmptyPhysicalEvaluation(today)
-          }
-          catalogs={await loadPhysicalEvaluationCatalogs(
-            access,
-            evaluation?.savedSelections ?? null,
-          )}
-          today={today}
-          returnHref={returnHref}
-        />
-        {attachments}
-      </>
-    );
-  } else {
-    content = (
-      <ReadOnlyContent
-        guest={guest}
-        evaluation={evaluation}
-        attachments={attachments}
-        returnHref={returnHref}
-      />
+  const today = getBusinessDate(new Date());
+
+  if (!evaluation) {
+    const canCreate =
+      lockMessage === null &&
+      hasPermission(access, "guests.physical_evaluations.create");
+    return (
+      <SectionSheet destination={GUESTS_DESTINATION} title={SCREEN_TITLE}>
+        <GuestIdentity guest={guest} />
+        {lockMessage && <LockNotice message={lockMessage} />}
+        {canCreate ? (
+          <>
+            <PhysicalEvaluationForm
+              guestId={guest.id}
+              mode={{ kind: "create" }}
+              initialEvaluation={buildEmptyPhysicalEvaluation(today)}
+              catalogs={await loadPhysicalEvaluationCatalogs(access, null)}
+              today={today}
+              cancelHref={evaluationsHref}
+            />
+            {attachments}
+          </>
+        ) : (
+          <>
+            <p className="text-base text-muted-foreground">
+              Todavía no se cargó la evaluación física de ingreso.
+            </p>
+            <LinkButton href={evaluationsHref}>Ver el huésped</LinkButton>
+          </>
+        )}
+      </SectionSheet>
     );
   }
 
+  const canUpdate =
+    lockMessage === null &&
+    hasPermission(access, "guests.physical_evaluations.update");
   return (
     <SectionSheet destination={GUESTS_DESTINATION} title={SCREEN_TITLE}>
-      <GuestIdentity guest={guest} />
-      {content}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <GuestIdentity guest={guest} />
+          <EvaluationHistory {...evaluation} />
+        </div>
+        {canUpdate && (
+          <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
+            <Link href={buildEditPhysicalEvaluationPath(guest.id)}>
+              <HugeiconsIcon
+                icon={PencilEdit02Icon}
+                data-icon="inline-start"
+                aria-hidden="true"
+              />
+              Modificar
+            </Link>
+          </Button>
+        )}
+      </div>
+      {lockMessage && <LockNotice message={lockMessage} />}
+      <PhysicalEvaluationForm
+        guestId={guest.id}
+        mode={{ kind: "view", version: evaluation.version }}
+        initialEvaluation={evaluation.input}
+        catalogs={await loadPhysicalEvaluationCatalogs(
+          access,
+          evaluation.savedSelections,
+        )}
+        today={today}
+        cancelHref={evaluationsHref}
+      />
+      {attachments}
+      <LinkButton href={evaluationsHref}>Ver el huésped</LinkButton>
     </SectionSheet>
   );
 }
 
-export function PhysicalEvaluationScreen({
+// RF-FIS-02: la evaluación se corrige con modificar, en su propia pantalla.
+async function EditPhysicalEvaluationContent({
   params,
   renderAttachments,
-}: {
-  params: Promise<{ id: string }>;
-  renderAttachments: RenderAttachments;
-}) {
+}: PhysicalEvaluationScreenProps) {
+  const { access } = await requirePermission(
+    "guests.physical_evaluations.update",
+  );
+  const { id } = await params;
+  const guest = await findGuestSummary(id);
+  if (!guest) {
+    notFound();
+  }
+  const evaluation = await findPhysicalEvaluationOfGuest(guest.id);
+  const viewHref = buildPhysicalEvaluationPath(guest.id);
+  if (!evaluation) {
+    redirect(viewHref);
+  }
+  const lockMessage = findGuestLockMessage(guest);
+  if (lockMessage) {
+    return (
+      <SectionSheet destination={GUESTS_DESTINATION} title={EDIT_SCREEN_TITLE}>
+        <GuestIdentity guest={guest} />
+        <LockNotice message={lockMessage} />
+        <LinkButton href={viewHref}>Ver la evaluación</LinkButton>
+      </SectionSheet>
+    );
+  }
+  const today = getBusinessDate(new Date());
+
+  return (
+    <SectionSheet destination={GUESTS_DESTINATION} title={EDIT_SCREEN_TITLE}>
+      <div className="flex flex-col gap-1">
+        <GuestIdentity guest={guest} />
+        <EvaluationHistory {...evaluation} />
+      </div>
+      <PhysicalEvaluationForm
+        guestId={guest.id}
+        mode={{ kind: "update", version: evaluation.version }}
+        initialEvaluation={evaluation.input}
+        catalogs={await loadPhysicalEvaluationCatalogs(
+          access,
+          evaluation.savedSelections,
+        )}
+        today={today}
+        cancelHref={viewHref}
+      />
+      {renderAttachments({
+        physicalEvaluationId: evaluation.id,
+        canChangeAttachments: true,
+      })}
+    </SectionSheet>
+  );
+}
+
+export function PhysicalEvaluationScreen(props: PhysicalEvaluationScreenProps) {
   return (
     <Suspense
       fallback={
@@ -200,10 +235,26 @@ export function PhysicalEvaluationScreen({
         </SectionSheet>
       }
     >
-      <PhysicalEvaluationContent
-        params={params}
-        renderAttachments={renderAttachments}
-      />
+      <PhysicalEvaluationContent {...props} />
+    </Suspense>
+  );
+}
+
+export function EditPhysicalEvaluationScreen(
+  props: PhysicalEvaluationScreenProps,
+) {
+  return (
+    <Suspense
+      fallback={
+        <SectionSheet
+          destination={GUESTS_DESTINATION}
+          title={EDIT_SCREEN_TITLE}
+        >
+          <LoadingStatus label="Cargando la evaluación física de ingreso…" />
+        </SectionSheet>
+      }
+    >
+      <EditPhysicalEvaluationContent {...props} />
     </Suspense>
   );
 }

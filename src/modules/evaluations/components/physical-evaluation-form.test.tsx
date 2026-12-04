@@ -40,7 +40,8 @@ vi.mock("sonner", () => ({
 
 const GUEST_ID = "00000000-0000-4000-8000-000000000001";
 const NEUROLOGICAL_LESION_ID = "00000000-0000-4000-8000-000000000002";
-const RETURN_HREF = `/huespedes/${GUEST_ID}?pestana=evaluaciones`;
+const CANCEL_HREF = `/huespedes/${GUEST_ID}?pestana=evaluaciones`;
+const VIEW_HREF = `/huespedes/${GUEST_ID}/evaluacion-fisica`;
 const TODAY = "2026-11-24";
 
 const CATALOG_FIELDS = mapPhysicalEvaluationCatalogFields(
@@ -75,7 +76,7 @@ function renderForm(
         neurologicalLesionCauseOptionId: NEUROLOGICAL_LESION_ID,
       }}
       today={TODAY}
-      returnHref={RETURN_HREF}
+      cancelHref={CANCEL_HREF}
     />,
   );
 }
@@ -163,7 +164,7 @@ describe("PhysicalEvaluationForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("RF-FIS-01: al guardar informa y vuelve a la pestaña Evaluaciones", async () => {
+  it("RF-FIS-01: al guardar informa y abre la evaluación en solo lectura", async () => {
     vi.mocked(createPhysicalEvaluationAction).mockResolvedValue({
       status: "success",
     });
@@ -175,7 +176,7 @@ describe("PhysicalEvaluationForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar evaluación" }));
 
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith(RETURN_HREF);
+      expect(push).toHaveBeenCalledWith(VIEW_HREF);
     });
     expect(createPhysicalEvaluationAction).toHaveBeenCalledWith(GUEST_ID, {
       ...buildEmptyPhysicalEvaluation(TODAY),
@@ -185,5 +186,46 @@ describe("PhysicalEvaluationForm", () => {
       "Evaluación física de ingreso cargada.",
     );
     expect(updatePhysicalEvaluationAction).not.toHaveBeenCalled();
+  });
+
+  it("RF-FIS-02: la vista muestra el mismo formulario en solo lectura, sin guardar", () => {
+    render(
+      <PhysicalEvaluationForm
+        guestId={GUEST_ID}
+        mode={{ kind: "view", version: "version-ficticia" }}
+        initialEvaluation={{
+          ...buildEmptyPhysicalEvaluation(TODAY),
+          painScore: 0,
+          nauseaScore: 4,
+        }}
+        catalogs={{
+          fields: CATALOG_FIELDS,
+          neurologicalLesionCauseOptionId: NEUROLOGICAL_LESION_ID,
+        }}
+        today={TODAY}
+        cancelHref={CANCEL_HREF}
+      />,
+    );
+
+    expect(
+      within(scoreGroup("Náuseas")).getByRole("radio", { name: "4, Poco" }),
+    ).toBeChecked();
+    expect(scoreGroup("Náuseas")).toHaveAttribute("aria-readonly", "true");
+    expect(
+      screen.getByRole("textbox", { name: "Frecuencia cardíaca" }),
+    ).toHaveAttribute("readonly");
+    expect(
+      screen.getByRole("textbox", { name: "Frecuencia cardíaca" }),
+    ).toHaveAttribute("placeholder", "Sin cargar");
+    expect(screen.getByText("Sin dolor en la ESAS.")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Elegí para cada síntoma un puntaje/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Guardar/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Cancelar" }),
+    ).not.toBeInTheDocument();
   });
 });

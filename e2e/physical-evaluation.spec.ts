@@ -39,8 +39,10 @@ function physicalSection(page: Page): Locator {
   return page.getByRole("region", { name: "Evaluación física de ingreso" });
 }
 
-function detailValue(scope: Locator, label: string): Locator {
-  return scope.locator(`dt:text-is("${label}") + dd`);
+function chosenScore(page: Page, symptom: string): Locator {
+  return page
+    .getByRole("radiogroup", { name: symptom, exact: true })
+    .getByRole("radio", { checked: true });
 }
 
 async function chooseScore(page: Page, symptom: string, score: string) {
@@ -116,14 +118,30 @@ test("RF-FIS-01, RF-FIS-02, RF-HUE-04: se carga en su pantalla y se consulta en 
     page.getByText("Evaluación física de ingreso cargada."),
   ).toBeVisible();
   await expect(page).toHaveURL(
-    new RegExp(`/huespedes/${guestId}\\?pestana=evaluaciones$`),
+    new RegExp(`/huespedes/${guestId}/evaluacion-fisica$`),
   );
-  await expect(detailValue(section, "Dolor")).toHaveText("6 (Bastante)");
-  await expect(detailValue(section, "Causa")).toHaveText("Tumoral");
-  await expect(detailValue(section, "Estadio")).toHaveText("II");
+  await expect(chosenScore(page, "Dolor")).toHaveAccessibleName("6, Bastante");
+  await expect(
+    page.getByRole("textbox", { name: "Causa", exact: true }),
+  ).toHaveValue("Tumoral");
+  await expect(
+    page.getByRole("textbox", { name: "Causa", exact: true }),
+  ).toHaveAttribute("readonly");
+  await expect(chosenScore(page, "Estadio")).toHaveAccessibleName("II");
+  await expect(
+    page.getByRole("button", { name: "Guardar evaluación" }),
+  ).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Ver el huésped" }).click();
+  await expect(section).toContainText("Fecha de la evaluación:");
+  await expect(section).toContainText("Cargada el");
   await expect(
     section.getByRole("link", { name: "Cargar evaluación física de ingreso" }),
   ).toHaveCount(0);
+  await section.getByRole("link", { name: "Ver la evaluación" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/huespedes/${guestId}/evaluacion-fisica$`),
+  );
 });
 
 test("RN-12, RF-FIS-02: al modificarla sin dolor se descartan los datos del dolor", async ({
@@ -143,10 +161,20 @@ test("RN-12, RF-FIS-02: al modificarla sin dolor se descartan los datos del dolo
     .fill("Leve");
   await page.getByRole("textbox", { name: "Tipo", exact: true }).fill("Sordo");
   await page.getByRole("button", { name: "Guardar evaluación" }).click();
-  const section = physicalSection(page);
-  await expect(detailValue(section, "Causa")).toHaveText("Ósea");
+  await expect(
+    page.getByRole("textbox", { name: "Causa", exact: true }),
+  ).toHaveValue("Ósea");
 
-  await section.getByRole("link", { name: "Modificar" }).click();
+  await page.getByRole("link", { name: "Modificar" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/huespedes/${guestId}/evaluacion-fisica/editar$`),
+  );
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Modificar evaluación física de ingreso",
+    }),
+  ).toBeVisible();
   await chooseScore(page, "Dolor", "0, Nada");
   await expect(
     page.getByRole("textbox", { name: "Causa", exact: true }),
@@ -154,7 +182,16 @@ test("RN-12, RF-FIS-02: al modificarla sin dolor se descartan los datos del dolo
   await page.getByRole("button", { name: "Guardar cambios" }).click();
 
   await expect(page.getByText("Guardaste los cambios.")).toBeVisible();
-  await expect(detailValue(section, "Dolor")).toHaveText("0 (Nada)");
-  await expect(section).toContainText("Sin dolor en la ESAS.");
-  await expect(section).toContainText("Última modificación el");
+  await expect(page).toHaveURL(
+    new RegExp(`/huespedes/${guestId}/evaluacion-fisica$`),
+  );
+  await expect(chosenScore(page, "Dolor")).toHaveAccessibleName("0, Nada");
+  await expect(page.getByText("Sin dolor en la ESAS.")).toBeVisible();
+  await expect(page.getByText(/Última modificación el/)).toBeVisible();
+
+  await page.getByRole("link", { name: "Modificar" }).click();
+  await page.getByRole("link", { name: "Cancelar" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/huespedes/${guestId}/evaluacion-fisica$`),
+  );
 });
