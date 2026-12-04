@@ -317,8 +317,9 @@ Son componentes de shadcn/ui con ajustes de tamaño por clase, sin cambios en `s
 - **Focus:** la línea pasa a `primary` y se engrosa con una segunda línea interna de 1 px; sin halo.
 - **Obligatorio:** rótulo compartido (`RequiredFieldLabel`) con asterisco en `destructive`, oculto para lectores de pantalla; el control lleva `required`.
 - **Error / Disabled:** los de shadcn/ui; todavía no se ejercitan en una superficie.
+- **Solo lectura:** al ver un registro con su mismo formulario (hoy, la entrevista de admisión), el campo conserva su caja y el texto va en `foreground`, a contraste completo; un campo vacío muestra «Sin cargar» en `muted-foreground`. Sin asterisco de obligatorio ni calendario; en Sí/No se ven las dos opciones con la elegida marcada.
 
-Este campo de línea es del acceso. Las pantallas de trabajo todavía no tienen campos construidos.
+Este campo de línea es del acceso. Las pantallas de trabajo usan el `Input` de shadcn/ui con su caja, a 40 px de alto.
 
 ### Navigation
 

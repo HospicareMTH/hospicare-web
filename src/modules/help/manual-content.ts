@@ -653,7 +653,7 @@ export const ADMISSIONS_SECTION: ManualSection = {
     {
       title: "Ver y editar una entrevista",
       paragraphs: [
-        "El detalle muestra los datos en las mismas tres secciones. Donde no se cargó nada, dice «Sin cargar». Debajo del nombre figura quién cargó la entrevista y quién la modificó por última vez.",
+        "Al abrir una entrevista ves el mismo formulario de la carga, con los datos en solo lectura. Donde no se cargó nada, dice «Sin cargar». Debajo del nombre figura quién cargó la entrevista y quién la modificó por última vez.",
         "«Editar» abre el formulario con los datos guardados. Si una opción que estaba elegida se desactivó después en su catálogo, se conserva y aparece como inactiva.",
         "Si otra persona guardó cambios mientras editabas, tus cambios no se guardan y aparece un aviso. Actualizá la pantalla para ver la versión actual.",
       ],
@@ -685,14 +685,15 @@ export const ADMISSIONS_SECTION: ManualSection = {
     {
       title: "Adjuntos de una entrevista",
       paragraphs: [
-        "Están en la pestaña Adjuntos del detalle, con quién subió cada archivo y cuándo. Tocá el nombre de un archivo para abrirlo en una pestaña nueva: los PDF y las imágenes se ven en el navegador, y los de Word o Excel se descargan.",
-        "Se pueden subir PDF de hasta 16 MB, imágenes JPG o PNG de hasta 8 MB, y archivos de Word o Excel de hasta 16 MB. Por vez, hasta 4 PDF, 4 imágenes y 2 archivos de Word o Excel. Antes de subirlos, el sistema te muestra qué archivo no se puede subir y por qué.",
-        "«Eliminar» pide confirmación. El adjunto deja de verse en la entrevista, pero el archivo se conserva guardado y la eliminación queda en el registro de actividad.",
+        "Están en la pestaña Adjuntos, con quién subió cada archivo y cuándo. Tocá el nombre de un archivo para abrirlo en una pestaña nueva: los PDF y las imágenes se ven en el navegador, y los de Word o Excel se descargan.",
+        "Los adjuntos se agregan y se eliminan al cargar o editar la entrevista. Al verla, solo se consultan.",
+        "Se pueden subir PDF de hasta 16 MB, imágenes JPG o PNG de hasta 8 MB, y archivos de Word o Excel de hasta 16 MB. Por vez, hasta 4 PDF, 4 imágenes y 2 archivos de Word o Excel. Si elegís un archivo que no se puede subir, el sistema te dice cuál y por qué, y no guarda la entrevista hasta que lo quites.",
+        "Al editar, «Eliminar» marca el adjunto con «Se elimina al guardar», y «Deshacer» quita la marca. Se elimina recién cuando guardás: deja de verse en la entrevista, pero el archivo se conserva guardado y la eliminación queda en el registro de actividad.",
       ],
       steps: [
-        "En la pestaña Adjuntos, tocá «Subir adjuntos».",
-        "Elegí los archivos y revisá la lista.",
-        "Tocá «Subir». Un aviso te dice cuántos se subieron y, si alguno falló, cuál.",
+        "Al cargar o editar la entrevista, abrí la pestaña Adjuntos.",
+        "Tocá «Agregar archivos», elegí los archivos y revisá la lista de archivos para subir.",
+        "Tocá «Guardar entrevista» o «Guardar cambios». Primero se guarda la entrevista y después se suben los archivos. Un aviso te dice cuántos se subieron y, si alguno falló, cuál.",
       ],
     },
   ],

@@ -267,6 +267,16 @@ describe("manual funcional", () => {
         ?.topics.map((topic) => topic.title);
 
     expect(topicTitles("admisiones")).toContain("Adjuntos de una entrevista");
+    const interviewAttachments = sections
+      .find((section) => section.id === "admisiones")
+      ?.topics.find((topic) => topic.title === "Adjuntos de una entrevista");
+    const interviewAttachmentsText = [
+      ...(interviewAttachments?.paragraphs ?? []),
+      ...(interviewAttachments?.steps ?? []),
+    ].join(" ");
+    expect(interviewAttachmentsText).toContain("«Agregar archivos»");
+    expect(interviewAttachmentsText).toContain("«Se elimina al guardar»");
+    expect(interviewAttachmentsText).not.toContain("«Subir adjuntos»");
     expect(topicTitles("evaluaciones")).toContain(
       "Adjuntos de la evaluación física de ingreso",
     );
