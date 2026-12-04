@@ -244,6 +244,14 @@ function toVersion(updatedAt: Date): string {
   return updatedAt.toISOString();
 }
 
+function toSavedSelections(record: GuestRecord): SavedSelections {
+  return {
+    healthInsuranceOptionId: record.healthInsuranceOptionId,
+    hospitalizationReasonOptionIds: record.hospitalizationReasonOptionIds,
+    uncontrolledSymptomOptionIds: record.uncontrolledSymptomOptionIds,
+  };
+}
+
 function toDetailsInput(record: GuestRecord): GuestDetailsInput {
   return {
     hospitalizationDate: record.hospitalizationDate,
@@ -288,11 +296,7 @@ export async function findGuestToEdit(
     isAnnulled: record.annulledAt !== null,
     isClosed: record.activeEpicrisisId !== null,
     details: toDetailsInput(record),
-    savedSelections: {
-      healthInsuranceOptionId: record.healthInsuranceOptionId,
-      hospitalizationReasonOptionIds: record.hospitalizationReasonOptionIds,
-      uncontrolledSymptomOptionIds: record.uncontrolledSymptomOptionIds,
-    },
+    savedSelections: toSavedSelections(record),
   };
 }
 
@@ -605,17 +609,46 @@ function nameOf(
   return userId ? (namesById.get(userId) ?? null) : null;
 }
 
-export async function findGuest(
+async function findGuestRecordById(
   candidateId: string,
-): Promise<GuestView | null> {
+): Promise<GuestRecord | null> {
   const parsedId = guestIdSchema.safeParse(candidateId);
   if (!parsedId.success) {
     return null;
   }
-  const record = await findGuestRecord(parsedId.data);
+  return findGuestRecord(parsedId.data);
+}
+
+export async function findGuest(
+  candidateId: string,
+): Promise<GuestView | null> {
+  const record = await findGuestRecordById(candidateId);
+  return record ? toGuestView(record) : null;
+}
+
+export type GuestWithDetails = GuestView & {
+  version: string;
+  details: GuestDetailsInput;
+  savedSelections: SavedSelections;
+};
+
+// RF-HUE-04: la ficha muestra la internación con el mismo formulario de alta y edición.
+export async function findGuestWithDetails(
+  candidateId: string,
+): Promise<GuestWithDetails | null> {
+  const record = await findGuestRecordById(candidateId);
   if (!record) {
     return null;
   }
+  return {
+    ...(await toGuestView(record)),
+    version: toVersion(record.updatedAt),
+    details: toDetailsInput(record),
+    savedSelections: toSavedSelections(record),
+  };
+}
+
+async function toGuestView(record: GuestRecord): Promise<GuestView> {
   const [
     healthInsuranceLabels,
     hospitalizationReasonLabels,

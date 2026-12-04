@@ -42,8 +42,8 @@ test("RF-HUE-05: se edita desde la ficha y el cambio queda a la vista", async ({
   await expect(page.getByText("Guardaste los cambios.")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/huespedes/${guestId}$`));
   await expect(
-    page.getByRole("definition").filter({ hasText: "Avenida Corregida 789" }),
-  ).toBeVisible();
+    page.getByRole("textbox", { name: "Dirección", exact: true }),
+  ).toHaveValue("Avenida Corregida 789");
 });
 
 test("RF-HUE-05, RF-TAB-05: el menú de la fila lleva a la edición", async ({

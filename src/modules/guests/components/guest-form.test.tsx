@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CatalogFieldData } from "@/modules/catalogs";
@@ -221,5 +227,104 @@ describe("GuestForm", () => {
     expect(
       screen.queryByText(/Hay una entrevista de admisión con este DNI/),
     ).not.toBeInTheDocument();
+  });
+
+  it("RF-HUE-04: la pestaña Internación muestra el mismo formulario en solo lectura, sin guardar", () => {
+    render(
+      <GuestForm
+        mode={{ kind: "view", version: VERSION }}
+        initialGuest={{
+          ...buildEmptyGuest("2026-11-18"),
+          firstName: "Persona",
+          dni: "11222333",
+          healthInsuranceOptionId: "id-obra-social",
+        }}
+        catalogFields={{
+          healthInsurance: {
+            ...EMPTY_CATALOG_FIELD,
+            options: [
+              {
+                id: "id-obra-social",
+                label: "Obra Social Ficticia",
+                isActive: true,
+              },
+            ],
+          },
+          hospitalizationReason: EMPTY_CATALOG_FIELD,
+          uncontrolledSymptom: EMPTY_CATALOG_FIELD,
+        }}
+        today="2026-11-20"
+      />,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue(
+      "Persona",
+    );
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveAttribute(
+      "readonly",
+    );
+    expect(screen.getByRole("textbox", { name: "DNI" })).toHaveValue(
+      "11.222.333",
+    );
+    expect(screen.getByRole("textbox", { name: "Obra social" })).toHaveValue(
+      "Obra Social Ficticia",
+    );
+    expect(screen.getByRole("textbox", { name: "Dirección" })).toHaveAttribute(
+      "placeholder",
+      "Sin cargar",
+    );
+    expect(
+      screen.queryByRole("button", { name: /Guardar/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Cancelar" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Elegir en el calendario" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("RF-HUE-04: con la ficha oculta en la página, los rótulos de Editar huésped nombran sus propios campos", () => {
+    render(
+      <>
+        <div hidden>
+          <GuestForm
+            mode={{ kind: "view", version: VERSION }}
+            initialGuest={{
+              ...buildEmptyGuest("2026-11-18"),
+              firstName: "Anterior",
+            }}
+            catalogFields={{
+              healthInsurance: EMPTY_CATALOG_FIELD,
+              hospitalizationReason: EMPTY_CATALOG_FIELD,
+              uncontrolledSymptom: EMPTY_CATALOG_FIELD,
+            }}
+            today="2026-11-20"
+          />
+        </div>
+        <section aria-label="Editar huésped">
+          <GuestForm
+            mode={{ kind: "edit", guestId: GUEST_ID, version: VERSION }}
+            initialGuest={{
+              ...buildEmptyGuest("2026-11-18"),
+              firstName: "Actual",
+            }}
+            catalogFields={{
+              healthInsurance: EMPTY_CATALOG_FIELD,
+              hospitalizationReason: EMPTY_CATALOG_FIELD,
+              uncontrolledSymptom: EMPTY_CATALOG_FIELD,
+            }}
+            today="2026-11-20"
+          />
+        </section>
+      </>,
+    );
+    const editGuest = within(
+      screen.getByRole("region", { name: "Editar huésped" }),
+    );
+
+    expect(editGuest.getByRole("textbox", { name: /^Nombre/ })).toHaveValue(
+      "Actual",
+    );
   });
 });
