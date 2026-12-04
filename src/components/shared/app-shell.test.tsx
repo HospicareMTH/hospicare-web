@@ -118,15 +118,24 @@ describe("AppShell", () => {
     ).toBe("ochre");
   });
 
-  it("RNF-27: Epicrisis todavía no aplica tema de sección", () => {
-    navigation.pathname = "/epicrisis";
+  it("RNF-27: Epicrisis lleva su ciruela en el ícono, el rótulo, el hover y el activo", () => {
+    renderShell();
+
+    const [sidebarLink] = screen.getAllByRole("link", { name: "Epicrisis" });
+    expect(sidebarLink?.className).toContain("text-section-plum");
+    expect(sidebarLink?.className).toContain("hover:bg-section-plum/10");
+    expect(sidebarLink?.className).toContain("data-active:bg-section-plum/15");
+  });
+
+  it("RNF-27: las pantallas de Epicrisis usan el tema ciruela", () => {
+    navigation.pathname = "/epicrisis/123/editar";
     const { container } = renderShell();
 
     expect(
       container
         .querySelector('[data-slot="sidebar-inset"]')
-        ?.hasAttribute("data-section-theme"),
-    ).toBe(false);
+        ?.getAttribute("data-section-theme"),
+    ).toBe("plum");
   });
 
   it("RNF-27: Inicio no aplica tema de sección", () => {

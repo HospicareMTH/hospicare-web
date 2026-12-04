@@ -57,7 +57,7 @@ export const EPICRISES_DESTINATION: NavigationDestination = {
   href: "/epicrisis",
   icon: FileValidationIcon,
   color: "plum",
-  hasSectionTheme: false,
+  hasSectionTheme: true,
   isInMobileBar: true,
   requiredPermissions: ["epicrises.records.view"],
 };
