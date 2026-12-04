@@ -127,7 +127,7 @@ El sistema tiene 30 pantallas y 2 documentos PDF, organizados en 8 destinos de n
 | `/huespedes/[id]/carpeta` | PDF de carpeta completa | `guests.records.view` y `guests.folders.print` |
 | `/epicrisis` | Listado de epicrisis | `epicrises.records.view` |
 | `/epicrisis/nueva` | Selección de huésped y emisión | `epicrises.records.create` |
-| `/epicrisis/[id]` | Detalle de epicrisis | `epicrises.records.view` |
+| `/epicrisis/[id]` | Epicrisis en solo lectura, con el mismo formulario de la emisión y los textos guardados al emitirla | `epicrises.records.view` |
 | `/epicrisis/[id]/editar` | Edición de epicrisis | `epicrises.records.update` |
 | `/epicrisis/[id]/pdf` | PDF de epicrisis | `epicrises.records.view` |
 | `/admin` | Lleva a la primera sección permitida | Cualquier permiso `admin.*` |
@@ -381,7 +381,7 @@ La evaluación tiene dos partes: la Escala de síntomas (ESAS) y la Evaluación 
 | RF-EPI-02 | El personal debe poder emitir una epicrisis para un huésped. | Se inicia desde la ficha o eligiendo entre los huéspedes vigentes. Un huésped solo puede tener una activa; si ya existe, se abre esa. Antes de emitir se pide confirmación, avisando que el registro del huésped queda bloqueado. La ficha no suma una pestaña: muestra un aviso con enlace a la epicrisis activa. |
 | RF-EPI-03 | La emisión debe precargar datos. | De la entrevista: enfermedad oncológica, la etiqueta del lugar de metástasis, enfermedad no oncológica y opioide (con opioide, el tratamiento queda en Sí y el tipo toma su texto). Del huésped: obra social e inicio de atención (fecha de internación). El fin es hoy. Un huésped sin entrevista deja vacíos los datos de la entrevista. La epicrisis guarda copia del texto. Editables antes de emitir. |
 | RF-EPI-04 | La epicrisis debe fijar la identidad del paciente al emitirse. | Nombre, DNI y nacimiento quedan guardados en el documento y no se vuelven a copiar al editar. Edad calculada a la fecha de fin; se recalcula si cambia esa fecha. |
-| RF-EPI-05 | El sistema debe calcular los días de seguimiento. | Fin menos inicio de atención: el mismo día cuenta 0. Se recalcula si cambia alguna de las dos fechas. |
+| RF-EPI-05 | El sistema debe calcular los días de seguimiento. | Fin menos inicio de atención: el mismo día cuenta 0. Se recalcula si cambia alguna de las dos fechas. Se muestran junto a la edad al emitir, modificar y ver la epicrisis. |
 | RF-EPI-06 | El sistema debe fijar el límite de edición al emitir. | Fecha de emisión más la ventana vigente. |
 | RF-EPI-07 | La epicrisis activa debe bloquear el registro del huésped. | Datos, admisión, adjuntos, evaluaciones, evoluciones e indicaciones, desde la emisión y sin depender de la ventana. Las acciones se ocultan y el servidor las rechaza. |
 | RF-EPI-08 | El personal debe poder editar dentro de la ventana. | Solo activas, antes del límite y solo quien la emitió, porque el documento se imprime con su firma. |

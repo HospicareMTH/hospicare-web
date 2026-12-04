@@ -15,6 +15,9 @@ colors:
   section-ochre-border: "#b0864a"
   section-ochre-muted: "#f6ecdc"
   section-plum: "#9c3557"
+  section-plum-foreground: "#ffffff"
+  section-plum-border: "#b86e86"
+  section-plum-muted: "#f6e7ed"
   background: "#ffffff"
   foreground: "#14212d"
   card: "#ffffff"
@@ -42,6 +45,9 @@ colors:
   section-ochre-border-dark: "#94702f"
   section-ochre-muted-dark: "#33291b"
   section-plum-dark: "#db7f9c"
+  section-plum-foreground-dark: "#2a0a16"
+  section-plum-border-dark: "#a35d75"
+  section-plum-muted-dark: "#35202a"
   background-dark: "#16212c"
   foreground-dark: "#e8eef4"
   card-dark: "#1c2935"
@@ -234,9 +240,9 @@ Cada color de sección pertenece a una sola sección. En la barra lateral marca 
 - **Azul de Inicio** (`section-blue`): Inicio. En claro coincide con `primary`; en oscuro, `section-blue-dark`.
 - **Verde de Admisiones** (`section-green`, con `section-green-foreground`): Admisiones. Su borde de controles es `section-green-border` (3.3:1 sobre blanco, igual que `input`) y el encabezado de tabla, `section-green-muted`. En oscuro, `section-green-dark`, `section-green-foreground-dark`, `section-green-border-dark` y `section-green-muted-dark`.
 - **Ocre de Huéspedes** (`section-ochre`, con `section-ochre-foreground`): Huéspedes. Su borde de controles es `section-ochre-border` (3.3:1 sobre blanco, igual que `input`) y el encabezado de tabla, `section-ochre-muted`. En oscuro, `section-ochre-dark` con texto oscuro encima (`section-ochre-foreground-dark`, 7.2:1), `section-ochre-border-dark` y `section-ochre-muted-dark`.
-- **Ciruela de Epicrisis** (`section-plum`): Epicrisis. En oscuro, `section-plum-dark`.
+- **Ciruela de Epicrisis** (`section-plum`, con `section-plum-foreground`): Epicrisis. Su borde de controles es `section-plum-border` (3.7:1 sobre blanco) y el encabezado de tabla, `section-plum-muted`. En oscuro, `section-plum-dark` con texto oscuro encima (`section-plum-foreground-dark`, 6.5:1), `section-plum-border-dark` y `section-plum-muted-dark`.
 
-Los cuatro colores llegan a 4.5:1 como texto sobre `sidebar` y sobre sus tintes de hover (10%) y activo (15%), en claro y en oscuro; por eso el ocre claro y los tres oscuros son más profundos o más claros que un color de ícono. Los destinos neutros llevan el ícono en `sidebar-foreground`; Reportes es neutro. Admisiones y Huéspedes llevan el tema completo; Epicrisis por ahora solo en la barra lateral.
+Los cuatro colores llegan a 4.5:1 como texto sobre `sidebar` y sobre sus tintes de hover (10%) y activo (15%), en claro y en oscuro; por eso el ocre claro y los tres oscuros son más profundos o más claros que un color de ícono. Los destinos neutros llevan el ícono en `sidebar-foreground`; Reportes es neutro. Admisiones, Huéspedes y Epicrisis llevan el tema completo.
 
 ### Tertiary
 
@@ -323,7 +329,7 @@ Son componentes de shadcn/ui con ajustes de tamaño por clase, sin cambios en `s
 - **Focus:** la línea pasa a `primary` y se engrosa con una segunda línea interna de 1 px; sin halo.
 - **Obligatorio:** rótulo compartido (`RequiredFieldLabel`) con asterisco en `destructive`, oculto para lectores de pantalla; el control lleva `required`.
 - **Error / Disabled:** los de shadcn/ui; todavía no se ejercitan en una superficie.
-- **Solo lectura:** al ver un registro con su mismo formulario (hoy, la entrevista de admisión, la internación del huésped y la evaluación física de ingreso), el campo conserva su caja y el texto va en `foreground`, a contraste completo; un campo vacío muestra «Sin cargar» en `muted-foreground`. Sin asterisco de obligatorio ni calendario; en Sí/No se ven las dos opciones con la elegida marcada.
+- **Solo lectura:** al ver un registro con su mismo formulario (hoy, la entrevista de admisión, la internación del huésped, la evaluación física de ingreso y la epicrisis), el campo conserva su caja y el texto va en `foreground`, a contraste completo; un campo vacío muestra «Sin cargar» en `muted-foreground`. Sin asterisco de obligatorio ni calendario; en Sí/No se ven las dos opciones con la elegida marcada.
 
 Este campo de línea es del acceso. Las pantallas de trabajo usan el `Input` de shadcn/ui con su caja, a 40 px de alto.
 
@@ -340,7 +346,7 @@ Este campo de línea es del acceso. Las pantallas de trabajo usan el `Input` de 
 
 ### Tema de sección
 
-Una sección con tema (hoy, Admisiones y Huéspedes) marca el panel con `data-section-theme`. Mientras está en pantalla, `primary`, `primary-foreground`, `ring`, `sidebar-ring` e `input` toman su color en toda la página, también en ventanas y menús, y `table-border` y `table-header` (neutros fuera de las secciones) pasan a su borde y su tinte. La variante outline de los botones, que en claro usa `border`, toma el borde de `input` dentro de la sección. El fondo no cambia.
+Una sección con tema (hoy, Admisiones, Huéspedes y Epicrisis) marca el panel con `data-section-theme`. Mientras está en pantalla, `primary`, `primary-foreground`, `ring`, `sidebar-ring` e `input` toman su color en toda la página, también en ventanas y menús, y `table-border` y `table-header` (neutros fuera de las secciones) pasan a su borde y su tinte. La variante outline de los botones, que en claro usa `border`, toma el borde de `input` dentro de la sección. El fondo no cambia.
 
 ### Título de pantalla
 
