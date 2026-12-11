@@ -19,11 +19,21 @@ test("RF-DOC-02, RF-DOC-06, CA-18: imprime la carpeta desde la ficha y el regist
 
   await page.goto(`/huespedes/${guestId}`);
   await signIn(page);
+  const folderPath = `/huespedes/${guestId}/carpeta`;
   const popup = page.waitForEvent("popup");
+  // El Chromium de Playwright no trae visor de PDF: la ventana queda sin URL, pero el pedido sale igual.
+  const popupResponse = page
+    .context()
+    .waitForEvent("response", (response) =>
+      response.url().endsWith(folderPath),
+    );
   await page.getByRole("button", { name: "Imprimir carpeta" }).click();
-  expect((await popup).url()).toContain(`/huespedes/${guestId}/carpeta`);
+  await popup;
+  const openedFolder = await popupResponse;
+  expect(openedFolder.status()).toBe(200);
+  expect(openedFolder.headers()["content-type"]).toBe("application/pdf");
 
-  const response = await page.request.get(`/huespedes/${guestId}/carpeta`);
+  const response = await page.request.get(folderPath);
 
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toBe("application/pdf");
