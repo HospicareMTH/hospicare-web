@@ -173,7 +173,7 @@ describe("adjuntos: apertura", () => {
     );
     await getDatabase()
       .update(attachments)
-      .set({ removedAt: new Date() })
+      .set({ removedAt: attachments.uploadedAt })
       .where(eq(attachments.id, attachmentId));
 
     for (const candidateId of [
