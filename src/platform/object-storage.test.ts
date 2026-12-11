@@ -8,6 +8,7 @@ import {
   createAttachmentDownloadUrl,
   createAttachmentUploadUrl,
   findAttachmentSize,
+  findStorageOrigin,
 } from "./object-storage";
 
 const PDF_CONTENT_TYPE = "application/pdf";
@@ -111,5 +112,26 @@ describe("almacenamiento de adjuntos", () => {
 
   it("RF-ADJ-04: informa que no existe un objeto que nunca se subió", async () => {
     expect(await findAttachmentSize(buildObjectKey())).toBeNull();
+  });
+});
+
+describe("findStorageOrigin", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("SP-06: devuelve el origen del almacenamiento configurado, sin la ruta", () => {
+    vi.stubEnv(
+      "STORAGE_ENDPOINT",
+      "https://almacenamiento.ejemplo.test/bucket",
+    );
+
+    expect(findStorageOrigin()).toBe("https://almacenamiento.ejemplo.test");
+  });
+
+  it("SP-06: no devuelve ningún origen si el almacenamiento no está configurado", () => {
+    vi.stubEnv("STORAGE_ENDPOINT", "");
+
+    expect(findStorageOrigin()).toBeUndefined();
   });
 });
