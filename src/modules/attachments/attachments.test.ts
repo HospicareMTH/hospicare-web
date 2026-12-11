@@ -180,7 +180,7 @@ describe("adjuntos: base", () => {
     await expect(
       getDatabase()
         .update(attachments)
-        .set({ removedAt: new Date() })
+        .set({ removedAt: attachments.uploadedAt })
         .where(eq(attachments.id, attachmentId)),
     ).resolves.toBeDefined();
   });
@@ -206,7 +206,10 @@ describe("adjuntos: base", () => {
     await runInTransactionAs(actorUserId, (transaction) =>
       transaction
         .update(attachments)
-        .set({ removedAt: new Date(), removedByUserId: actorUserId })
+        .set({
+          removedAt: attachments.uploadedAt,
+          removedByUserId: actorUserId,
+        })
         .where(eq(attachments.id, uploaded.id)),
     );
 
@@ -259,7 +262,7 @@ describe("adjuntos: base", () => {
     await expect(
       getDatabase()
         .update(attachmentUploads)
-        .set({ completedAt: new Date() })
+        .set({ completedAt: attachmentUploads.requestedAt })
         .where(eq(attachmentUploads.id, upload.id)),
     ).resolves.toBeDefined();
     await expect(
@@ -287,7 +290,10 @@ describe("adjuntos: destino para el registro de actividad", () => {
     await runInTransactionAs(actorUserId, (transaction) =>
       transaction
         .update(attachments)
-        .set({ removedAt: new Date(), removedByUserId: actorUserId })
+        .set({
+          removedAt: attachments.uploadedAt,
+          removedByUserId: actorUserId,
+        })
         .where(eq(attachments.id, interviewAttachmentId)),
     );
     const physicalEvaluationId = await insertFictitiousPhysicalEvaluationId();
