@@ -1092,7 +1092,7 @@ La aplicabilidad concreta de estas normas al hospice debe confirmarla asesoría 
 | SP-03 | Aprobación | Entorno protegido en GitHub con revisión requerida y rama protegida. |
 | SP-04 | Vía única | Publicación solo desde el flujo aprobado, sin despliegues automáticos paralelos ni manuales. |
 | SP-05 | Dependencias | Alertas de vulnerabilidades, escaneo de secretos e instalación con archivo de bloqueo. |
-| SP-06 | Cabeceras | CSP, `frame-ancestors`, `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy` desde la aplicación (R-17). |
+| SP-06 | Cabeceras | CSP, `frame-ancestors`, `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy` desde la aplicación (R-17). La CSP admite `'unsafe-inline'` en `script-src` mientras se use `cacheComponents`. |
 | SP-07 | Accesos | Doble factor en GitHub, Railway, Cloudflare y Resend. Cuentas nominales y tokens de alcance mínimo. |
 | SP-08 | Rotación | Secretos cada 90 días (propuesto) y ante cada baja de personal con acceso. |
 | SP-09 | Monitoreo | Errores con datos personales filtrados, alertas de caída y control externo de disponibilidad. |
