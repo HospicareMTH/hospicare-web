@@ -40,6 +40,18 @@ export type AttachmentDownload = {
 
 let objectStorage: ObjectStorage | undefined;
 
+const storageEndpointSchema = storageEnvironmentSchema.pick({
+  STORAGE_ENDPOINT: true,
+});
+
+export function findStorageOrigin(): string | undefined {
+  const environment = storageEndpointSchema.safeParse(process.env);
+  if (!environment.success) {
+    return undefined;
+  }
+  return new URL(environment.data.STORAGE_ENDPOINT).origin;
+}
+
 function getObjectStorage(): ObjectStorage {
   if (objectStorage) {
     return objectStorage;
