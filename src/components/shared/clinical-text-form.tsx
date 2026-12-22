@@ -1,6 +1,12 @@
 "use client";
 
-import { type FormEvent, useId, useState, useTransition } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useId,
+  useState,
+  useTransition,
+} from "react";
 
 import { errorDescriptionId } from "@/components/shared/form-fields";
 import { DIALOG_BUTTON_CLASS_NAME } from "@/components/shared/form-styles";
@@ -12,13 +18,15 @@ import { Textarea } from "@/components/ui/textarea";
 import type { TextLengthLimits } from "@/platform/field-validation";
 import type { ActionResult } from "@/platform/operation-result";
 
+type FieldErrors = Extract<ActionResult, { status: "invalid" }>["fieldErrors"];
+
 const NUMBER_FORMAT = new Intl.NumberFormat("es-AR");
 
 function describeLengthRange({ minLength, maxLength }: TextLengthLimits) {
   return `Entre ${NUMBER_FORMAT.format(minLength)} y ${NUMBER_FORMAT.format(maxLength)} caracteres.`;
 }
 
-// Texto clínico firmado: evoluciones, indicaciones y sus notas aclaratorias.
+// Texto clínico firmado: evoluciones, indicaciones, reuniones de equipo y sus notas aclaratorias.
 export function ClinicalTextForm({
   label,
   limits,
@@ -29,7 +37,9 @@ export function ClinicalTextForm({
   submitLabel,
   pendingLabel,
   successMessage,
+  leadingField,
   save,
+  onInvalid,
   onSaved,
   onCancel,
 }: {
@@ -42,7 +52,9 @@ export function ClinicalTextForm({
   submitLabel: string;
   pendingLabel: string;
   successMessage: string;
+  leadingField?: ReactNode;
   save: (input: { text: string }) => Promise<ActionResult>;
+  onInvalid?: (fieldErrors: FieldErrors) => void;
   onSaved?: () => void;
   onCancel?: () => void;
 }) {
@@ -59,6 +71,7 @@ export function ClinicalTextForm({
       const result = await runAction(() => save({ text }), successMessage);
       if (result?.status === "invalid") {
         setErrors(result.fieldErrors.text);
+        onInvalid?.(result.fieldErrors);
       }
       if (result?.status === "success") {
         setText("");
@@ -70,6 +83,7 @@ export function ClinicalTextForm({
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      {leadingField}
       <Field data-invalid={errors ? true : undefined}>
         <RequiredFieldLabel htmlFor={fieldId} className="text-base">
           {label}

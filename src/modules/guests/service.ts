@@ -217,7 +217,7 @@ export function isDniInActiveGuest(
 
 export const GUEST_REJECTION_MESSAGES = {
   notFound:
-    "No encontramos este huésped. Volvé a Huéspedes y buscalo de nuevo.",
+    "No encontramos este huésped. Volvé a Internaciones y buscalo de nuevo.",
   annulled: "Este huésped está anulado y ya no se puede modificar.",
   closedByEpicrisis:
     "El registro de este huésped está cerrado por una epicrisis activa: no se puede modificar.",

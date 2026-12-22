@@ -99,9 +99,7 @@ export function PendingInterviewsBlock({
       {interviews === null ? (
         <HomeBlockLoading />
       ) : interviews.length === 0 ? (
-        <HomeBlockEmptyText>
-          No hay entrevistas esperando una decisión.
-        </HomeBlockEmptyText>
+        <HomeBlockEmptyText>No hay entrevistas pendientes.</HomeBlockEmptyText>
       ) : (
         <ul className="flex flex-col gap-2">
           {interviews.map((interview) => (

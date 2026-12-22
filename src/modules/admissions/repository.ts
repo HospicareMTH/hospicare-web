@@ -4,7 +4,6 @@ import {
   count,
   desc,
   eq,
-  gte,
   inArray,
   isNotNull,
   isNull,
@@ -18,8 +17,6 @@ import {
   type DatabaseTransaction,
   getDatabase,
 } from "@/platform/database/client";
-import { toBusinessDateSql } from "@/platform/database/business-date";
-import type { DailyCount } from "@/platform/dates";
 import {
   containsNormalizedTextSql,
   normalizeTextSql,
@@ -407,22 +404,6 @@ export function listPendingDecisionInterviewRecords(
       asc(admissionInterviews.createdAt),
       asc(admissionInterviews.id),
     );
-}
-
-export function countActiveAdmissionInterviewsByBusinessDay(
-  windowStart: Date,
-): Promise<DailyCount[]> {
-  const businessDate = toBusinessDateSql(admissionInterviews.createdAt);
-  return getDatabase()
-    .select({ date: businessDate, count: count() })
-    .from(admissionInterviews)
-    .where(
-      and(
-        isNull(admissionInterviews.annulledAt),
-        gte(admissionInterviews.createdAt, windowStart),
-      ),
-    )
-    .groupBy(businessDate);
 }
 
 export async function countAdmissionInterviewsForReport(

@@ -99,7 +99,7 @@ export const PERMISSION_GROUPS = [
   },
   {
     key: "documentation",
-    label: "Documentación",
+    label: "Manual de uso",
     permissions: [{ key: "documentation.app.view", label: "Ver" }],
   },
   {
@@ -127,7 +127,7 @@ export const PERMISSION_GROUPS = [
   },
   {
     key: "guests",
-    label: "Huéspedes",
+    label: "Internaciones",
     permissions: [
       { key: "guests.records.view", label: "Ver huéspedes" },
       {
@@ -182,6 +182,19 @@ export const PERMISSION_GROUPS = [
       { key: "guests.medical_orders.create", label: "Crear indicaciones" },
       { key: "guests.medical_orders.update", label: "Modificar indicaciones" },
       { key: "guests.medical_orders.annul", label: "Anular indicaciones" },
+      { key: "guests.team_meetings.view", label: "Ver reuniones de equipo" },
+      {
+        key: "guests.team_meetings.create",
+        label: "Crear reuniones de equipo",
+      },
+      {
+        key: "guests.team_meetings.update",
+        label: "Modificar reuniones de equipo",
+      },
+      {
+        key: "guests.team_meetings.annul",
+        label: "Anular reuniones de equipo",
+      },
       { key: "guests.folders.print", label: "Imprimir carpetas completas" },
     ],
   },

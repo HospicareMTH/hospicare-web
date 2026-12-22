@@ -76,6 +76,26 @@ test("RF-ENT-04: se edita la entrevista y el detalle muestra el cambio", async (
   await expect(page.getByText("Última modificación el")).toBeVisible();
 });
 
+test("RF-ENT-02, RF-ENT-04: volver a tocar la opción elegida de un campo opcional la borra y se guarda vacía", async ({
+  page,
+}) => {
+  const interviewId = await insertNamedInterview("Nora");
+
+  await page.goto(`${ADMISSIONS_PATH}/${interviewId}/editar`);
+  await signIn(page);
+  const religion = page.getByRole("combobox", { name: "Religión" });
+  await expect(religion).toHaveText("Ninguna");
+  await religion.click();
+  await page.getByRole("option", { name: "Ninguna", exact: true }).click();
+  await expect(religion).toHaveText("Elegí una opción");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+
+  await expect(page).toHaveURL(`${ADMISSIONS_PATH}/${interviewId}`);
+  const savedReligion = page.getByRole("textbox", { name: "Religión" });
+  await expect(savedReligion).toHaveValue("");
+  await expect(savedReligion).toHaveAttribute("placeholder", "Sin cargar");
+});
+
 test("RF-ROL-08, RF-ROL-09: sin permiso de modificar no aparece Editar y la edición muestra acceso restringido", async ({
   page,
 }) => {

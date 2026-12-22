@@ -26,7 +26,7 @@ async function insertRecordGuest(
   return guest.id;
 }
 
-test("RF-ROL-09: sin permiso de Huéspedes la ficha muestra acceso restringido", async ({
+test("RF-ROL-09: sin permiso de Internaciones la ficha muestra acceso restringido", async ({
   page,
 }) => {
   const guestId = await insertRecordGuest(900_002);

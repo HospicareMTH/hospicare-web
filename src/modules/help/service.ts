@@ -29,6 +29,7 @@ import {
   ROLES_SECTION,
   SETTINGS_SECTION,
   SIGN_IN_SECTION,
+  TEAM_MEETINGS_SECTION,
   USERS_SECTION,
 } from "./manual-content";
 
@@ -79,6 +80,10 @@ const MANUAL_ENTRIES: readonly ManualEntry[] = [
     section: MEDICAL_ORDERS_SECTION,
     isVisibleTo: (access) =>
       hasPermission(access, "guests.medical_orders.view"),
+  },
+  {
+    section: TEAM_MEETINGS_SECTION,
+    isVisibleTo: (access) => hasPermission(access, "guests.team_meetings.view"),
   },
   {
     section: EPICRISES_SECTION,

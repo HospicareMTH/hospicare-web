@@ -9,8 +9,7 @@ import { HomeScreen } from "@/modules/dashboard";
 
 export const metadata: Metadata = {
   title: "Inicio",
-  description:
-    "Actividad de la semana, huéspedes internados y entrevistas a decidir.",
+  description: "Huéspedes internados y entrevistas pendientes.",
   robots: { index: false, follow: false },
 };
 

@@ -11,7 +11,11 @@ import {
   admissionInterviewDetailsSchema,
   type AdmissionInterviewDetailsInput,
 } from "./schemas";
-import { createAdmissionInterview, isDniInActiveInterview } from "./service";
+import {
+  createAdmissionInterview,
+  findAdmissionInterview,
+  isDniInActiveInterview,
+} from "./service";
 import {
   buildValidInput,
   createActorUserId,
@@ -86,7 +90,6 @@ describe("admisiones: esquema de la entrevista", () => {
     const fieldErrors = fieldErrorsOf(
       await buildValidInput({
         guestFirstName: "",
-        religionOptionId: "",
         intervieweeFullName: "A",
       }),
     );
@@ -94,7 +97,6 @@ describe("admisiones: esquema de la entrevista", () => {
     expect(fieldErrors.guestFirstName).toEqual([
       "El nombre debe tener al menos 2 caracteres.",
     ]);
-    expect(fieldErrors.religionOptionId).toEqual(["Elegí la religión."]);
     expect(fieldErrors.intervieweeFullName).toEqual([
       "El nombre y apellido del entrevistado debe tener al menos 2 caracteres.",
     ]);
@@ -148,6 +150,50 @@ describe("admisiones: alta de entrevista", () => {
     expect(stored.rows).toEqual([
       { guest_dni: "11222333", created_by_user_id: actorUserId },
     ]);
+  });
+
+  it("RF-ENT-02: guarda la entrevista sin información general, religión, ECOG ni tratamiento oncológico", async () => {
+    const actorUserId = await createActorUserId();
+    const withoutOptionalOptions = {
+      informationAwarenessOptionId: "",
+      religionOptionId: "",
+      ecogScoreOptionId: "",
+      oncologicalTreatmentOptionId: "",
+    };
+
+    const result = await createAdmissionInterview(
+      actorUserId,
+      parseDetails(
+        await buildValidInput({
+          ...withoutOptionalOptions,
+          religionDetail: "Detalle ficticio",
+        }),
+      ),
+    );
+
+    expect(result.status).toBe("success");
+    if (result.status !== "success") {
+      return;
+    }
+    const interview = await findAdmissionInterview(result.interviewId);
+    expect(interview?.details).toMatchObject({
+      ...withoutOptionalOptions,
+      religionDetail: "",
+    });
+  });
+
+  it("RF-ENT-02: sin religión no pide el detalle aunque no exista la opción Otra", async () => {
+    const actorUserId = await createActorUserId();
+    await getDatabase().execute(
+      sql`update catalog_options set system_key = null where catalog = 'religion'`,
+    );
+
+    const result = await createAdmissionInterview(
+      actorUserId,
+      parseDetails(await buildValidInput({ religionOptionId: "" })),
+    );
+
+    expect(result.status).toBe("success");
   });
 
   it("RF-ENT-02: con la religión Otra exige el detalle, y con otra religión lo descarta", async () => {

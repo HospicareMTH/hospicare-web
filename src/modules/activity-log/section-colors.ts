@@ -14,7 +14,7 @@ const EPICRISES_COLOR = EPICRISES_DESTINATION.color;
 
 export const ATTACHMENT_RESOURCE: AuditResource = "attachment";
 
-// RNF-27: la actividad de Admisiones, Huéspedes y Epicrisis lleva su color; la del resto del sistema, ninguno.
+// RNF-27: la actividad de Admisiones, Internaciones y Epicrisis lleva su color; la del resto del sistema, ninguno.
 const RESOURCE_SECTION_COLORS: Record<AuditResource, SectionColor | null> = {
   session: null,
   user: null,
@@ -43,6 +43,8 @@ const RESOURCE_SECTION_COLORS: Record<AuditResource, SectionColor | null> = {
   daily_evolution_clarification: GUESTS_COLOR,
   medical_order: GUESTS_COLOR,
   medical_order_clarification: GUESTS_COLOR,
+  team_meeting: GUESTS_COLOR,
+  team_meeting_clarification: GUESTS_COLOR,
   epicrisis: EPICRISES_COLOR,
   epicrisis_sedation_medication: EPICRISES_COLOR,
   epicrisis_sedation_reason: EPICRISES_COLOR,

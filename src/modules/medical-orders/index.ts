@@ -7,7 +7,6 @@ export {
 export { handleMedicalOrderPdfRequest } from "./pdf-route";
 export {
   countRecentMedicalOrders,
-  countRecentMedicalOrdersByDay,
   listMedicalOrderDocuments,
   type MedicalOrderDocument,
 } from "./service";

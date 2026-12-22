@@ -26,7 +26,7 @@ describe("buscador global", () => {
   it("RF-BUS-02, RF-ROL-03: el rol Usuario encuentra solo las pantallas y secciones que puede abrir", () => {
     expect(listLabels(["documentation.app.view"], "screens")).toEqual([
       "Inicio",
-      "Documentación",
+      "Manual de uso",
       "Mi cuenta",
     ]);
     expect(listLabels(["documentation.app.view"], "manual")).toEqual([
@@ -46,7 +46,7 @@ describe("buscador global", () => {
     expect(listLabels(permissions, "screens")).toEqual([
       "Inicio",
       "Administración",
-      "Documentación",
+      "Manual de uso",
       "Mi cuenta",
       "Registro de actividad",
     ]);

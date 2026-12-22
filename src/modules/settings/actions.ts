@@ -29,6 +29,7 @@ import {
   type EditWindowSettingKey,
   EPICRISIS_EDIT_WINDOW_KEY,
   MEDICAL_ORDER_EDIT_WINDOW_KEY,
+  TEAM_MEETING_EDIT_WINDOW_KEY,
 } from "./tables";
 
 export async function updateLastClinicalRecordNumberAction(
@@ -76,6 +77,12 @@ export async function updateMedicalOrderEditWindowAction(
   input: EditWindowInput,
 ): Promise<ActionResult> {
   return saveEditWindow(MEDICAL_ORDER_EDIT_WINDOW_KEY, input);
+}
+
+export async function updateTeamMeetingEditWindowAction(
+  input: EditWindowInput,
+): Promise<ActionResult> {
+  return saveEditWindow(TEAM_MEETING_EDIT_WINDOW_KEY, input);
 }
 
 const templateVersionSchema = z.iso.datetime({

@@ -4,8 +4,6 @@ import {
   type DatabaseTransaction,
   getDatabase,
 } from "@/platform/database/client";
-import { toBusinessDateSql } from "@/platform/database/business-date";
-import type { DailyCount } from "@/platform/dates";
 
 import { dailyEvolutionClarifications, dailyEvolutions } from "./tables";
 
@@ -136,24 +134,6 @@ export function listClarificationRecords(
       asc(dailyEvolutionClarifications.createdAt),
       asc(dailyEvolutionClarifications.id),
     );
-}
-
-export function countActiveDailyEvolutionsByBusinessDay(
-  windowStart: Date,
-  guestIds: readonly string[],
-): Promise<DailyCount[]> {
-  const businessDate = toBusinessDateSql(dailyEvolutions.createdAt);
-  return getDatabase()
-    .select({ date: businessDate, count: count() })
-    .from(dailyEvolutions)
-    .where(
-      and(
-        isNull(dailyEvolutions.annulledAt),
-        gte(dailyEvolutions.createdAt, windowStart),
-        inArray(dailyEvolutions.guestId, [...guestIds]),
-      ),
-    )
-    .groupBy(businessDate);
 }
 
 export async function countActiveDailyEvolutionsSince(

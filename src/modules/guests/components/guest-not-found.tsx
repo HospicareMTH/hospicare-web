@@ -15,11 +15,11 @@ export function GuestNotFound() {
     >
       <p className="text-base text-muted-foreground">
         Puede que la dirección esté incompleta. Buscalo desde el listado de
-        Huéspedes.
+        Internaciones.
       </p>
       <div>
         <Button asChild className={DIALOG_BUTTON_CLASS_NAME}>
-          <Link href={GUESTS_PATH}>Ir a Huéspedes</Link>
+          <Link href={GUESTS_PATH}>Ir a Internaciones</Link>
         </Button>
       </div>
     </SectionSheet>

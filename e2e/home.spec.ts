@@ -11,17 +11,13 @@ import {
 // Otra IP de documentación: estos ingresos no comparten el límite con los demás archivos.
 test.use({ extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.120" } });
 
-async function choosePersonalizeOption(
-  page: Page,
-  role: "menuitemcheckbox" | "menuitemradio",
-  name: string,
-) {
+async function choosePersonalizeOption(page: Page, name: string) {
   await page.getByRole("button", { name: "Personalizar" }).click();
-  await page.getByRole(role, { name }).click();
+  await page.getByRole("menuitemcheckbox", { name }).click();
   await page.keyboard.press("Escape");
 }
 
-test("7.2, RF-DAS-01, RF-DAS-03, RF-DAS-04: el inicio muestra lo de hoy y guarda la vista de cada persona", async ({
+test("7.2, RF-DAS-01, RF-DAS-03: el inicio muestra lo de hoy y guarda la vista de cada persona", async ({
   page,
 }) => {
   const [guest] = await insertGuest({
@@ -44,51 +40,36 @@ test("7.2, RF-DAS-01, RF-DAS-03, RF-DAS-04: el inicio muestra lo de hoy y guarda
   await page.goto("/");
   await signIn(page, FICTITIOUS_SUPER_USER.password, email);
 
-  const activity = page.getByRole("region", { name: "Actividad de la semana" });
-  await expect(activity.getByText("Evoluciones")).toBeVisible();
-  await expect(activity.getByText("Indicaciones")).toBeVisible();
-  await expect(activity.getByText("Entrevistas")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Actividad de la semana" }),
+  ).toHaveCount(0);
   await expect(
     page
       .getByRole("region", { name: "Huéspedes internados" })
       .getByRole("link", { name: /Irene Internada/ }),
   ).toHaveAttribute("href", `/huespedes/${guest.id}`);
   await expect(
-    page.getByRole("region", { name: "Entrevistas a decidir" }),
+    page.getByRole("region", { name: "Entrevistas pendientes" }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Nueva entrevista" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Nuevo huésped" })).toHaveCount(
     0,
   );
 
-  await choosePersonalizeOption(page, "menuitemradio", "Gráfico");
-  await choosePersonalizeOption(
-    page,
-    "menuitemcheckbox",
-    "Entrevistas a decidir",
-  );
+  await choosePersonalizeOption(page, "Entrevistas pendientes");
   await expect(
-    page.getByRole("region", { name: "Entrevistas a decidir" }),
+    page.getByRole("region", { name: "Entrevistas pendientes" }),
   ).toHaveCount(0);
 
   await page.reload();
   await expect(
-    page.getByRole("table", {
-      name: "Registros de cada día de los últimos 7 días",
-    }),
-  ).toBeAttached();
-  await expect(
-    page.getByRole("region", { name: "Entrevistas a decidir" }),
+    page.getByRole("region", { name: "Entrevistas pendientes" }),
   ).toHaveCount(0);
 
-  await choosePersonalizeOption(
-    page,
-    "menuitemcheckbox",
-    "Entrevistas a decidir",
-  );
+  await choosePersonalizeOption(page, "Entrevistas pendientes");
   await expect(
-    page.getByRole("region", { name: "Entrevistas a decidir" }),
+    page.getByRole("region", { name: "Entrevistas pendientes" }),
   ).toBeVisible();
 });

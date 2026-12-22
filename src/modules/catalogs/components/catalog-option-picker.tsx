@@ -112,6 +112,7 @@ export function CatalogOptionPicker({
   value,
   onValueChange,
   canCreate,
+  isRequired = false,
   isInvalid = false,
   isReadOnly = false,
 }: {
@@ -122,6 +123,7 @@ export function CatalogOptionPicker({
   value: string[];
   onValueChange: (selectedIds: string[]) => void;
   canCreate: boolean;
+  isRequired?: boolean;
   isInvalid?: boolean;
   isReadOnly?: boolean;
 }) {
@@ -168,7 +170,8 @@ export function CatalogOptionPicker({
 
   function choose(entryId: string) {
     if (selectionMode === "single") {
-      onValueChange([entryId]);
+      const isClearing = !isRequired && value.includes(entryId);
+      onValueChange(isClearing ? [] : [entryId]);
       setIsOpen(false);
       setSearch("");
       return;

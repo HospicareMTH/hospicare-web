@@ -41,11 +41,13 @@ function renderPicker({
   value = [],
   canCreate = true,
   catalog = "religion",
+  isRequired = false,
 }: {
   selectionMode?: CatalogSelectionMode;
   value?: string[];
   canCreate?: boolean;
   catalog?: "religion" | "healthcareProfessionals";
+  isRequired?: boolean;
 } = {}) {
   const onValueChange = vi.fn();
   render(
@@ -56,6 +58,7 @@ function renderPicker({
       value={value}
       onValueChange={onValueChange}
       canCreate={canCreate}
+      isRequired={isRequired}
     />,
   );
   fireEvent.click(screen.getByRole("combobox"));
@@ -73,6 +76,25 @@ describe("selector de opciones de catálogo", () => {
     const onValueChange = renderPicker();
 
     search("judio");
+    fireEvent.click(screen.getByRole("option", { name: "Judío" }));
+
+    expect(onValueChange).toHaveBeenCalledWith(["id-judio"]);
+  });
+
+  it("RF-ENT-02: en un campo opcional, volver a tocar la opción elegida la borra", () => {
+    const onValueChange = renderPicker({ value: ["id-judio"] });
+
+    fireEvent.click(screen.getByRole("option", { name: "Judío" }));
+
+    expect(onValueChange).toHaveBeenCalledWith([]);
+  });
+
+  it("RF-ENT-02: en un campo obligatorio, volver a tocar la opción elegida la conserva", () => {
+    const onValueChange = renderPicker({
+      value: ["id-judio"],
+      isRequired: true,
+    });
+
     fireEvent.click(screen.getByRole("option", { name: "Judío" }));
 
     expect(onValueChange).toHaveBeenCalledWith(["id-judio"]);

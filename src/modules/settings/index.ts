@@ -10,5 +10,6 @@ export {
   getEpicrisisEditWindow,
   getMedicalOrderEditWindow,
   getMedicalOrderTemplate,
+  getTeamMeetingEditWindow,
 } from "./service";
 export { SystemSettingsScreen } from "./components/system-settings-screen";

@@ -44,6 +44,10 @@ function listIndicators(report: ClinicalFollowUpReport): ReportIndicator[] {
       label: `Indicaciones registradas en los últimos ${report.windowDays} días`,
       value: report.recentMedicalOrderCount,
     },
+    {
+      label: `Reuniones de equipo registradas en los últimos ${report.windowDays} días`,
+      value: report.recentTeamMeetingCount,
+    },
   ];
 }
 
@@ -113,7 +117,7 @@ export function ClinicalFollowUpReportSection({
     <IndicatorReportSection
       titleId={REPORT_TITLE_ID}
       title="Seguimiento clínico"
-      description="Hallazgos de las evaluaciones de los huéspedes vigentes, promedio de la ESAS y actividad de la evolución diaria y de las indicaciones."
+      description="Hallazgos de las evaluaciones de los huéspedes vigentes, promedio de la ESAS y actividad de la evolución diaria, de las indicaciones y de las reuniones de equipo."
       link={null}
       indicators={listIndicators(report)}
     >

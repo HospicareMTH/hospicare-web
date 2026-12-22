@@ -3,9 +3,8 @@ import type { Metadata } from "next";
 import { ManualHome } from "@/modules/help";
 
 export const metadata: Metadata = {
-  title: "Documentación",
-  description:
-    "Manual de uso de Hospicare: qué hace cada función y cómo se usa.",
+  title: "Manual de uso",
+  description: "Qué hace cada función de Hospicare y cómo se usa.",
   robots: { index: false, follow: false },
 };
 

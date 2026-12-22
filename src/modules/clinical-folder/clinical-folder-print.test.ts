@@ -117,7 +117,7 @@ describe("carpeta completa: impresión", () => {
         ip_address: CLIENT_IP,
         user_agent: "Navegador de prueba",
         details: {
-          pageCount: 9,
+          pageCount: 10,
           includedAttachmentCount: 0,
           unprintableAttachmentCount: 0,
           excludedAttachmentCount: 0,
@@ -195,7 +195,7 @@ describe("carpeta completa: impresión", () => {
     ]);
     expect(response.status).toBe(200);
     await expect(listPrintEntries(guestId)).resolves.toMatchObject([
-      { details: { pageCount: 10 } },
+      { details: { pageCount: 11 } },
     ]);
   });
 
@@ -243,7 +243,7 @@ describe("carpeta completa: impresión", () => {
     ]);
     expect(response.status).toBe(200);
     await expect(listPrintEntries(guestId)).resolves.toMatchObject([
-      { details: { pageCount: 10 } },
+      { details: { pageCount: 11 } },
     ]);
   });
 
@@ -503,7 +503,7 @@ describe("carpeta completa: impresión", () => {
     ).resolves.toEqual({
       status: "rejected",
       message:
-        "No encontramos este huésped. Volvé a Huéspedes y buscalo de nuevo.",
+        "No encontramos este huésped. Volvé a Internaciones y buscalo de nuevo.",
     });
 
     await restrictSignedInUserTo(["guests.records.view"]);
@@ -581,7 +581,7 @@ describe("carpeta completa: impresión", () => {
     expect(response.status).toBe(404);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     await expect(response.text()).resolves.toBe(
-      "No encontramos este huésped. Volvé a Huéspedes y buscalo de nuevo.",
+      "No encontramos este huésped. Volvé a Internaciones y buscalo de nuevo.",
     );
     await expect(listPrintEntries(UNKNOWN_GUEST_ID)).resolves.toEqual([]);
   });

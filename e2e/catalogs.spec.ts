@@ -13,7 +13,7 @@ const CATALOGS_PATH = "/admin/catalogos";
 // Otra IP de documentación: estos ingresos no comparten el límite con los demás archivos.
 test.use({ extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.100" } });
 
-test("RF-CAT-01: el Super user recorre los catálogos de Admisiones y Huéspedes", async ({
+test("RF-CAT-01: el Super user recorre los catálogos de Admisiones y Internaciones", async ({
   page,
 }) => {
   await page.goto(CATALOGS_PATH);
@@ -29,7 +29,7 @@ test("RF-CAT-01: el Super user recorre los catálogos de Admisiones y Huéspedes
 
   await page
     .getByRole("navigation", { name: "Grupos de catálogos" })
-    .getByRole("link", { name: "Huéspedes", exact: true })
+    .getByRole("link", { name: "Internaciones", exact: true })
     .click();
   await expect(page).toHaveURL(/catalogo=motivo-de-internacion/);
   await expect(page.getByRole("combobox", { name: "Catálogo" })).toHaveText(
@@ -57,7 +57,7 @@ test("RF-ROL-09: un catálogo sin permiso muestra acceso restringido", async ({
     "Religión",
   );
   await expect(
-    page.getByRole("link", { name: "Huéspedes", exact: true }),
+    page.getByRole("link", { name: "Internaciones", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Nueva opción" })).toHaveCount(
     0,

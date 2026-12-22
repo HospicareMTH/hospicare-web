@@ -49,6 +49,7 @@ describe("manual funcional", () => {
       "evaluaciones",
       "evolucion-diaria",
       "indicaciones",
+      "reunion-de-equipo",
       "epicrisis",
       "carpeta-del-huesped",
       "usuarios",
@@ -105,7 +106,7 @@ describe("manual funcional", () => {
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "reportes"]);
   });
 
-  it("RF-MAN-02: Huéspedes, Evaluaciones, Evolución diaria, Indicaciones y Configuración se ven con su permiso de ver", () => {
+  it("RF-MAN-02: Internaciones, Evaluaciones, Evolución diaria, Indicaciones, Reunión de equipo y Configuración se ven con su permiso de ver", () => {
     expect(
       listSectionIds(["documentation.app.view", "guests.records.view"]),
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "huespedes"]);
@@ -150,6 +151,15 @@ describe("manual funcional", () => {
       "mi-cuenta",
       "inicio",
       "indicaciones",
+    ]);
+    expect(
+      listSectionIds(["documentation.app.view", "guests.team_meetings.view"]),
+    ).toEqual([
+      "como-se-usa",
+      "ingreso",
+      "mi-cuenta",
+      "inicio",
+      "reunion-de-equipo",
     ]);
     expect(
       listSectionIds(["documentation.app.view", "admin.system_settings.view"]),
@@ -231,10 +241,8 @@ describe("manual funcional", () => {
     ).find(({ id }) => id === "inicio");
 
     expect(section?.topics.map(({ title }) => title)).toEqual([
-      "Actividad de la semana",
       "Huéspedes internados",
-      "Entrevistas a decidir",
-      "Accesos rápidos",
+      "Entrevistas pendientes",
       "Personalizar el inicio",
     ]);
   });
@@ -251,6 +259,25 @@ describe("manual funcional", () => {
       "Corregir o anular una indicación",
       "Agregar una nota aclaratoria",
       "Imprimir una indicación",
+    ]);
+    expect(section?.states.map(({ name }) => name)).toEqual([
+      "Editable",
+      "Bloqueada",
+      "Anulada",
+    ]);
+  });
+
+  it("RF-MAN-02, RF-REU-01 a RF-REU-06: Reunión de equipo explica cómo registrarlas, corregirlas y aclararlas", () => {
+    const section = listVisibleManualSections(
+      createAccess(["documentation.app.view", "guests.team_meetings.view"]),
+    ).find(({ id }) => id === "reunion-de-equipo");
+
+    expect(section?.topics.map(({ title }) => title)).toEqual([
+      "Registrar una reunión",
+      "La firma",
+      "Ver las reuniones",
+      "Corregir o anular una reunión",
+      "Agregar una nota aclaratoria",
     ]);
     expect(section?.states.map(({ name }) => name)).toEqual([
       "Editable",
