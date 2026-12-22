@@ -218,7 +218,7 @@ describe("EpicrisisForm", () => {
       name: "¿Emitir la epicrisis de Persona Ficticia?",
     });
     expect(dialog).toHaveTextContent(
-      "El registro del huésped queda cerrado: no se van a poder cambiar sus datos, su admisión, sus evaluaciones ni sus evoluciones.",
+      "El registro del huésped queda cerrado: no se van a poder cambiar sus datos, su admisión, sus evaluaciones, sus evoluciones, sus indicaciones ni sus reuniones de equipo.",
     );
     expect(dialog).toHaveTextContent(
       "Vas a poder corregirla o anularla durante 24 horas.",

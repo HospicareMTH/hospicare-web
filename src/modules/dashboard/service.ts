@@ -50,6 +50,7 @@ import {
   listGuestsInCare,
 } from "@/modules/guests";
 import { countRecentMedicalOrders } from "@/modules/medical-orders";
+import { countRecentTeamMeetings } from "@/modules/team-meetings";
 import { runInTransactionAs } from "@/platform/database/client";
 import { getReportWindowStart, REPORT_WINDOW_DAYS } from "@/platform/dates";
 import { type OperationResult, SUCCESS } from "@/platform/operation-result";
@@ -178,6 +179,8 @@ const CLINICAL_RECORD_CREATED_ACTIONS = [
   "daily_evolution_clarification.created",
   "medical_order.created",
   "medical_order_clarification.created",
+  "team_meeting.created",
+  "team_meeting_clarification.created",
   "attachment.uploaded",
   "epicrisis.created",
 ];
@@ -277,6 +280,7 @@ export type ClinicalFollowUpReport = EvaluationFindingsReport & {
   windowDays: number;
   recentDailyEvolutionCount: number;
   recentMedicalOrderCount: number;
+  recentTeamMeetingCount: number;
 };
 
 export async function getClinicalFollowUpReportFor(
@@ -291,6 +295,7 @@ export async function getClinicalFollowUpReportFor(
     windowDays: REPORT_WINDOW_DAYS,
     recentDailyEvolutionCount: await countRecentDailyEvolutions(now),
     recentMedicalOrderCount: await countRecentMedicalOrders(now),
+    recentTeamMeetingCount: await countRecentTeamMeetings(now),
   };
 }
 

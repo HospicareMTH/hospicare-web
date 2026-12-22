@@ -48,6 +48,7 @@ type GuestScreenProps = {
   searchParams: Promise<SearchParams>;
   renderDailyEvolutions: (guest: GuestTabSlot) => ReactNode;
   renderMedicalOrders: (guest: GuestTabSlot) => ReactNode;
+  renderTeamMeetings: (guest: GuestTabSlot) => ReactNode;
   renderEvaluations: (guest: GuestTabSlot) => ReactNode;
   renderEpicrisis: (guest: GuestTabSlot) => ReactNode;
   loadFolderPrintOptions: LoadFolderPrintOptions;
@@ -89,6 +90,7 @@ async function GuestContent({
   searchParams,
   renderDailyEvolutions,
   renderMedicalOrders,
+  renderTeamMeetings,
   renderEvaluations,
   renderEpicrisis,
   loadFolderPrintOptions,
@@ -157,6 +159,13 @@ async function GuestContent({
       value: "evaluaciones",
       label: "Evaluaciones",
       content: renderEvaluations(tabSlot),
+    });
+  }
+  if (hasPermission(access, "guests.team_meetings.view")) {
+    panels.push({
+      value: "reunion-de-equipo",
+      label: "Reunión de equipo",
+      content: renderTeamMeetings(tabSlot),
     });
   }
   const initialTab = panels.some(({ value }) => value === requestedTab)

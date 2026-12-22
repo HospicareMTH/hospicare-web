@@ -129,6 +129,7 @@ export const GUEST_TABS = [
   "evolucion-diaria",
   "indicaciones",
   "evaluaciones",
+  "reunion-de-equipo",
 ] as const;
 
 export type GuestTab = (typeof GUEST_TABS)[number];

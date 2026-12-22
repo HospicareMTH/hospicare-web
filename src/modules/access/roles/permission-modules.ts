@@ -190,6 +190,12 @@ export const PERMISSION_MODULES: readonly PermissionModule[] = [
         permissions: listGroupPermissions("guests", "guests.medical_orders."),
       },
       {
+        key: "guests-team-meetings",
+        title: "Reunión de equipo",
+        keywords: ["resumen", "interdisciplinaria"],
+        permissions: listGroupPermissions("guests", "guests.team_meetings."),
+      },
+      {
         key: "guests-folders",
         title: "Carpeta",
         keywords: [],

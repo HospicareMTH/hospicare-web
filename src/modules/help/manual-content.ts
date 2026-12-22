@@ -261,7 +261,7 @@ export const REPORTS_SECTION: ManualSection = {
       title: "Operación general",
       paragraphs: [
         "Muestra cuántos huéspedes están en internación, es decir, vigentes y sin epicrisis activa, y cuántas entrevistas vigentes esperan una decisión sobre el ingreso.",
-        "También muestra cuántos registros clínicos se cargaron en los últimos 7 días: entrevistas, huéspedes, evaluaciones, evoluciones, indicaciones, notas aclaratorias, adjuntos y epicrisis. Cuenta también los que después se anularon, porque igual se cargaron.",
+        "También muestra cuántos registros clínicos se cargaron en los últimos 7 días: entrevistas, huéspedes, evaluaciones, evoluciones, indicaciones, reuniones de equipo, notas aclaratorias, adjuntos y epicrisis. Cuenta también los que después se anularon, porque igual se cargaron.",
       ],
       steps: [],
     },
@@ -294,7 +294,7 @@ export const REPORTS_SECTION: ManualSection = {
       title: "Seguimiento clínico",
       paragraphs: [
         "Entre los huéspedes vigentes que tienen evaluación CAM, muestra cuántos tienen delirium probable. Entre los que tienen evaluación física de ingreso, cuántos tienen úlceras por presión.",
-        "También muestra cuántas evoluciones diarias y cuántas indicaciones se registraron en los últimos 7 días. Las anuladas y las de huéspedes anulados no se cuentan.",
+        "También muestra cuántas evoluciones diarias, indicaciones y reuniones de equipo se registraron en los últimos 7 días. Las anuladas y las de huéspedes anulados no se cuentan.",
         "La tabla de la ESAS muestra el promedio de cada síntoma, de 0 a 10, entre los huéspedes vigentes que tienen evaluación física de ingreso. Debajo dice sobre cuántos huéspedes se calculó.",
       ],
       steps: [],
@@ -759,7 +759,7 @@ export const GUESTS_SECTION: ManualSection = {
       paragraphs: [
         "La pestaña Internación muestra el mismo formulario del alta y la edición, con los datos en solo lectura. Donde no se cargó nada, dice «Sin cargar». Arriba figuran el número de historia clínica, el origen, quién cargó al huésped y quién lo modificó por última vez.",
         "El origen dice «Admisión» o «Sin entrevista». Si vino de una entrevista y tu rol puede ver entrevistas, «Ver la entrevista» la abre.",
-        "Según tus permisos, también ves las pestañas Evolución diaria, Indicaciones y Evaluaciones.",
+        "Según tus permisos, también ves las pestañas Evolución diaria, Indicaciones, Evaluaciones y Reunión de equipo.",
         "Si el huésped tiene una epicrisis activa, la ficha avisa que el registro está cerrado y, si tu rol puede ver epicrisis, «Ver la epicrisis» la abre. Si no la tiene y tu rol puede emitirla, aparece «Emitir epicrisis».",
         "Si tu rol puede imprimir carpetas, «Imprimir carpeta» abre todo lo registrado del huésped en un solo PDF. Está explicado en Carpeta del huésped.",
       ],
@@ -777,7 +777,7 @@ export const GUESTS_SECTION: ManualSection = {
       title: "Anular un huésped",
       paragraphs: [
         "«Anular», en la ficha o en el menú de la fila, pide un motivo de 10 a 500 caracteres.",
-        "El huésped anulado sale del listado y ya no se puede modificar, ni cargarle evaluaciones o evoluciones. No se borra: su ficha muestra quién lo anuló, cuándo y por qué. Su número de historia clínica no se vuelve a usar. La anulación no se puede deshacer.",
+        "El huésped anulado sale del listado y ya no se puede modificar, ni cargarle evaluaciones, evoluciones, indicaciones o reuniones de equipo. No se borra: su ficha muestra quién lo anuló, cuándo y por qué. Su número de historia clínica no se vuelve a usar. La anulación no se puede deshacer.",
         "Si vino de una entrevista, la entrevista vuelve a quedar sin aceptar.",
       ],
       steps: [],
@@ -787,12 +787,12 @@ export const GUESTS_SECTION: ManualSection = {
     {
       name: "Vigente",
       description:
-        "Aparece en el listado. Se puede editar y anular, y se le cargan evaluaciones y evoluciones.",
+        "Aparece en el listado. Se puede editar y anular, y se le cargan evaluaciones, evoluciones, indicaciones y reuniones de equipo.",
     },
     {
       name: "Bloqueado",
       description:
-        "Tiene una epicrisis activa. Sigue en el listado y se puede consultar, pero no se puede editar ni anular, ni cargarle evaluaciones o evoluciones. La ficha avisa que el registro está cerrado.",
+        "Tiene una epicrisis activa. Sigue en el listado y se puede consultar, pero no se puede editar ni anular, ni cargarle evaluaciones, evoluciones, indicaciones o reuniones de equipo. La ficha avisa que el registro está cerrado.",
     },
     {
       name: "Anulado",
@@ -1071,6 +1071,92 @@ export const MEDICAL_ORDERS_SECTION: ManualSection = {
   ],
 };
 
+export const TEAM_MEETINGS_SECTION: ManualSection = {
+  id: "reunion-de-equipo",
+  title: "Reunión de equipo",
+  summary:
+    "Cómo registrar, consultar, corregir, anular y aclarar las reuniones de equipo de un huésped.",
+  audience:
+    "Quienes tengan permiso para ver reuniones de equipo. Registrar y agregar notas aclaratorias piden «Crear reuniones de equipo»; corregir y anular, sus permisos propios.",
+  topics: [
+    {
+      title: "Registrar una reunión",
+      paragraphs: [
+        "La fecha es la del día en que se hizo la reunión. No puede ser posterior a hoy, y puede ser anterior a la internación.",
+        "Se pueden registrar varias reuniones del mismo día. Si no se puede registrar, la fecha y el texto quedan en los campos para que los corrijas.",
+      ],
+      steps: [
+        "En la ficha del huésped, abrí la pestaña Reunión de equipo.",
+        "Completá la fecha de la reunión.",
+        "Escribí el resumen, entre 10 y 10.000 caracteres.",
+        "Tocá «Registrar reunión».",
+      ],
+    },
+    {
+      title: "La firma",
+      paragraphs: [
+        "Cada reunión se firma igual que una evolución: con la especialidad del profesional de salud que tiene tu mismo correo o, si no lo hay, con el nombre de tu rol. Antes de registrar ves «Se firma como …».",
+        "La firma no cambia aunque después cambien tu rol o tu especialidad.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Ver las reuniones",
+      paragraphs: [
+        "La lista va por fecha de reunión, de la más reciente a la más antigua. Cada una muestra esa fecha, cuándo se registró, su autor, su firma y el resumen. «Modificada el …» indica que se corrigió. Las notas aclaratorias aparecen debajo de su reunión.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Corregir o anular una reunión",
+      paragraphs: [
+        "Solo quien la registró puede corregirla o anularla, y solo dentro de la ventana de edición. Mientras se pueda, ves «Podés corregirla hasta el …». Después queda «Bloqueada».",
+        "«Editar» te deja cambiar la fecha y el resumen, y guardarlos con «Guardar cambios».",
+        "«Anular» pide un motivo de 10 a 500 caracteres. La reunión sale del historial y ya no se puede modificar ni aclarar. No se borra: quedan registrados quién la anuló, cuándo y el motivo. No se puede deshacer.",
+      ],
+      steps: [],
+    },
+    {
+      title: "Agregar una nota aclaratoria",
+      paragraphs: [
+        "Sirve para completar o aclarar una reunión, también cuando ya está bloqueada. La puede agregar cualquiera con permiso para crear reuniones de equipo. Las notas no se pueden corregir ni anular.",
+      ],
+      steps: [
+        "Tocá «Agregar nota aclaratoria» en la reunión.",
+        "Escribí la nota, entre 10 y 5000 caracteres.",
+        "Tocá «Guardar nota».",
+      ],
+    },
+  ],
+  states: [
+    {
+      name: "Editable",
+      description:
+        "Está dentro de la ventana de edición. Su autor puede corregirla o anularla.",
+    },
+    {
+      name: "Bloqueada",
+      description:
+        "Pasó la ventana de edición. Solo se le pueden agregar notas aclaratorias. Si el huésped tiene una epicrisis activa, todas sus reuniones quedan bloqueadas y tampoco se pueden agregar notas.",
+    },
+    {
+      name: "Anulada",
+      description:
+        "Salió del historial. Consta en el registro de actividad y se imprime en la carpeta del huésped, marcada como anulada.",
+    },
+  ],
+  rules: [
+    "Las reuniones no se borran: se anulan con un motivo.",
+    "La ventana de edición se fija en Configuración y cada reunión toma la vigente al registrarse. Si la ventana cambia después, las reuniones ya registradas conservan su límite.",
+    "A un huésped anulado o con una epicrisis activa no se le pueden registrar reuniones.",
+    "Cada registro, corrección, anulación y nota queda en el registro de actividad.",
+  ],
+  decisions: [
+    "Solo el autor corrige su reunión, para que lo escrito responda siempre a quien lo firmó.",
+    "Las correcciones tienen un plazo para que el registro quede firme. Después, lo que haga falta se agrega como nota aclaratoria.",
+  ],
+};
+
 export const EPICRISES_SECTION: ManualSection = {
   id: "epicrisis",
   title: "Epicrisis",
@@ -1094,7 +1180,7 @@ export const EPICRISES_SECTION: ManualSection = {
         "Se emite desde la ficha del huésped o desde «Emitir epicrisis» en el listado, eligiendo entre los huéspedes vigentes. Si el huésped ya tiene una epicrisis activa, se abre esa en lugar de emitir otra.",
         "El formulario llega con datos cargados: de la entrevista de admisión, la enfermedad oncológica, la metástasis, la enfermedad no oncológica y el opioide; del huésped, la obra social y el inicio de atención, que es la fecha de internación. El fin de atención es hoy. Si la entrevista está anulada o el huésped no tiene entrevista, esos datos quedan vacíos. Todo se puede cambiar antes de emitir.",
         "Son obligatorios el motivo, el conocimiento del diagnóstico y la vía de hidratación. Algunas respuestas habilitan otros datos, que también pasan a ser obligatorios: por ejemplo, con motivo Fallecimiento se pide el lugar.",
-        "Antes de emitir se pide una confirmación. Desde la emisión, el registro del huésped queda cerrado: no se pueden cambiar sus datos, su admisión, sus evaluaciones ni sus evoluciones.",
+        "Antes de emitir se pide una confirmación. Desde la emisión, el registro del huésped queda cerrado: no se pueden cambiar sus datos, su admisión, sus evaluaciones, sus evoluciones, sus indicaciones ni sus reuniones de equipo.",
       ],
       steps: [
         "Tocá «Emitir epicrisis».",
@@ -1123,7 +1209,7 @@ export const EPICRISES_SECTION: ManualSection = {
       title: "Anular una epicrisis",
       paragraphs: [
         "«Anular», en la epicrisis o en el menú de la fila, pide un motivo de 10 a 500 caracteres. Puede anularla cualquiera con permiso para anular epicrisis, mientras está activa y antes de su límite.",
-        "Al anularla, el registro del huésped se vuelve a abrir: se pueden cambiar sus datos, su admisión, sus evaluaciones y sus evoluciones, y emitir otra epicrisis. La epicrisis anulada no se borra: sigue en el listado y muestra quién la anuló, cuándo y por qué. La anulación no se puede deshacer.",
+        "Al anularla, el registro del huésped se vuelve a abrir: se pueden cambiar sus datos, su admisión, sus evaluaciones, sus evoluciones, sus indicaciones y sus reuniones de equipo, y emitir otra epicrisis. La epicrisis anulada no se borra: sigue en el listado y muestra quién la anuló, cuándo y por qué. La anulación no se puede deshacer.",
       ],
       steps: [],
     },
@@ -1191,10 +1277,11 @@ export const CLINICAL_FOLDER_SECTION: ManualSection = {
       title: "Qué contiene",
       paragraphs: [
         "Empieza con una portada con el nombre, el DNI, el número de historia clínica, la fecha de internación, el estado del huésped y quién generó la carpeta y cuándo. En la hoja siguiente, el índice da la página de cada parte y de cada adjunto.",
-        "Después siguen, siempre en este orden y cada una en hoja nueva: Admisión, Internación, Evaluaciones, Evolución diaria, Indicaciones, Anexos y Epicrisis. Si una parte no tiene registros, lo dice.",
+        "Después siguen, siempre en este orden y cada una en hoja nueva: Admisión, Internación, Evaluaciones, Evolución diaria, Indicaciones, Reunión de equipo, Anexos y Epicrisis. Si una parte no tiene registros, lo dice.",
         "Internación empieza con el número de historia clínica y termina con un resumen de ingreso: el ECOG y la ESAS de la evaluación física de ingreso, y la fecha y el resultado de la CAM. Evaluaciones muestra completas la evaluación CAM y la evaluación física de ingreso, una debajo de la otra.",
         "Los registros van del más antiguo al más reciente. Las evoluciones anuladas se imprimen en su lugar, con quién las anuló, cuándo y por qué, y las notas aclaratorias van debajo de su evolución. Una entrevista anulada se imprime con la marca «ENTREVISTA ANULADA» y su motivo.",
         "Cada indicación empieza en hoja nueva y se imprime igual que su PDF propio, con sus notas aclaratorias y su firma. Las anuladas también entran, con la marca «ANULADA», quién la anuló, cuándo y por qué.",
+        "Las reuniones de equipo van por fecha de reunión, con sus notas aclaratorias debajo. Las anuladas se imprimen en su lugar, con quién las anuló, cuándo y por qué.",
         "Cada epicrisis se imprime igual que su PDF propio, con su firma y su estado, también las anuladas que elegiste incluir. Si dejaste afuera alguna, la parte Epicrisis y el índice dicen cuántas.",
         "Todas las hojas llevan la marca de agua, el nombre, el número de historia clínica y el DNI del huésped, y «Página X de Y», incluidas las de los adjuntos.",
       ],
@@ -1213,11 +1300,11 @@ export const CLINICAL_FOLDER_SECTION: ManualSection = {
   states: [],
   rules: [
     "Imprimir la carpeta pide dos permisos: ver huéspedes e imprimir carpetas completas.",
-    "La carpeta sale completa aunque tu rol no pueda ver alguna de sus partes, como las evoluciones, las indicaciones o los adjuntos.",
+    "La carpeta sale completa aunque tu rol no pueda ver alguna de sus partes, como las evoluciones, las indicaciones, las reuniones de equipo o los adjuntos.",
     "Cada carpeta impresa queda en el registro de actividad con quién la generó, cuándo, cuántas páginas tiene, cuántos adjuntos se incluyeron, no se pudieron imprimir o se dejaron afuera, y cuántas epicrisis anuladas se dejaron afuera. Si no se puede registrar, la carpeta no se entrega.",
   ],
   decisions: [
-    "Las evoluciones, indicaciones y entrevistas anuladas se imprimen marcadas, para que la carpeta muestre todo lo que pasó.",
+    "Las evoluciones, indicaciones, reuniones de equipo y entrevistas anuladas se imprimen marcadas, para que la carpeta muestre todo lo que pasó.",
     "Solo entran los adjuntos vigentes: un adjunto eliminado deja de formar parte del registro del huésped.",
     "Quien imprime decide si incluye las epicrisis anuladas y los adjuntos. La carpeta siempre dice cuántos quedaron afuera, para que se sepa que no está todo.",
   ],
@@ -1227,7 +1314,7 @@ export const SETTINGS_SECTION: ManualSection = {
   id: "configuracion",
   title: "Configuración",
   summary:
-    "Cómo cambiar el último número de historia clínica asignado, las ventanas de edición de las epicrisis, las evoluciones diarias y las indicaciones, y la plantilla de indicaciones.",
+    "Cómo cambiar el último número de historia clínica asignado, las ventanas de edición de las epicrisis, las evoluciones diarias, las indicaciones y las reuniones de equipo, y la plantilla de indicaciones.",
   audience:
     "Quienes tengan permiso para ver la configuración. Cambiarla pide el permiso de modificar.",
   topics: [
@@ -1287,6 +1374,17 @@ export const SETTINGS_SECTION: ManualSection = {
       ],
       steps: ["Corregí el texto en el campo.", "Tocá «Guardar plantilla»."],
     },
+    {
+      title: "Ventana de edición de reuniones de equipo",
+      paragraphs: [
+        "Define cuánto tiempo después de registrarla su autor puede corregir o anular una reunión. Con «Bloqueo inmediato» no se puede corregir nunca. Con «Durante un tiempo» elegís la cantidad y la unidad (minutos, horas o días), de 1 minuto a 30 días. Empieza en 24 horas.",
+        "Vale para las reuniones que se registren desde ahora: las anteriores conservan su límite.",
+      ],
+      steps: [
+        "Elegí el modo y, si corresponde, la cantidad y la unidad.",
+        "Tocá «Guardar ventana».",
+      ],
+    },
   ],
   states: [],
   rules: [
@@ -1297,7 +1395,7 @@ export const SETTINGS_SECTION: ManualSection = {
   ],
   decisions: [
     "El número no puede bajar para que dos huéspedes nunca compartan historia clínica.",
-    "Cada epicrisis, evolución e indicación guarda su límite al crearse, para que un cambio de configuración no reabra ni cierre documentos que ya existen.",
+    "Cada epicrisis, evolución, indicación y reunión de equipo guarda su límite al crearse, para que un cambio de configuración no reabra ni cierre documentos que ya existen.",
     "Cada indicación guarda su texto completo: cambiar la plantilla no modifica las indicaciones ya registradas.",
   ],
 };

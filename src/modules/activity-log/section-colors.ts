@@ -43,6 +43,8 @@ const RESOURCE_SECTION_COLORS: Record<AuditResource, SectionColor | null> = {
   daily_evolution_clarification: GUESTS_COLOR,
   medical_order: GUESTS_COLOR,
   medical_order_clarification: GUESTS_COLOR,
+  team_meeting: GUESTS_COLOR,
+  team_meeting_clarification: GUESTS_COLOR,
   epicrisis: EPICRISES_COLOR,
   epicrisis_sedation_medication: EPICRISES_COLOR,
   epicrisis_sedation_reason: EPICRISES_COLOR,

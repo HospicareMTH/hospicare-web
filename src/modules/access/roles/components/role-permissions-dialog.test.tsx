@@ -64,7 +64,7 @@ describe("RF-ROL-06: ventana de permisos de un rol", () => {
     renderDialog();
 
     const modules = screen.getByRole("navigation", { name: "Módulos" });
-    expect(modules).toHaveTextContent("Internaciones1 de 24");
+    expect(modules).toHaveTextContent("Internaciones1 de 28");
     expect(
       screen.getByRole("heading", { level: 3, name: "Admisiones" }),
     ).toBeVisible();

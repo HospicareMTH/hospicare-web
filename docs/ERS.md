@@ -29,7 +29,8 @@ Dirigida a la dirección y equipo clínico del hospice (validación), a quienes 
 | Huésped | Persona internada o atendida por el hospice, con ficha propia. |
 | Evolución diaria | Nota clínica de seguimiento, firmada con rol profesional. |
 | Indicación | Orden médica y de cuidados para un huésped, firmada con rol profesional, que parte de una plantilla estándar. |
-| Nota aclaratoria | Agregado vinculado a una evolución o a una indicación que no modifica su texto. |
+| Reunión de equipo | Resumen de una reunión del equipo sobre un huésped, con su fecha, firmado con rol profesional. |
+| Nota aclaratoria | Agregado vinculado a una evolución, a una indicación o a una reunión de equipo que no modifica su texto. |
 | CAM | Confusion Assessment Method: evaluación estructurada de delirium. |
 | ESAS | Escala de síntomas del 0 al 10 que usa la evaluación física (dolor, cansancio, náuseas, etc.). |
 | ECOG | Escala de estado funcional. |
@@ -120,7 +121,7 @@ El sistema tiene 30 pantallas y 2 documentos PDF, organizados en 8 destinos de n
 | `/admisiones/[id]/editar` | Edición de entrevista | `admissions.interviews.update` |
 | `/huespedes` | Listado de huéspedes | `guests.records.view` |
 | `/huespedes/nuevo` | Alta manual | `guests.records.manual_create` |
-| `/huespedes/[id]` | Ficha con 4 pestañas | `guests.records.view` |
+| `/huespedes/[id]` | Ficha con 5 pestañas | `guests.records.view` |
 | `/huespedes/[id]/editar` | Edición de huésped | `guests.records.update` |
 | `/huespedes/[id]/evaluacion-fisica` | Evaluación física de ingreso: carga y consulta en solo lectura | `guests.physical_evaluations.view`; cargar pide `guests.physical_evaluations.create` |
 | `/huespedes/[id]/evaluacion-fisica/editar` | Modificación de la evaluación física de ingreso | `guests.physical_evaluations.update` |
@@ -192,7 +193,7 @@ El control de acceso se basa en roles dinámicos sobre un catálogo fijo de 94 p
 | Dashboard | 7 | Ver cada reporte |
 | Manual de uso | 1 | Ver |
 | Admisiones | 8 | Entrevistas: ver, crear, modificar, anular y exportar. Adjuntos: ver, crear y eliminar |
-| Internaciones | 24 | Registros (6, incluido exportar), CAM (3: ver, crear y modificar), evaluación física (3: ver, crear y modificar), adjuntos de la evaluación física (3: ver, crear y eliminar), evoluciones (4), indicaciones (4: ver, crear, modificar y anular) e imprimir carpeta (1) |
+| Internaciones | 28 | Registros (6, incluido exportar), CAM (3: ver, crear y modificar), evaluación física (3: ver, crear y modificar), adjuntos de la evaluación física (3: ver, crear y eliminar), evoluciones (4), indicaciones (4: ver, crear, modificar y anular), reuniones de equipo (4: ver, crear, modificar y anular) e imprimir carpeta (1) |
 | Epicrisis | 5 | Ver, crear, modificar, anular y exportar |
 | Configuración | 2 | Ver y modificar |
 | Registro de actividad | 2 | Ver y exportar |
@@ -222,10 +223,11 @@ El control de acceso se basa en roles dinámicos sobre un catálogo fijo de 94 p
 | RF-INV-05 | El listado debe filtrar por estado y rol. | Pendientes, aceptadas y revocadas. |
 | RF-CFG-01 | Administración debe poder configurar la ventana de edición de epicrisis. | Bloqueo inmediato o duración de 1 minuto a 30 días, en minutos, horas o días. Valor inicial: 24 horas. |
 | RF-CFG-02 | Administración debe poder configurar la ventana de edición de evoluciones diarias. | Mismas opciones y valor inicial. |
-| RF-CFG-03 | El cambio de ventana debe respetar el alcance de cada documento. | Vale solo para los documentos nuevos: el límite de edición se fija al emitir la epicrisis o al registrar la evolución o la indicación. |
+| RF-CFG-03 | El cambio de ventana debe respetar el alcance de cada documento. | Vale solo para los documentos nuevos: el límite de edición se fija al emitir la epicrisis o al registrar la evolución, la indicación o la reunión de equipo. |
 | RF-CFG-04 | Administración debe poder configurar el último número de historia clínica asignado. | Entero mayor o igual que 0, y nunca menor que el último número ya asignado. Valor inicial: 0. El siguiente huésped que se cree toma ese número más 1. |
 | RF-CFG-05 | Administración debe poder configurar la ventana de edición de indicaciones. | Mismas opciones y valor inicial que RF-CFG-01. |
 | RF-CFG-06 | Administración debe poder configurar la plantilla de indicaciones. | Texto de hasta 10.000 caracteres. Valor inicial: el bloque "Generales" de la planilla Indicaciones médicas del hospice, copiado tal cual. Un cambio vale solo para las indicaciones nuevas: las ya registradas conservan su texto. |
+| RF-CFG-07 | Administración debe poder configurar la ventana de edición de reuniones de equipo. | Mismas opciones y valor inicial que RF-CFG-01. |
 | RF-LOG-01 | Administración debe poder consultar el registro de actividad. | Solo lectura. Fecha, acción, operación, recurso, responsable y estado; usuario afectado, IP y navegador como columnas opcionales. Sin responsable figura Sistema. |
 | RF-LOG-02 | El registro de actividad debe permitir buscar, filtrar, ordenar y exportar. | Búsqueda por acción o responsable. Filtros por operación y recurso. Orden por fecha, de la más reciente a la más antigua por defecto. 50, 100 o 150 filas por página, como todo listado. |
 
@@ -277,7 +279,7 @@ El registro clínico sigue un ciclo único: entrevista, huésped, seguimiento y 
 | RF-HUE-01 | El personal debe poder listar huéspedes vigentes. | Muestra el número de historia clínica. Busca por huésped, DNI, número de historia clínica u obra social. Filtra por origen: admisión o sin entrevista. Ordena por fecha de internación, huésped, DNI o creación. Exporta. Excluye anulados. |
 | RF-HUE-02 | Aceptar una entrevista debe crear el huésped una sola vez. | Copia nombre, apellido, nacimiento, DNI, cobertura y dirección. Fecha de internación: hoy en Buenos Aires. Si la entrevista ya tiene un huésped vigente, lleva a ese. Si su huésped fue anulado, crea uno nuevo con número nuevo. Origen: admisión. |
 | RF-HUE-03 | Un rol autorizado debe poder dar de alta un huésped sin entrevista. | Permiso propio. Origen: manual. El registro de actividad indica que se omitió la admisión. |
-| RF-HUE-04 | El personal debe ver la ficha del huésped en 4 pestañas. | Internación, Evolución diaria, Indicaciones y Evaluaciones. Indicaciones se muestra con el permiso de ver indicaciones. Evaluaciones reúne la evaluación CAM y la evaluación física de ingreso, una debajo de la otra; cada una respeta su permiso y la pestaña se muestra si el rol tiene alguno de los dos. La pestaña activa queda en la dirección de la página. La pestaña Internación usa la misma pantalla del formulario, en solo lectura. |
+| RF-HUE-04 | El personal debe ver la ficha del huésped en 5 pestañas. | Internación, Evolución diaria, Indicaciones, Evaluaciones y Reunión de equipo. Indicaciones se muestra con el permiso de ver indicaciones, y Reunión de equipo, con el de ver reuniones de equipo. Evaluaciones reúne la evaluación CAM y la evaluación física de ingreso, una debajo de la otra; cada una respeta su permiso y la pestaña se muestra si el rol tiene alguno de los dos. La pestaña activa queda en la dirección de la página. La pestaña Internación usa la misma pantalla del formulario, en solo lectura. |
 | RF-HUE-05 | El personal debe poder editar datos del huésped. | Bloqueado con epicrisis activa; la acción se oculta y el servidor la rechaza. |
 | RF-HUE-06 | Un rol autorizado debe poder anular un huésped. | Exige motivo de 10 a 500 caracteres. Bloqueado con epicrisis activa. No borra el registro. |
 | RF-HUE-07 | El sistema debe asignar un número de historia clínica a cada huésped al crearlo. | Correlativo y único: toma el último número configurado más 1 (RF-CFG-04) y lo deja como último asignado, en la misma transacción que crea al huésped. Vale para el huésped creado desde una entrevista y para el alta manual. Lo asigna el sistema, no se edita nunca y no se reutiliza si el huésped se anula. |
@@ -383,7 +385,7 @@ La evaluación tiene dos partes: la Escala de síntomas (ESAS) y la Evaluación 
 | RF-EPI-04 | La epicrisis debe fijar la identidad del paciente al emitirse. | Nombre, DNI y nacimiento quedan guardados en el documento y no se vuelven a copiar al editar. Edad calculada a la fecha de fin; se recalcula si cambia esa fecha. |
 | RF-EPI-05 | El sistema debe calcular los días de seguimiento. | Fin menos inicio de atención: el mismo día cuenta 0. Se recalcula si cambia alguna de las dos fechas. Se muestran junto a la edad al emitir, modificar y ver la epicrisis. |
 | RF-EPI-06 | El sistema debe fijar el límite de edición al emitir. | Fecha de emisión más la ventana vigente. |
-| RF-EPI-07 | La epicrisis activa debe bloquear el registro del huésped. | Datos, admisión, adjuntos, evaluaciones, evoluciones e indicaciones, desde la emisión y sin depender de la ventana. Las acciones se ocultan y el servidor las rechaza. |
+| RF-EPI-07 | La epicrisis activa debe bloquear el registro del huésped. | Datos, admisión, adjuntos, evaluaciones, evoluciones, indicaciones y reuniones de equipo, desde la emisión y sin depender de la ventana. Las acciones se ocultan y el servidor las rechaza. |
 | RF-EPI-08 | El personal debe poder editar dentro de la ventana. | Solo activas, antes del límite y solo quien la emitió, porque el documento se imprime con su firma. |
 | RF-EPI-09 | El personal debe poder anular dentro de la ventana. | Cualquiera con el permiso. Motivo de 10 a 500 caracteres. Desbloquea el registro. |
 | RF-EPI-10 | El personal debe poder imprimir la epicrisis. | Ver 6.9. Cada impresión queda en el registro de actividad. |
@@ -419,11 +421,23 @@ Las preguntas de Sí o No empiezan en "No". Motivo, conocimiento del diagnóstic
 | --- | --- | --- |
 | RF-DOC-01 | La epicrisis debe generar un PDF institucional. | Logo, estado, datos del paciente, 4 secciones en dos columnas, firma con aclaración y matrícula, datos de registro, marca de agua. La firma es una línea para firmar a mano, con el nombre de quien la emitió y la matrícula del profesional activo con su mismo correo (RF-EVO-03); sin matrícula cargada, queda una línea en blanco. Una epicrisis anulada se imprime con el estado "Anulada" bien visible. El pie de cada hoja lleva nombre, número de historia clínica y DNI, y "Página X de Y". Objetivo: una hoja A4; continúa si el texto lo requiere. |
 | RF-DOC-02 | Debe poder generarse la carpeta completa del huésped en un PDF. | En cualquier momento, desde la ficha o el listado, también con el huésped anulado o con epicrisis activa. Pide ver huéspedes e imprimir carpetas. La carpeta sale completa, sin depender de los permisos de ver de cada parte. Al imprimir, quien la genera elige si incluye las epicrisis anuladas y cuáles, y si incluye los adjuntos y cuáles. La carpeta indica qué se excluyó. La ventana para elegir aparece solo si el huésped tiene epicrisis anuladas o adjuntos, y pregunta solo por lo que tiene; empieza en "Sí" con todo marcado, con botones para marcar todos o ninguno, y un "Sí" sin nada marcado cuenta como "No". La epicrisis vigente sale siempre. |
-| RF-DOC-03 | La carpeta debe seguir un orden fijo. | Portada e índice, Admisión, Internación, Evaluaciones, Evolución diaria, Indicaciones, Anexos y Epicrisis. Cada parte en hoja nueva y siempre presente: sin registros, lo indica. Registros de más antiguo a más reciente. La portada muestra logo, título, nombre, DNI, número de historia clínica, fecha de internación, estado (vigente, con epicrisis activa o anulado; la anulación también figura en Internación) y cuándo y quién la generó. El índice, en la hoja siguiente, da la página de cada parte y de cada adjunto. Sin entrevista, Admisión lo indica; una entrevista anulada se imprime marcada como anulada, con su motivo. Internación empieza con el número de historia clínica y suma, en la misma hoja, un resumen de ingreso: el ECOG de la evaluación física de ingreso, los 10 puntajes de la ESAS y la fecha y el resultado de la CAM; si falta alguna de las evaluaciones, lo indica. Evaluaciones reúne la evaluación CAM y la evaluación física de ingreso, una debajo de la otra. Las evoluciones anuladas se imprimen en su lugar, marcadas como anuladas, con fecha, responsable y motivo; las notas aclaratorias van debajo de su evolución. Cada indicación empieza en hoja nueva, con el formato de RF-DOC-07; las anuladas se imprimen en su lugar, marcadas como anuladas, con fecha, responsable y motivo. Entran la epicrisis vigente y las anuladas que se eligieron al imprimir (RF-DOC-02), cada una como su PDF (RF-DOC-01), con el pie de la carpeta. Si se excluyeron epicrisis anuladas o adjuntos, su parte y el índice lo indican con la cantidad: "No se incluyeron N epicrisis anuladas en esta impresión.", "No se incluyeron N adjuntos en esta impresión." o, si se excluyeron todos los adjuntos, "Los adjuntos no se incluyeron en esta impresión." |
+| RF-DOC-03 | La carpeta debe seguir un orden fijo. | Portada e índice, Admisión, Internación, Evaluaciones, Evolución diaria, Indicaciones, Reunión de equipo, Anexos y Epicrisis. Cada parte en hoja nueva y siempre presente: sin registros, lo indica. Registros de más antiguo a más reciente. La portada muestra logo, título, nombre, DNI, número de historia clínica, fecha de internación, estado (vigente, con epicrisis activa o anulado; la anulación también figura en Internación) y cuándo y quién la generó. El índice, en la hoja siguiente, da la página de cada parte y de cada adjunto. Sin entrevista, Admisión lo indica; una entrevista anulada se imprime marcada como anulada, con su motivo. Internación empieza con el número de historia clínica y suma, en la misma hoja, un resumen de ingreso: el ECOG de la evaluación física de ingreso, los 10 puntajes de la ESAS y la fecha y el resultado de la CAM; si falta alguna de las evaluaciones, lo indica. Evaluaciones reúne la evaluación CAM y la evaluación física de ingreso, una debajo de la otra. Las evoluciones anuladas se imprimen en su lugar, marcadas como anuladas, con fecha, responsable y motivo; las notas aclaratorias van debajo de su evolución. Cada indicación empieza en hoja nueva, con el formato de RF-DOC-07; las anuladas se imprimen en su lugar, marcadas como anuladas, con fecha, responsable y motivo. Las reuniones de equipo van por fecha de reunión; las anuladas se imprimen en su lugar, marcadas como anuladas, con fecha, responsable y motivo, y las notas aclaratorias van debajo de su reunión. Entran la epicrisis vigente y las anuladas que se eligieron al imprimir (RF-DOC-02), cada una como su PDF (RF-DOC-01), con el pie de la carpeta. Si se excluyeron epicrisis anuladas o adjuntos, su parte y el índice lo indican con la cantidad: "No se incluyeron N epicrisis anuladas en esta impresión.", "No se incluyeron N adjuntos en esta impresión." o, si se excluyeron todos los adjuntos, "Los adjuntos no se incluyeron en esta impresión." |
 | RF-DOC-04 | Todas las hojas deben estar identificadas. | Marca de agua, nombre, número de historia clínica y DNI, y "Página X de Y", incluidos los adjuntos. |
 | RF-DOC-05 | Los adjuntos deben integrarse a la carpeta. | Solo los vigentes que se eligieron al imprimir (RF-DOC-02); en la lista para elegir, los no imprimibles muestran su motivo. Primero los de la entrevista y después los de la evaluación física de ingreso, cada grupo de más antiguo a más reciente. Imágenes JPG y PNG en hoja propia, PDF hoja por hoja, ajustados a una hoja A4 vertical sin recortar ni rotar. Lo no imprimible figura en el índice con su motivo: Word o Excel, PDF protegido o dañado, imagen dañada o archivo no disponible. Un adjunto que no se puede leer no impide generar la carpeta. |
 | RF-DOC-06 | Cada generación de carpeta debe quedar en el registro de actividad. | Quién, cuándo, IP, navegador, cantidad de páginas, de adjuntos incluidos, de adjuntos no imprimibles, de adjuntos excluidos y de epicrisis anuladas excluidas. Se registra antes de entregar el PDF; si no se puede registrar, el PDF no se entrega. |
 | RF-DOC-07 | Cada indicación debe poder imprimirse en un PDF institucional. | Logo, título, huésped, número de historia clínica, DNI, fecha y hora de registro, texto, notas aclaratorias, datos de registro y marca de agua. La firma es una línea para firmar a mano, con el nombre de quien la registró y la matrícula del profesional activo con su mismo correo (RF-EVO-03); sin matrícula cargada, queda una línea en blanco. Una indicación anulada se imprime con el estado "Anulada" bien visible, con responsable y motivo. El pie de cada hoja lleva nombre, número de historia clínica y DNI, y "Página X de Y". |
+
+### 6.10 Reunión de equipo
+
+| ID | Requisito | Reglas |
+| --- | --- | --- |
+| RF-REU-01 | El personal debe poder consultar las reuniones de equipo de un huésped. | En la pestaña Reunión de equipo, por fecha de reunión, de la más reciente a la más antigua, con sus notas aclaratorias. Excluye anuladas. |
+| RF-REU-02 | Un rol autorizado debe poder registrar una reunión. | Fecha obligatoria, no futura; puede ser anterior a la internación. Texto de 10 a 10.000 caracteres. Admite varias por huésped y por día. Al registrarla se fija su límite de edición (RF-CFG-07). Bloqueado con epicrisis activa o huésped anulado. |
+| RF-REU-03 | La firma profesional debe resolverla el sistema. | Mismo criterio que RF-EVO-03. |
+| RF-REU-04 | El autor debe poder editar una reunión dentro de la ventana. | Solo su autor, con el permiso de modificar. Cambia la fecha y el texto, nunca la firma. |
+| RF-REU-05 | El personal debe poder agregar una nota aclaratoria. | De 10 a 5000 caracteres, firmada. Requiere el permiso de crear reuniones. También fuera de la ventana; se bloquea con epicrisis activa o huésped anulado. |
+| RF-REU-06 | El autor debe poder anular una reunión dentro de la ventana. | Solo su autor, con el permiso de anular. Motivo de 10 a 500 caracteres. |
+| RF-REU-07 | Si el texto o la fecha son rechazados, debe conservarse lo escrito. | El aviso aparece junto al campo. |
 
 ## 7. Requisitos funcionales: catálogos, tablero y funciones transversales
 
@@ -473,11 +487,11 @@ Todas las ventanas temporales son de 7 días: hoy y los 6 días anteriores, por 
 
 | Reporte | Indicadores |
 | --- | --- |
-| Operación general | Huéspedes en internación: vigentes sin epicrisis activa; entrevistas pendientes de decisión: vigentes sin huésped vigente; carga de 7 días: altas de registros clínicos según el registro de actividad (entrevistas, huéspedes, evaluaciones, evoluciones, indicaciones, notas aclaratorias, adjuntos y epicrisis), incluidas las que después se anularon |
+| Operación general | Huéspedes en internación: vigentes sin epicrisis activa; entrevistas pendientes de decisión: vigentes sin huésped vigente; carga de 7 días: altas de registros clínicos según el registro de actividad (entrevistas, huéspedes, evaluaciones, evoluciones, indicaciones, reuniones de equipo, notas aclaratorias, adjuntos y epicrisis), incluidas las que después se anularon |
 | Admisiones | Entrevistas registradas en 7 días; conversión a huésped: porcentaje de entrevistas vigentes con huésped vigente; pendientes de decisión: entrevistas vigentes sin huésped vigente |
 | Huéspedes | Huéspedes vigentes; vigentes que ingresaron desde una entrevista; vigentes con obra social cargada, en cantidad y porcentaje; carpetas impresas en 7 días |
 | Epicrisis | Activas: no anuladas, incluidas las firmes, de huéspedes vigentes; emitidas en 7 días, por fecha de emisión; anuladas, en total acumulado |
-| Seguimiento clínico | Evaluaciones CAM con delirium probable y evaluaciones físicas de ingreso con úlceras, sobre huéspedes vigentes evaluados; promedio de cada síntoma de la ESAS, con un decimal, sobre los huéspedes vigentes con evaluación física de ingreso; evoluciones registradas en 7 días e indicaciones registradas en 7 días, en ambos casos sin anuladas ni de huéspedes anulados |
+| Seguimiento clínico | Evaluaciones CAM con delirium probable y evaluaciones físicas de ingreso con úlceras, sobre huéspedes vigentes evaluados; promedio de cada síntoma de la ESAS, con un decimal, sobre los huéspedes vigentes con evaluación física de ingreso; evoluciones, indicaciones y reuniones de equipo registradas en 7 días, en los tres casos sin anuladas ni de huéspedes anulados |
 | Calidad de datos | Completitud de cobertura: entrevistas vigentes y huéspedes vigentes con obra social cargada, en cantidad y porcentaje; adjuntos clínicos: adjuntos vigentes de entrevistas y de evaluaciones físicas de ingreso, sin los eliminados ni los de entrevistas o huéspedes anulados; opciones activas por catálogo |
 | Accesos | Usuarios activos: sin revocación vigente; usuarios activos con segundo factor, en cantidad y porcentaje; roles, incluidos los de sistema; invitaciones pendientes: sin aceptar, revocar ni vencer; actividad de 7 días; exportaciones a Excel de 7 días |
 
@@ -536,8 +550,8 @@ flowchart TD
   M[Alta manual] -->|Sin entrevista| H
   H -->|Imprimir| C[Carpeta PDF]
   H -->|Anular, sin epicrisis activa| HA[Huésped anulado]
-  H --> S[Seguimiento clínico: evolución diaria, indicaciones, CAM, evaluación física y adjuntos]
-  S -->|Emitir epicrisis| EP[Epicrisis activa: bloquea datos, admisión, adjuntos, evaluaciones, evoluciones e indicaciones]
+  H --> S[Seguimiento clínico: evolución diaria, indicaciones, reunión de equipo, CAM, evaluación física y adjuntos]
+  S -->|Emitir epicrisis| EP[Epicrisis activa: bloquea datos, admisión, adjuntos, evaluaciones, evoluciones, indicaciones y reuniones de equipo]
   EP --> V{¿Dentro de la ventana?}
   V -->|Sí: anular con motivo, desbloquea al huésped| H
   V -->|No| F[Epicrisis firme: sin edición ni anulación]
@@ -561,6 +575,9 @@ La carpeta PDF se puede generar en cualquier punto del ciclo, incluso con el reg
 | Indicación | Editable | Dentro de la ventana | Editar, anular, agregar nota, imprimir |
 | Indicación | Bloqueada | Fuera de la ventana | Agregar nota, imprimir |
 | Indicación | Anulada | Anular con motivo | Sale del historial activo; se imprime en la carpeta |
+| Reunión de equipo | Editable | Dentro de la ventana | Editar, anular, agregar nota |
+| Reunión de equipo | Bloqueada | Fuera de la ventana | Agregar nota |
+| Reunión de equipo | Anulada | Anular con motivo | Sale del historial activo; se imprime en la carpeta |
 | Epicrisis | Activa editable | Emitida, antes del límite | Editar, anular, imprimir |
 | Epicrisis | Activa firme | Pasado el límite | Consultar e imprimir |
 | Epicrisis | Anulada | Anular con motivo | Consultar e imprimir |
@@ -597,7 +614,7 @@ La carpeta PDF se puede generar en cualquier punto del ciclo, incluso con el reg
 
 ## 9. Modelo de datos conceptual
 
-El modelo actual tiene 37 tablas: 9 de acceso y seguridad, 14 de catálogos y selecciones, y 14 de operación clínica y soporte.
+El modelo actual tiene 39 tablas: 9 de acceso y seguridad, 14 de catálogos y selecciones, y 16 de operación clínica y soporte.
 
 ```mermaid
 flowchart TD
@@ -610,6 +627,8 @@ flowchart TD
   EV -->|1 a N| N[Nota aclaratoria]
   H -->|1 a N| IN[Indicación]
   IN -->|1 a N| NI[Nota aclaratoria de indicación]
+  H -->|1 a N| RE[Reunión de equipo]
+  RE -->|1 a N| NR[Nota aclaratoria de reunión]
   FI -->|1 a N| A[Archivo adjunto]
   E -->|1 a N| A
 ```
@@ -636,6 +655,8 @@ Un huésped puede existir sin entrevista cuando nace de un alta manual.
 | Nota aclaratoria | Agregado a una evolución | Evolución, autor, firma, texto | No se puede anular |
 | Indicación | Órdenes médicas y de cuidados | Huésped, autor, firma, texto, límite de edición, motivo de anulación | Anulación con motivo |
 | Nota aclaratoria de indicación | Agregado a una indicación | Indicación, autor, firma, texto | No se puede anular |
+| Reunión de equipo | Resumen de una reunión del equipo sobre el huésped | Huésped, autor, firma, fecha de la reunión, texto, límite de edición, motivo de anulación | Anulación con motivo |
+| Nota aclaratoria de reunión de equipo | Agregado a una reunión | Reunión, autor, firma, texto | No se puede anular |
 | Evaluación CAM | Delirium, una por huésped | Fecha, 4 criterios, resultado, criterio de corte, observaciones de hasta 100 caracteres | Se modifica; no se anula |
 | Evaluación física de ingreso | Estado físico, una por huésped | Fecha, 10 puntajes, signos, opciones clínicas, piel, plan de cuidados | Se modifica; no se anula |
 | Epicrisis | Cierre médico-legal | Copia de identidad y de los datos precargados, emisor, cierre, asistencia, sedación, estado, límite de edición | Estado anulada, con motivo |
@@ -644,7 +665,7 @@ Un huésped puede existir sin entrevista cuando nace de un alta manual.
 | Opción de catálogo | Listas de formularios | Etiqueta, descripción, activa, de sistema, orden, autor | Desactivación |
 | Profesional de salud | Catálogo de personas | Nombre, especialidad, matrícula, teléfono, correo, activo | Desactivación |
 
-Entrevistas, huéspedes, evaluaciones y epicrisis guardan quién las creó y quién las modificó por última vez. Las evoluciones y las indicaciones guardan solo su autor: quién las editó o anuló consta únicamente en el registro de actividad.
+Entrevistas, huéspedes, evaluaciones y epicrisis guardan quién las creó y quién las modificó por última vez. Las evoluciones, las indicaciones y las reuniones de equipo guardan solo su autor: quién las editó o anuló consta únicamente en el registro de actividad.
 
 ## 10. Reglas de negocio transversales
 
@@ -655,11 +676,11 @@ Estas reglas aplican a todos los módulos y deben resolverse en un único lugar 
 | RN-01 | Toda fecha u hora generada, mostrada o exportada se calcula en `America/Argentina/Buenos_Aires`. |
 | RN-02 | Las fechas clínicas cargadas a mano no pueden ser futuras respecto de hoy en Buenos Aires. |
 | RN-03 | Formato visible de fechas: `DD/MM/AAAA` y `DD/MM/AAAA HH:MM`. |
-| RN-04 | Entrevistas, huéspedes, evoluciones e indicaciones se anulan con baja lógica. Los catálogos se desactivan. Las epicrisis cambian a estado anulada. |
+| RN-04 | Entrevistas, huéspedes, evoluciones, indicaciones y reuniones de equipo se anulan con baja lógica. Los catálogos se desactivan. Las epicrisis cambian a estado anulada. |
 | RN-05 | Una epicrisis activa bloquea toda modificación del huésped y de su admisión: esta regla prevalece sobre cualquier ventana de edición. |
 | RN-06 | Anular una epicrisis dentro de su ventana desbloquea el registro del huésped. |
 | RN-07 | Con ventana en modo "bloqueo inmediato", el registro no se puede editar ni anular luego de creado. |
-| RN-08 | La firma profesional de evoluciones, indicaciones y notas la determina el sistema y no cambia al editar. |
+| RN-08 | La firma profesional de evoluciones, indicaciones, reuniones de equipo y notas la determina el sistema y no cambia al editar. |
 | RN-09 | La epicrisis guarda copia de nombre, DNI, nacimiento y edad; los cambios posteriores del huésped no la alteran. |
 | RN-10 | El DNI se guarda normalizado, solo con dígitos, y se valida igual en admisión y huéspedes. |
 | RN-11 | Nombre y apellido se guardan separados en admisión y huéspedes. |
@@ -690,6 +711,7 @@ Estas reglas aplican a todos los módulos y deben resolverse en un único lugar 
 | Evaluaciones | CAM creada, actualizada; evaluación física de ingreso creada, actualizada; adjunto subido, abierto, eliminado |
 | Evoluciones | Creada, actualizada, anulada; nota aclaratoria creada |
 | Indicaciones | Creada, actualizada, anulada, impresa; nota aclaratoria creada |
+| Reuniones de equipo | Creada, actualizada, anulada; nota aclaratoria creada |
 | Epicrisis | Emitida, actualizada, anulada, impresa |
 | Configuración | Parámetros actualizados |
 | Preferencias | Columnas de un listado guardadas, cambiadas o restablecidas |
@@ -774,7 +796,7 @@ La reconstrucción se acepta cuando cada escenario crítico de esta tabla pasa c
 | CA-11 | Criterio de comienzo agudo negativo | Se guarda la CAM | Se detiene ahí, sin delirium probable | RF-CAM-02, RF-CAM-03 |
 | CA-12 | Puntaje de dolor mayor que 0 sin causa | Se guarda la evaluación | Se exige causa, localización, intensidad y tipo | RF-FIS-01 |
 | CA-13 | Un huésped con epicrisis activa | Se intenta crear otra | Se abre la existente | RF-EPI-02 |
-| CA-14 | Un huésped con epicrisis activa | Se cambia cualquier dato, adjunto, evaluación, evolución o indicación | Se rechaza en el servidor | RF-EPI-07, RN-05 |
+| CA-14 | Un huésped con epicrisis activa | Se cambia cualquier dato, adjunto, evaluación, evolución, indicación o reunión de equipo | Se rechaza en el servidor | RF-EPI-07, RN-05 |
 | CA-15 | Motivo Alta | Se emite la epicrisis | No se guarda ni imprime lugar de fallecimiento | Campos de epicrisis, RN-12 |
 | CA-16 | Epicrisis dentro de ventana | Se anula con motivo | El huésped queda desbloqueado | RF-EPI-09, RN-06 |
 | CA-17 | Un adjunto Word | Se genera la carpeta | Figura en el índice con su motivo | RF-DOC-05 |
@@ -785,6 +807,7 @@ La reconstrucción se acepta cuando cada escenario crítico de esta tabla pasa c
 | CA-22 | El último número de historia clínica configurado en 101 | Se crean dos huéspedes | Reciben el 102 y el 103, y quedan como últimos asignados | RF-CFG-04, RF-HUE-07 |
 | CA-23 | Una indicación fuera de ventana | Se intenta editar o anular | Se rechaza; sí se admite una nota aclaratoria | RF-IND-04, RF-IND-05, RF-IND-06 |
 | CA-24 | Un rol con permiso de ver indicaciones y sin permiso de crearlas | Abre la pestaña Indicaciones | Las consulta e imprime sin acciones de carga, y el servidor rechaza un alta | RF-IND-02, RN-14 |
+| CA-25 | Una reunión de equipo fuera de ventana | Se intenta editar o anular | Se rechaza; sí se admite una nota aclaratoria | RF-REU-04, RF-REU-05, RF-REU-06 |
 
 ### 13.2 Trazabilidad con el sistema actual
 
@@ -986,6 +1009,7 @@ Un dominio grande se divide en subdominios dentro de su carpeta. Cada subdominio
 | `guests` | Registro y ficha del huésped | RF-HUE |
 | `daily-evolutions` | Evoluciones y notas aclaratorias | RF-EVO |
 | `medical-orders` | Indicaciones, sus notas aclaratorias y su documento | RF-IND, RF-DOC-07 |
+| `team-meetings` | Reuniones de equipo y sus notas aclaratorias | RF-REU |
 | `evaluations` | Evaluaciones CAM y físicas | RF-CAM, RF-FIS |
 | `epicrises` | Epicrisis y su documento | RF-EPI, RF-DOC-01 |
 | `clinical-folder` | Carpeta completa del huésped | RF-DOC-02 a RF-DOC-06 |
@@ -1005,7 +1029,7 @@ Un dominio grande se divide en subdominios dentro de su carpeta. Cada subdominio
 | Propiedad de datos | Cada tabla pertenece a un módulo, y solo su `repository` la consulta. |
 | Transacciones | Una operación entre módulos la coordina un servicio, que comparte la misma transacción. |
 | Ciclos | Si dos módulos se necesitan mutuamente, la regla compartida se extrae a un módulo propio. Vale también entre subdominios. |
-| Bloqueo por epicrisis | El huésped guarda su cierre. `epicrises` lo activa y lo libera por la API de `guests`, en la misma transacción que emite o anula. `guests`, `evaluations`, `daily-evolutions` y `medical-orders` lo verifican en un único punto de `guests`; la entrevista, con una regla de PostgreSQL, porque `admissions` no puede usar `guests`. |
+| Bloqueo por epicrisis | El huésped guarda su cierre. `epicrises` lo activa y lo libera por la API de `guests`, en la misma transacción que emite o anula. `guests`, `evaluations`, `daily-evolutions`, `medical-orders` y `team-meetings` lo verifican en un único punto de `guests`; la entrevista, con una regla de PostgreSQL, porque `admissions` no puede usar `guests`. |
 | Adjuntos | `attachments` usa las API de `admissions`, `evaluations` y `guests` para validar el registro y el bloqueo por epicrisis, en la misma transacción que registra o elimina el adjunto. Esos módulos no usan `attachments`: la ruta compone el panel de adjuntos en sus pantallas. El acceso al almacenamiento vive en `platform`. |
 | Control automático | `no-restricted-imports` de ESLint hace cumplir estos límites en integración continua. |
 

@@ -28,6 +28,7 @@ describe("RNF-27: color de las entradas del registro de actividad", () => {
     expect(findColor("physical_evaluation_mouth")).toBe("ochre");
     expect(findColor("daily_evolution_clarification")).toBe("ochre");
     expect(findColor("medical_order")).toBe("ochre");
+    expect(findColor("team_meeting_clarification")).toBe("ochre");
     expect(findColor("epicrisis")).toBe("plum");
     expect(findColor("epicrisis_sedation_reason")).toBe("plum");
   });

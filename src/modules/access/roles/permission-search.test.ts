@@ -68,6 +68,7 @@ describe("RF-ROL-06: módulos de la ventana de permisos", () => {
       "Adjuntos de la evaluación física",
       "Evolución diaria",
       "Indicaciones",
+      "Reunión de equipo",
       "Carpeta",
     ]);
     expect(findModule("catalogs")?.sections).toHaveLength(10);

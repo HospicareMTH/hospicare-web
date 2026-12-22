@@ -34,6 +34,7 @@ import {
   type EditWindowSettingKey,
   EPICRISIS_EDIT_WINDOW_KEY,
   MEDICAL_ORDER_EDIT_WINDOW_KEY,
+  TEAM_MEETING_EDIT_WINDOW_KEY,
 } from "./tables";
 
 export type ClinicalRecordNumberSetting = {
@@ -131,6 +132,8 @@ const MISSING_EDIT_WINDOW_MESSAGES: Record<EditWindowSettingKey, string> = {
     "Falta el parámetro de la ventana de edición de epicrisis.",
   [MEDICAL_ORDER_EDIT_WINDOW_KEY]:
     "Falta el parámetro de la ventana de edición de indicaciones.",
+  [TEAM_MEETING_EDIT_WINDOW_KEY]:
+    "Falta el parámetro de la ventana de edición de reuniones de equipo.",
 };
 
 async function findEditWindowOrFail(key: EditWindowSettingKey) {
@@ -156,6 +159,11 @@ export async function getDailyEvolutionEditWindow(): Promise<EditWindow> {
 // RF-CFG-05: la ventana vigente al registrar una indicación.
 export async function getMedicalOrderEditWindow(): Promise<EditWindow> {
   return (await findEditWindowOrFail(MEDICAL_ORDER_EDIT_WINDOW_KEY)).window;
+}
+
+// RF-CFG-07: la ventana vigente al registrar una reunión de equipo.
+export async function getTeamMeetingEditWindow(): Promise<EditWindow> {
+  return (await findEditWindowOrFail(TEAM_MEETING_EDIT_WINDOW_KEY)).window;
 }
 
 // RF-CFG-01: la ventana vigente al emitir una epicrisis.

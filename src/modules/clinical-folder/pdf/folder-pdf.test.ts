@@ -85,6 +85,7 @@ const FOLDER: ClinicalFolder = {
   interview: null,
   dailyEvolutions: [],
   medicalOrders: [],
+  teamMeetings: [],
   camEvaluation: null,
   physicalEvaluation: null,
   annexes: [],
@@ -253,8 +254,9 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       { title: "Evaluación física de ingreso", pageNumber: 5, isNested: true },
       { title: "Evolución diaria", pageNumber: 6 },
       { title: "Indicaciones", pageNumber: 7 },
-      { title: "Anexos", pageNumber: 8 },
-      { title: "Epicrisis", pageNumber: 9 },
+      { title: "Reunión de equipo", pageNumber: 8 },
+      { title: "Anexos", pageNumber: 9 },
+      { title: "Epicrisis", pageNumber: 10 },
     ]);
     expect(content.parts[0]?.sections).toBe(INTERVIEW.sections);
     expect(content.parts[1]?.sections).toBe(GUEST_PRINT.sections);
@@ -271,7 +273,7 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       leadFields: [],
       sections: [],
       evaluations: [],
-      dailyEvolutions: [],
+      clinicalNotes: [],
       recordData: [],
       closingSections: [],
     });
@@ -301,6 +303,9 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     expect(dailyEvolutions?.notice).toBe("No hay evoluciones registradas.");
     expect(content.medicalOrdersNotice?.notice).toBe(
       "No se registró ninguna indicación.",
+    );
+    expect(content.teamMeetings.notice).toBe(
+      "No hay reuniones de equipo registradas.",
     );
     expect(content.epicrisesNotice?.notice).toBe(
       "No se emitió ninguna epicrisis.",
@@ -364,11 +369,11 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
 
     expect(content.epicrisesNotice).toBeNull();
     expect(indexEntries.slice(-2)).toEqual([
-      { title: "Epicrisis emitida el 20/11/2026 · Anulada", pageNumber: 9 },
-      { title: "Epicrisis emitida el 22/11/2026", pageNumber: 10 },
+      { title: "Epicrisis emitida el 20/11/2026 · Anulada", pageNumber: 10 },
+      { title: "Epicrisis emitida el 22/11/2026", pageNumber: 11 },
     ]);
-    expect(pageCount).toBe(10);
-    expect(countPages(pdf)).toBe(10);
+    expect(pageCount).toBe(11);
+    expect(countPages(pdf)).toBe(11);
   });
 
   it("RF-DOC-03, R-12: la evolución diaria incluye las anuladas y cada evaluación sale como la pantalla, una debajo de la otra", () => {
@@ -380,7 +385,7 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     }).parts;
 
     expect(dailyEvolutions?.notice).toBeNull();
-    expect(dailyEvolutions?.dailyEvolutions).toEqual([ANNULLED_EVOLUTION]);
+    expect(dailyEvolutions?.clinicalNotes).toEqual([ANNULLED_EVOLUTION]);
     expect(evaluations?.evaluations).toEqual([
       {
         title: "Evaluación CAM",
@@ -485,8 +490,8 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     });
 
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(pageCount).toBe(9);
-    expect(countPages(pdf)).toBe(9);
+    expect(pageCount).toBe(10);
+    expect(countPages(pdf)).toBe(10);
   });
 
   it("RF-DOC-03, RF-IND-08: cada indicación sale con su formato en hoja nueva, también las anuladas, con una sola entrada en el índice", async () => {
@@ -502,12 +507,37 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       true,
       false,
     ]);
-    expect(indexEntries.slice(6, 8)).toEqual([
+    expect(indexEntries.slice(6, 9)).toEqual([
       { title: "Indicaciones", pageNumber: 7 },
-      { title: "Anexos", pageNumber: 9 },
+      { title: "Reunión de equipo", pageNumber: 9 },
+      { title: "Anexos", pageNumber: 10 },
     ]);
-    expect(pageCount).toBe(10);
-    expect(countPages(pdf)).toBe(10);
+    expect(pageCount).toBe(11);
+    expect(countPages(pdf)).toBe(11);
+  });
+
+  it("RF-DOC-03, RF-REU-06: las reuniones de equipo van en su parte, después de Indicaciones, con las anuladas marcadas", async () => {
+    const annulledMeeting = {
+      heading:
+        "Reunión del 10/11/2026 · Registrada el 13/11/2026 09:00 · Ana Prueba · Medicina",
+      text: "Se acordó reforzar el acompañamiento.",
+      modifiedLine: null,
+      annulmentLine:
+        "Anulada el 13/11/2026 09:30 por Ana Prueba. Motivo: Cargada en el huésped equivocado",
+      clarifications: [],
+    };
+    const folder = { ...FOLDER, teamMeetings: [annulledMeeting] };
+
+    const content = buildClinicalFolderPdfContent(folder);
+    const { indexEntries } = await renderClinicalFolderPdf(folder);
+
+    expect(content.teamMeetings.notice).toBeNull();
+    expect(content.teamMeetings.clinicalNotes).toEqual([annulledMeeting]);
+    expect(indexEntries.slice(6, 9).map(({ title }) => title)).toEqual([
+      "Indicaciones",
+      "Reunión de equipo",
+      "Anexos",
+    ]);
   });
 
   it("CS-06: una evolución diaria larga sigue en hojas nuevas de la misma parte", async () => {
@@ -524,7 +554,7 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       dailyEvolutions: evolutions,
     });
 
-    expect(pageCount).toBeGreaterThan(9);
+    expect(pageCount).toBeGreaterThan(10);
     expect(countPages(pdf)).toBe(pageCount);
   });
 
@@ -549,10 +579,10 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       updateMetadata: false,
     });
 
-    expect(result.indexEntries.slice(7)).toEqual([
-      { title: "Anexos", pageNumber: 8 },
-      { title: "estudio.pdf", pageNumber: 8, isNested: true },
-      { title: "foto.png", pageNumber: 10, isNested: true },
+    expect(result.indexEntries.slice(8)).toEqual([
+      { title: "Anexos", pageNumber: 9 },
+      { title: "estudio.pdf", pageNumber: 9, isNested: true },
+      { title: "foto.png", pageNumber: 11, isNested: true },
       {
         title: "informe.docx · No se imprime: es un archivo de Word",
         pageNumber: null,
@@ -583,12 +613,12 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
         pageNumber: null,
         isNested: true,
       },
-      { title: "Epicrisis", pageNumber: 11 },
+      { title: "Epicrisis", pageNumber: 12 },
     ]);
     expect(result.includedAttachmentCount).toBe(2);
     expect(result.unprintableAttachmentCount).toBe(6);
-    expect(result.pageCount).toBe(11);
-    expect(finalPdf.getPageCount()).toBe(11);
+    expect(result.pageCount).toBe(12);
+    expect(finalPdf.getPageCount()).toBe(12);
   });
 
   it("RNF-07: al intercalar los PDF adjuntos, el documento sigue sin nombrar la librería", async () => {
@@ -613,15 +643,15 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       annexes: [buildAnnex("informe.docx", "word", null)],
     });
 
-    expect(indexEntries.slice(7, 9)).toEqual([
-      { title: "Anexos", pageNumber: 8 },
+    expect(indexEntries.slice(8, 10)).toEqual([
+      { title: "Anexos", pageNumber: 9 },
       {
         title: "informe.docx · No se imprime: es un archivo de Word",
         pageNumber: null,
         isNested: true,
       },
     ]);
-    expect(pageCount).toBe(9);
+    expect(pageCount).toBe(10);
   });
 
   it("RF-DOC-02, RF-DOC-03: si se excluyeron epicrisis anuladas, Epicrisis y el índice dicen cuántas", async () => {
@@ -638,15 +668,15 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       "No se incluyeron 2 epicrisis anuladas en esta impresión.",
     );
     expect(indexEntries.slice(-3)).toEqual([
-      { title: "Epicrisis", pageNumber: 9 },
+      { title: "Epicrisis", pageNumber: 10 },
       {
         title: "No se incluyeron 2 epicrisis anuladas en esta impresión.",
         pageNumber: null,
         isNested: true,
       },
-      { title: "Epicrisis emitida el 22/11/2026", pageNumber: 10 },
+      { title: "Epicrisis emitida el 22/11/2026", pageNumber: 11 },
     ]);
-    expect(pageCount).toBe(10);
+    expect(pageCount).toBe(11);
   });
 
   it("RF-DOC-02, RF-DOC-03: sin epicrisis por imprimir, Epicrisis dice cuántas anuladas quedaron afuera", () => {
@@ -667,17 +697,17 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
       excludedAttachmentCount: 1,
     });
 
-    expect(indexEntries.slice(7)).toEqual([
-      { title: "Anexos", pageNumber: 8 },
+    expect(indexEntries.slice(8)).toEqual([
+      { title: "Anexos", pageNumber: 9 },
       {
         title: "No se incluyó 1 adjunto en esta impresión.",
         pageNumber: null,
         isNested: true,
       },
-      { title: "foto.png", pageNumber: 9, isNested: true },
-      { title: "Epicrisis", pageNumber: 10 },
+      { title: "foto.png", pageNumber: 10, isNested: true },
+      { title: "Epicrisis", pageNumber: 11 },
     ]);
-    expect(pageCount).toBe(10);
+    expect(pageCount).toBe(11);
   });
 
   it("RF-DOC-02, RF-DOC-03: si se excluyeron todos los adjuntos, Anexos lo indica en su hoja", async () => {
@@ -689,15 +719,15 @@ describe("RF-DOC-03: carpeta completa del huésped", () => {
     expect(content.annexesExclusionNotice).toBe(
       "Los adjuntos no se incluyeron en esta impresión.",
     );
-    expect(indexEntries.slice(7, 9)).toEqual([
-      { title: "Anexos", pageNumber: 8 },
+    expect(indexEntries.slice(8, 10)).toEqual([
+      { title: "Anexos", pageNumber: 9 },
       {
         title: "Los adjuntos no se incluyeron en esta impresión.",
         pageNumber: null,
         isNested: true,
       },
     ]);
-    expect(pageCount).toBe(9);
+    expect(pageCount).toBe(10);
   });
 
   it("nombra el archivo con el huésped y la fecha de generación", () => {

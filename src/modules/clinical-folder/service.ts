@@ -31,6 +31,10 @@ import {
   listMedicalOrderDocuments,
   type MedicalOrderDocument,
 } from "@/modules/medical-orders";
+import {
+  listTeamMeetingPrints,
+  type TeamMeetingPrint,
+} from "@/modules/team-meetings";
 import { formatDate, getReportWindowStart } from "@/platform/dates";
 
 import { UNPRINTABLE_ANNEX_REASONS } from "./pdf/annexes";
@@ -40,6 +44,7 @@ export type ClinicalFolder = {
   interview: AdmissionInterviewPrint | null;
   dailyEvolutions: DailyEvolutionPrint[];
   medicalOrders: MedicalOrderDocument[];
+  teamMeetings: TeamMeetingPrint[];
   camEvaluation: EvaluationPrint | null;
   physicalEvaluation: PhysicalEvaluationPrint | null;
   annexes: AnnexPrint[];
@@ -96,6 +101,7 @@ export async function loadClinicalFolder(
     interview,
     dailyEvolutions,
     medicalOrders,
+    teamMeetings,
     camEvaluation,
     physicalEvaluation,
     allEpicrises,
@@ -103,6 +109,7 @@ export async function loadClinicalFolder(
     findLinkedInterview(access, admissionInterviewId),
     listDailyEvolutionPrints(guestId),
     listMedicalOrderDocuments(guest.guest),
+    listTeamMeetingPrints(guestId),
     findCamEvaluationPrint(guestId),
     findPhysicalEvaluationPrint(guestId),
     listEpicrisisPrints(guestId),
@@ -123,6 +130,7 @@ export async function loadClinicalFolder(
     interview,
     dailyEvolutions,
     medicalOrders,
+    teamMeetings,
     camEvaluation,
     physicalEvaluation,
     annexes,
