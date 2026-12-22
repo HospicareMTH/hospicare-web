@@ -20,7 +20,7 @@ const SYMPTOMS: CatalogChoice = {
 };
 
 describe("RNF-27: grupos de catálogos con el color de su sección", () => {
-  it("RNF-27: Admisiones va en verde y Huéspedes en ocre", () => {
+  it("RNF-27: Admisiones va en verde e Internaciones en ocre", () => {
     render(
       <CatalogPicker
         catalogs={[RELIGION, SYMPTOMS]}
@@ -32,7 +32,7 @@ describe("RNF-27: grupos de catálogos con el color de su sección", () => {
       "data-section-scope",
       "green",
     );
-    expect(screen.getByRole("link", { name: "Huéspedes" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Internaciones" })).toHaveAttribute(
       "data-section-scope",
       "ochre",
     );
@@ -46,7 +46,7 @@ describe("RNF-27: grupos de catálogos con el color de su sección", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Huéspedes" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Internaciones" })).toHaveAttribute(
       "aria-current",
       "page",
     );

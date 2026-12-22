@@ -99,7 +99,7 @@ export const PERMISSION_GROUPS = [
   },
   {
     key: "documentation",
-    label: "Documentación",
+    label: "Manual de uso",
     permissions: [{ key: "documentation.app.view", label: "Ver" }],
   },
   {
@@ -127,7 +127,7 @@ export const PERMISSION_GROUPS = [
   },
   {
     key: "guests",
-    label: "Huéspedes",
+    label: "Internaciones",
     permissions: [
       { key: "guests.records.view", label: "Ver huéspedes" },
       {

@@ -173,7 +173,7 @@ async function GuestContent({
             variant="outline"
             className={DIALOG_BUTTON_CLASS_NAME}
           >
-            <Link href={GUESTS_PATH}>Volver a Huéspedes</Link>
+            <Link href={GUESTS_PATH}>Volver a Internaciones</Link>
           </Button>
           {canPrintFolder && (
             <PrintFolderButton

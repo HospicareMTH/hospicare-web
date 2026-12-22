@@ -98,16 +98,18 @@ describe("AppShell", () => {
     ).toBe("green");
   });
 
-  it("RNF-27: Huéspedes lleva su ocre en el ícono, el rótulo, el hover y el activo", () => {
+  it("RNF-27: Internaciones lleva su ocre en el ícono, el rótulo, el hover y el activo", () => {
     renderShell();
 
-    const [sidebarLink] = screen.getAllByRole("link", { name: "Huéspedes" });
+    const [sidebarLink] = screen.getAllByRole("link", {
+      name: "Internaciones",
+    });
     expect(sidebarLink?.className).toContain("text-section-ochre");
     expect(sidebarLink?.className).toContain("hover:bg-section-ochre/10");
     expect(sidebarLink?.className).toContain("data-active:bg-section-ochre/15");
   });
 
-  it("RNF-27: las pantallas de Huéspedes usan el tema ocre", () => {
+  it("RNF-27: las pantallas de Internaciones usan el tema ocre", () => {
     navigation.pathname = "/huespedes/123/evaluacion-fisica";
     const { container } = renderShell();
 

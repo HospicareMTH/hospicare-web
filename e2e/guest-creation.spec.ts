@@ -46,7 +46,7 @@ test("RF-HUE-03, RF-HUE-07: el alta sin entrevista asigna el número y el huésp
     }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: "Volver a Huéspedes" }).click();
+  await page.getByRole("link", { name: "Volver a Internaciones" }).click();
   const guestRow = page.getByRole("row", {
     name: new RegExp(
       `${clinicalRecordNumber}.*Elena Alta Manual.*31\\.222\\.777.*Sin entrevista`,

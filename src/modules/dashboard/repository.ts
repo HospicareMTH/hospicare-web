@@ -6,19 +6,23 @@ import {
 } from "@/platform/database/client";
 
 import type { HomeViewPreference } from "./schemas";
-import { homeViewPreferences } from "./tables";
+import { HOME_BLOCKS, homeViewPreferences } from "./tables";
 
 export async function findHomeViewPreference(
   userId: string,
 ): Promise<HomeViewPreference | null> {
   const [preference] = await getDatabase()
-    .select({
-      hiddenBlocks: homeViewPreferences.hiddenBlocks,
-      weeklyActivityView: homeViewPreferences.weeklyActivityView,
-    })
+    .select({ hiddenBlocks: homeViewPreferences.hiddenBlocks })
     .from(homeViewPreferences)
     .where(eq(homeViewPreferences.userId, userId));
-  return preference ?? null;
+  if (!preference) {
+    return null;
+  }
+  return {
+    hiddenBlocks: HOME_BLOCKS.filter((block) =>
+      preference.hiddenBlocks.includes(block),
+    ),
+  };
 }
 
 export async function upsertHomeViewPreference(

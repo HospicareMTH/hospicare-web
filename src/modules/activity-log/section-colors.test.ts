@@ -21,7 +21,7 @@ function findColor(resource: string, resourceId: string | null = null) {
 }
 
 describe("RNF-27: color de las entradas del registro de actividad", () => {
-  it("RNF-27: Admisiones en verde, Huéspedes en ocre y Epicrisis en ciruela", () => {
+  it("RNF-27: Admisiones en verde, Internaciones en ocre y Epicrisis en ciruela", () => {
     expect(findColor("admission_interview")).toBe("green");
     expect(findColor("admission_interview_surgery")).toBe("green");
     expect(findColor("guest")).toBe("ochre");

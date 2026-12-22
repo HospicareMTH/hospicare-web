@@ -60,7 +60,7 @@ test("RF-DAS-01, CA-20: con el reporte pero sin permiso de ver huéspedes, no ha
   ).toHaveCount(0);
 });
 
-test("RF-MAN-02: el manual tiene las secciones Huéspedes y Configuración", async ({
+test("RF-MAN-02: el manual tiene las secciones Internaciones y Configuración", async ({
   page,
 }) => {
   await page.goto("/documentacion");
@@ -69,9 +69,9 @@ test("RF-MAN-02: el manual tiene las secciones Huéspedes y Configuración", asy
   const manualNavigation = page.getByRole("navigation", {
     name: "Secciones del manual",
   });
-  await manualNavigation.getByRole("link", { name: "Huéspedes" }).click();
+  await manualNavigation.getByRole("link", { name: "Internaciones" }).click();
   await expect(
-    page.getByRole("heading", { level: 2, name: "Huéspedes" }),
+    page.getByRole("heading", { level: 2, name: "Internaciones" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Crear un huésped sin entrevista" }),

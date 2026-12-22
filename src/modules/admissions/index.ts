@@ -15,7 +15,6 @@ export {
 export {
   type AdmissionInterviewPrint,
   type AdmissionsReport,
-  countRecentAdmissionInterviewsByDay,
   filterActiveInterviewIds,
   findActiveInterviewIdsWithDni,
   findAdmissionInterviewPrint,

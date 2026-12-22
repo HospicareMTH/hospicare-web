@@ -78,9 +78,6 @@ export const INTERVIEWEE_NAME_LIMITS = { minLength: 2, maxLength: 120 };
 export const SHORT_TEXT_MAX_LENGTH = 40;
 export const RELIGION_DETAIL_MAX_LENGTH = 120;
 export const CLINICAL_TEXT_MAX_LENGTH = 2000;
-function requiredOptionIdSchema(missingMessage: string) {
-  return z.uuid({ error: missingMessage });
-}
 
 function clinicalTextSchema(fieldLabel: string) {
   return optionalTextSchema(fieldLabel, CLINICAL_TEXT_MAX_LENGTH);
@@ -99,15 +96,13 @@ export const admissionInterviewDetailsSchema = z
       "El número de afiliado",
       HEALTH_INSURANCE_MEMBER_NUMBER_MAX_LENGTH,
     ),
-    informationAwarenessOptionId: requiredOptionIdSchema(
-      "Elegí la información general.",
-    ),
-    religionOptionId: requiredOptionIdSchema("Elegí la religión."),
+    informationAwarenessOptionId: optionalOptionIdSchema,
+    religionOptionId: optionalOptionIdSchema,
     religionDetail: optionalTextSchema(
       "La otra religión",
       RELIGION_DETAIL_MAX_LENGTH,
     ),
-    ecogScoreOptionId: requiredOptionIdSchema("Elegí el ECOG."),
+    ecogScoreOptionId: optionalOptionIdSchema,
     personalHistory: clinicalTextSchema("Los antecedentes personales"),
     intervieweeFullName: requiredTextSchema(
       "El nombre y apellido del entrevistado",
@@ -125,9 +120,7 @@ export const admissionInterviewDetailsSchema = z
     tumor: clinicalTextSchema("La enfermedad oncológica"),
     hasMetastasis: z.boolean(),
     metastasisLocationOptionId: optionalOptionIdSchema,
-    oncologicalTreatmentOptionId: requiredOptionIdSchema(
-      "Elegí el tratamiento oncológico específico.",
-    ),
+    oncologicalTreatmentOptionId: optionalOptionIdSchema,
     nonOncologicalDisease: clinicalTextSchema("La enfermedad no oncológica"),
     surgeryOptionIds: optionIdsSchema,
     radiotherapy: clinicalTextSchema("La radioterapia"),

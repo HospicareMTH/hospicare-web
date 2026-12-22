@@ -86,7 +86,7 @@ describe("roles y permisos", () => {
     });
   });
 
-  it("RF-ROL-03: el rol Usuario inicia solo con Documentación y es editable", async () => {
+  it("RF-ROL-03: el rol Usuario inicia solo con Manual de uso y es editable", async () => {
     const userRoleId = await findRoleId("Usuario");
     const user = await createUserWithRole("usuario@hospicare.test", userRoleId);
     expect([...user.permissions]).toEqual(["documentation.app.view"]);

@@ -18,12 +18,7 @@ import {
   runInTransactionAs,
 } from "@/platform/database/client";
 import { isClosedRecordViolation } from "@/platform/database/errors";
-import {
-  type DailyCount,
-  getReportWindowStart,
-  REPORT_WINDOW_DAYS,
-  spreadOverReportWindow,
-} from "@/platform/dates";
+import { getReportWindowStart, REPORT_WINDOW_DAYS } from "@/platform/dates";
 import { formatDni, removeDniSeparators } from "@/platform/dni";
 import {
   formatListSort,
@@ -59,7 +54,6 @@ import {
   type AdmissionInterviewSearch,
   annulAdmissionInterviewRecord,
   countAdmissionInterviewRecords,
-  countActiveAdmissionInterviewsByBusinessDay,
   countAdmissionInterviewsForReport,
   findAdmissionInterviewRecord,
   hasActiveInterviewWithDni,
@@ -220,7 +214,10 @@ async function resolveReligionDetail(
   details: AdmissionInterviewDetails,
 ): Promise<AdmissionInterviewDetails | FailedActionResult> {
   const religionOtherOptionId = await findReligionOtherOptionId();
-  if (details.religionOptionId !== religionOtherOptionId) {
+  if (
+    !details.religionOptionId ||
+    details.religionOptionId !== religionOtherOptionId
+  ) {
     return { ...details, religionDetail: null };
   }
   if (!details.religionDetail) {
@@ -474,10 +471,10 @@ function toDetailsInput(
     guestAddress: record.guestAddress,
     healthInsuranceOptionId: record.healthInsuranceOptionId ?? "",
     healthInsuranceMemberNumber: record.healthInsuranceMemberNumber ?? "",
-    informationAwarenessOptionId: record.informationAwarenessOptionId,
-    religionOptionId: record.religionOptionId,
+    informationAwarenessOptionId: record.informationAwarenessOptionId ?? "",
+    religionOptionId: record.religionOptionId ?? "",
     religionDetail: record.religionDetail ?? "",
-    ecogScoreOptionId: record.ecogScoreOptionId,
+    ecogScoreOptionId: record.ecogScoreOptionId ?? "",
     personalHistory: record.personalHistory ?? "",
     intervieweeFullName: record.intervieweeFullName,
     intervieweePhone: record.intervieweePhone ?? "",
@@ -493,7 +490,7 @@ function toDetailsInput(
     tumor: record.tumor ?? "",
     hasMetastasis: record.hasMetastasis,
     metastasisLocationOptionId: record.metastasisLocationOptionId ?? "",
-    oncologicalTreatmentOptionId: record.oncologicalTreatmentOptionId,
+    oncologicalTreatmentOptionId: record.oncologicalTreatmentOptionId ?? "",
     nonOncologicalDisease: record.nonOncologicalDisease ?? "",
     surgeryOptionIds: record.surgeryOptionIds,
     radiotherapy: record.radiotherapy ?? "",
@@ -875,16 +872,6 @@ export async function listPendingDecisionInterviews(
     guestFullName: `${record.guestFirstName} ${record.guestLastName}`,
     interviewDate: record.interviewDate,
   }));
-}
-
-// 7.2: las entrevistas registradas cada día de la ventana, sin anuladas.
-export async function countRecentAdmissionInterviewsByDay(
-  now: Date = new Date(),
-): Promise<DailyCount[]> {
-  const counts = await countActiveAdmissionInterviewsByBusinessDay(
-    getReportWindowStart(now),
-  );
-  return spreadOverReportWindow(now, counts);
 }
 
 export type AdmissionsReport = {

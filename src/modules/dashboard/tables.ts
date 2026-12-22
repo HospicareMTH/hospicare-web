@@ -1,30 +1,21 @@
 import { sql } from "drizzle-orm";
 import { check, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-export const HOME_BLOCKS = [
-  "weekly_activity",
-  "guests_in_care",
-  "pending_interviews",
-] as const;
+export const HOME_BLOCKS = ["guests_in_care", "pending_interviews"] as const;
 
 export type HomeBlock = (typeof HOME_BLOCKS)[number];
 
-export const WEEKLY_ACTIVITY_VIEWS = ["numbers", "chart"] as const;
-
-export type WeeklyActivityView = (typeof WEEKLY_ACTIVITY_VIEWS)[number];
-
-// RF-DAS-03: cómo ve cada persona su inicio; sin fila, todo visible y en números.
+// RF-DAS-03: cómo ve cada persona su inicio; sin fila, todo visible.
 export const homeViewPreferences = pgTable(
   "home_view_preferences",
   {
     userId: text().primaryKey(),
-    hiddenBlocks: text({ enum: HOME_BLOCKS })
+    hiddenBlocks: text()
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
-    weeklyActivityView: text({ enum: WEEKLY_ACTIVITY_VIEWS })
-      .notNull()
-      .default("numbers"),
+    // SB-06: sin uso; se conserva para la versión anterior, igual que weekly_activity entre los bloques.
+    weeklyActivityView: text().notNull().default("numbers"),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

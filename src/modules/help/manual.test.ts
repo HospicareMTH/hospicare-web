@@ -105,7 +105,7 @@ describe("manual funcional", () => {
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "reportes"]);
   });
 
-  it("RF-MAN-02: Huéspedes, Evaluaciones, Evolución diaria, Indicaciones y Configuración se ven con su permiso de ver", () => {
+  it("RF-MAN-02: Internaciones, Evaluaciones, Evolución diaria, Indicaciones y Configuración se ven con su permiso de ver", () => {
     expect(
       listSectionIds(["documentation.app.view", "guests.records.view"]),
     ).toEqual(["como-se-usa", "ingreso", "mi-cuenta", "inicio", "huespedes"]);
@@ -231,10 +231,8 @@ describe("manual funcional", () => {
     ).find(({ id }) => id === "inicio");
 
     expect(section?.topics.map(({ title }) => title)).toEqual([
-      "Actividad de la semana",
       "Huéspedes internados",
-      "Entrevistas a decidir",
-      "Accesos rápidos",
+      "Entrevistas pendientes",
       "Personalizar el inicio",
     ]);
   });

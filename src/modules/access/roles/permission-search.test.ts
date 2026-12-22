@@ -33,10 +33,10 @@ describe("RF-ROL-06: módulos de la ventana de permisos", () => {
   it("RF-ROL-06: los módulos siguen el orden del menú y después el de Administración", () => {
     expect(PERMISSION_MODULES.map((module) => module.label)).toEqual([
       "Admisiones",
-      "Huéspedes",
+      "Internaciones",
       "Epicrisis",
       "Reportes del inicio",
-      "Documentación",
+      "Manual de uso",
       "Roles",
       "Usuarios",
       "Invitaciones",
@@ -46,7 +46,7 @@ describe("RF-ROL-06: módulos de la ventana de permisos", () => {
     ]);
   });
 
-  it("RNF-27: solo Admisiones, Huéspedes y Epicrisis llevan su color", () => {
+  it("RNF-27: solo Admisiones, Internaciones y Epicrisis llevan su color", () => {
     expect(
       PERMISSION_MODULES.flatMap((module) =>
         module.color ? [[module.key, module.color]] : [],
@@ -58,7 +58,7 @@ describe("RF-ROL-06: módulos de la ventana de permisos", () => {
     ]);
   });
 
-  it("RF-ROL-06: Huéspedes y Catálogos clínicos se ordenan con subtítulos", () => {
+  it("RF-ROL-06: Internaciones y Catálogos clínicos se ordenan con subtítulos", () => {
     expect(
       findModule("guests")?.sections.map((section) => section.title),
     ).toEqual([
@@ -77,23 +77,23 @@ describe("RF-ROL-06: módulos de la ventana de permisos", () => {
 describe("RF-ROL-06: buscador de permisos", () => {
   it("RF-ROL-06: no distingue tildes ni mayúsculas y acepta partes de palabras", () => {
     expect(listFoundLabels("EVOLUCION")).toContain(
-      "Huéspedes: Anular evoluciones",
+      "Internaciones: Anular evoluciones",
     );
     expect(listFoundLabels("epicri")).toContain("Epicrisis: Emitir epicrisis");
   });
 
   it("RF-ROL-06: acepta las palabras en cualquier orden y exige todas", () => {
     expect(listFoundLabels("evoluciones anular")).toEqual([
-      "Huéspedes: Anular evoluciones",
+      "Internaciones: Anular evoluciones",
     ]);
   });
 
   it("RF-ROL-06: encuentra por palabras clave aunque no estén en el nombre", () => {
     expect(listFoundLabels("receta")).toEqual([
-      "Huéspedes: Ver indicaciones",
-      "Huéspedes: Crear indicaciones",
-      "Huéspedes: Modificar indicaciones",
-      "Huéspedes: Anular indicaciones",
+      "Internaciones: Ver indicaciones",
+      "Internaciones: Crear indicaciones",
+      "Internaciones: Modificar indicaciones",
+      "Internaciones: Anular indicaciones",
     ]);
     expect(listFoundLabels("excel epicrisis")).toEqual([
       "Epicrisis: Exportar epicrisis",
@@ -105,9 +105,11 @@ describe("RF-ROL-06: buscador de permisos", () => {
 
   it("RF-ROL-06: tolera una letra mal escrita en palabras de cinco letras o más", () => {
     expect(listFoundLabels("indicasiones")).toContain(
-      "Huéspedes: Ver indicaciones",
+      "Internaciones: Ver indicaciones",
     );
-    expect(listFoundLabels("evlucion")).toContain("Huéspedes: Ver evoluciones");
+    expect(listFoundLabels("evlucion")).toContain(
+      "Internaciones: Ver evoluciones",
+    );
     expect(listFoundLabels("xyz")).toEqual([]);
   });
 

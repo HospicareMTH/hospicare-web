@@ -82,6 +82,35 @@ test("RF-ENT-02: se carga una entrevista en tres secciones y aparece en el lista
   ).toBeVisible();
 });
 
+test("RF-ENT-02: se guarda sin información general, religión, ECOG ni tratamiento oncológico", async ({
+  page,
+}) => {
+  await page.goto(NEW_INTERVIEW_PATH);
+  await signIn(page);
+  await page.getByRole("textbox", { name: "Nombre", exact: true }).fill("Olga");
+  await page.getByRole("textbox", { name: "Apellido" }).fill("Breve Ficticia");
+  await page
+    .getByRole("textbox", { name: "Fecha de nacimiento" })
+    .fill("01/01/1950");
+  await page.getByRole("textbox", { name: "DNI" }).fill("20.333.555");
+  await page.getByRole("textbox", { name: "Dirección" }).fill("Calle 123");
+  await openSection(page, "Entrevistado y red de cuidado");
+  await page
+    .getByRole("textbox", { name: "Nombre y apellido del entrevistado" })
+    .fill("Pablo Entrevistado");
+
+  await page.getByRole("button", { name: "Guardar entrevista" }).click();
+
+  await expect(page.getByText("Entrevista guardada.")).toBeVisible();
+  for (const label of ["Información general", "Religión", "ECOG"]) {
+    await expect(page.getByRole("textbox", { name: label })).toHaveValue("");
+  }
+  await openSection(page, "Condición clínica");
+  await expect(
+    page.getByRole("textbox", { name: "Tratamiento oncológico específico" }),
+  ).toHaveValue("");
+});
+
 test("CA-06: un DNI de 6 dígitos se rechaza junto al campo y marca su sección", async ({
   page,
 }) => {

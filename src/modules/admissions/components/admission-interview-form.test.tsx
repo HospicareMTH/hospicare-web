@@ -122,6 +122,20 @@ describe("AdmissionInterviewForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("RF-ENT-02: no marca como obligatorios la información general, la religión, el ECOG ni el tratamiento oncológico", () => {
+    renderNewInterviewForm();
+
+    for (const label of [
+      "Información general",
+      "Religión",
+      "ECOG",
+      "Tratamiento oncológico específico",
+    ]) {
+      expect(screen.getByText(label)).not.toHaveTextContent("*");
+    }
+    expect(screen.getByText("Dirección")).toHaveTextContent("*");
+  });
+
   it("RF-ENT-02: si la conexión falla al guardar, lo cargado sigue en el formulario", async () => {
     vi.mocked(createAdmissionInterviewAction).mockRejectedValue(
       new Error("Falla de red ficticia"),

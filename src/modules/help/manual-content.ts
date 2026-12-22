@@ -52,7 +52,7 @@ export const GENERAL_USE_SECTION: ManualSection = {
     {
       title: "Exportar un listado a Excel",
       paragraphs: [
-        "Admisiones, Huéspedes, Epicrisis y el Registro de actividad tienen el botón «Exportar a Excel» si tu rol tiene permiso para exportar ese listado. El archivo trae todas las filas que coinciden con tu búsqueda y tus filtros, no solo la página que estás viendo, y todas las columnas del listado, aunque hayas ocultado alguna. Las fechas y horas están en hora de Argentina.",
+        "Admisiones, Internaciones, Epicrisis y el Registro de actividad tienen el botón «Exportar a Excel» si tu rol tiene permiso para exportar ese listado. El archivo trae todas las filas que coinciden con tu búsqueda y tus filtros, no solo la página que estás viendo, y todas las columnas del listado, aunque hayas ocultado alguna. Las fechas y horas están en hora de Argentina.",
         "Cada exportación queda en el registro de actividad, con quién la hizo, la búsqueda, los filtros y cuántas filas tenía. El archivo queda en tu dispositivo: cuidalo como cualquier documento con datos de salud.",
       ],
       steps: [],
@@ -211,29 +211,20 @@ export const HOME_SECTION: ManualSection = {
   id: "inicio",
   title: "Inicio",
   summary:
-    "Muestra lo que conviene tener a mano en el día: la actividad de la semana, los huéspedes internados y las entrevistas a decidir.",
+    "Muestra lo que conviene tener a mano en el día: los huéspedes internados y las entrevistas pendientes.",
   audience:
     "Todas las personas con cuenta. Cada bloque aparece si tu rol tiene su permiso.",
   topics: [
     {
-      title: "Actividad de la semana",
-      paragraphs: [
-        "Muestra cuántas evoluciones, indicaciones y entrevistas se registraron hoy y en los 6 días anteriores, por día calendario en hora de Buenos Aires. No cuenta las anuladas, ni las evoluciones e indicaciones de huéspedes anulados.",
-        "Las evoluciones y las indicaciones se ven si tu rol tiene el reporte Seguimiento clínico; las entrevistas, si tiene el reporte Admisiones.",
-        "Podés verla en números, con el total de cada tipo, o en un gráfico de barras con un valor por día. Al pasar el puntero sobre una barra, ves el detalle de ese día.",
-      ],
-      steps: [],
-    },
-    {
       title: "Huéspedes internados",
       paragraphs: [
         "Lista los huéspedes vigentes sin epicrisis activa, ordenados por apellido. De cada uno muestra el nombre, el número de historia clínica, los días de internación y la fecha de ingreso. El día del ingreso cuenta como día 1.",
-        "Tocá un huésped para abrir su ficha. «Ver todos» abre el listado de Huéspedes.",
+        "Tocá un huésped para abrir su ficha. «Ver todos» abre el listado de Internaciones.",
       ],
       steps: [],
     },
     {
-      title: "Entrevistas a decidir",
+      title: "Entrevistas pendientes",
       paragraphs: [
         "Lista las entrevistas vigentes que todavía no pasaron a huésped, de la más antigua a la más nueva, con el nombre del huésped y la fecha de la entrevista.",
         "Tocá una entrevista para abrirla. «Ver todos» abre el listado de Admisiones.",
@@ -241,21 +232,13 @@ export const HOME_SECTION: ManualSection = {
       steps: [],
     },
     {
-      title: "Accesos rápidos",
-      paragraphs: [
-        "Si tu rol puede cargarlos, «Nueva entrevista» y «Nuevo huésped» abren sus formularios.",
-      ],
-      steps: [],
-    },
-    {
       title: "Personalizar el inicio",
       paragraphs: [
-        "Podés elegir qué bloques ver y si la actividad se muestra en números o en un gráfico. Tu elección queda guardada para vos y se mantiene la próxima vez que entres, desde cualquier dispositivo.",
+        "Podés elegir qué bloques ver. Tu elección queda guardada para vos y se mantiene la próxima vez que entres, desde cualquier dispositivo.",
       ],
       steps: [
         "Tocá «Personalizar».",
         "Marcá los bloques que querés ver y desmarcá los que no.",
-        "En «Ver la actividad en», elegí «Números» o «Gráfico».",
       ],
     },
   ],
@@ -265,9 +248,7 @@ export const HOME_SECTION: ManualSection = {
     "Si tu rol no tiene permiso para ningún bloque, el inicio te lo avisa.",
     "Si no se pudo guardar tu elección, el inicio vuelve a como estaba y te avisa.",
   ],
-  decisions: [
-    "Mientras no cambies nada, se ven todos los bloques y la actividad en números.",
-  ],
+  decisions: ["Mientras no cambies nada, se ven todos los bloques."],
 };
 
 export const REPORTS_SECTION: ManualSection = {
@@ -322,7 +303,7 @@ export const REPORTS_SECTION: ManualSection = {
       title: "Calidad de datos",
       paragraphs: [
         "Muestra cuántas entrevistas vigentes y cuántos huéspedes vigentes tienen la obra social cargada, con su porcentaje, para ver dónde falta ese dato.",
-        "Muestra cuántas opciones activas tiene cada catálogo de Admisiones y de Huéspedes. Si un catálogo tiene 0, ese campo de los formularios todavía no tiene opciones para elegir.",
+        "Muestra cuántas opciones activas tiene cada catálogo de Admisiones y de Internaciones. Si un catálogo tiene 0, ese campo de los formularios todavía no tiene opciones para elegir.",
         "También muestra cuántos adjuntos vigentes tienen las entrevistas y las evaluaciones físicas de ingreso. No cuenta los eliminados ni los de entrevistas o huéspedes anulados.",
         "Si tu rol puede ver un catálogo, tocá su nombre para abrirlo.",
       ],
@@ -334,7 +315,7 @@ export const REPORTS_SECTION: ManualSection = {
         "Muestra cuántos usuarios activos hay y cuántos de ellos usan el segundo factor. Un usuario con el acceso revocado no cuenta hasta que se le restaura o vence la revocación.",
         "También muestra cuántos roles hay, incluidos Super user y Usuario, y cuántas invitaciones esperan respuesta: las aceptadas, revocadas o vencidas no se cuentan.",
         "Además, cuántas entradas sumó el registro de actividad en los últimos 7 días: cambios de datos, ingresos y cierres de sesión, e intentos de ingreso fallidos.",
-        "Por último, cuántas veces se exportó a Excel un listado en los últimos 7 días, sumando Admisiones, Huéspedes, Epicrisis y el Registro de actividad.",
+        "Por último, cuántas veces se exportó a Excel un listado en los últimos 7 días, sumando Admisiones, Internaciones, Epicrisis y el Registro de actividad.",
         "Si tu rol puede ver el registro, «Ver registro de actividad» lo abre.",
       ],
       steps: [],
@@ -421,7 +402,7 @@ export const ROLES_SECTION: ManualSection = {
     {
       title: "Asignar permisos",
       paragraphs: [
-        "«Permisos» muestra los permisos del rol, agrupados por módulo. A la izquierda está la lista de módulos, cada uno con cuántos permisos tiene marcados; en el teléfono, elegilo en «Módulo». Admisiones, Huéspedes y Epicrisis llevan su color.",
+        "«Permisos» muestra los permisos del rol, agrupados por módulo. A la izquierda está la lista de módulos, cada uno con cuántos permisos tiene marcados; en el teléfono, elegilo en «Módulo». Admisiones, Internaciones y Epicrisis llevan su color.",
         "Marcá acciones sueltas o «Todo el módulo» y tocá «Guardar permisos». Las personas con ese rol ven el cambio en la próxima pantalla que abran.",
         "Si no sabés en qué módulo está un permiso, escribilo en «Buscar permisos». No hace falta el nombre exacto: encuentra partes de palabras, sin importar tildes ni mayúsculas, y también palabras parecidas, como «receta» para las indicaciones o «Excel» para exportar. Podés marcar los permisos ahí mismo.",
       ],
@@ -439,7 +420,7 @@ export const ROLES_SECTION: ManualSection = {
     {
       name: "De sistema",
       description:
-        "Super user y Usuario. No se pueden renombrar ni eliminar. Super user siempre tiene todos los permisos. Usuario empieza solo con el permiso de Documentación, y sus permisos se pueden cambiar.",
+        "Super user y Usuario. No se pueden renombrar ni eliminar. Super user siempre tiene todos los permisos. Usuario empieza solo con el permiso de ver el Manual de uso, y sus permisos se pueden cambiar.",
     },
   ],
   rules: [
@@ -503,15 +484,15 @@ export const CATALOGS_SECTION: ManualSection = {
   id: "catalogos",
   title: "Catálogos",
   summary:
-    "Cómo mantener las listas de opciones que aparecen en los formularios de Admisiones y Huéspedes, y el catálogo de Profesionales de salud.",
+    "Cómo mantener las listas de opciones que aparecen en los formularios de Admisiones e Internaciones, y el catálogo de Profesionales de salud.",
   audience:
     "Administración, con los permisos de cada catálogo: ver, crear, modificar y desactivar.",
   topics: [
     {
       title: "Elegir un catálogo",
       paragraphs: [
-        "Arriba elegí el grupo, Admisiones o Huéspedes, y después el catálogo. Profesionales de salud está dentro de Admisiones. Solo ves los catálogos que tu rol te permite ver.",
-        "Cada grupo lleva el color de su sección: Admisiones en verde y Huéspedes en ocre.",
+        "Arriba elegí el grupo, Admisiones o Internaciones, y después el catálogo. Profesionales de salud está dentro de Admisiones. Solo ves los catálogos que tu rol te permite ver.",
+        "Cada grupo lleva el color de su sección: Admisiones en verde e Internaciones en ocre.",
       ],
       steps: [],
     },
@@ -581,7 +562,7 @@ export const ACTIVITY_LOG_SECTION: ManualSection = {
       paragraphs: [
         "Cada alta, cambio o baja de datos, cada ingreso y cierre de sesión, los intentos de ingreso fallidos y los cambios de seguridad de una cuenta, como la contraseña o el segundo factor.",
         "También queda cada impresión de una epicrisis, de una indicación o de una carpeta, cada apertura de un adjunto y cada exportación de un listado a Excel.",
-        "Las entradas de Admisiones, Huéspedes y Epicrisis tienen la fila del color de su sección: verde, ocre y ciruela. Un adjunto toma el color de la entrevista o la evaluación física a la que pertenece. El resto de las entradas no lleva color.",
+        "Las entradas de Admisiones, Internaciones y Epicrisis tienen la fila del color de su sección: verde, ocre y ciruela. Un adjunto toma el color de la entrevista o la evaluación física a la que pertenece. El resto de las entradas no lleva color.",
       ],
       steps: [],
     },
@@ -738,7 +719,7 @@ export const ADMISSIONS_SECTION: ManualSection = {
 
 export const GUESTS_SECTION: ManualSection = {
   id: "huespedes",
-  title: "Huéspedes",
+  title: "Internaciones",
   summary:
     "Cómo buscar, crear, consultar, editar y anular huéspedes, y cómo se asigna su número de historia clínica.",
   audience:
@@ -1311,7 +1292,7 @@ export const SETTINGS_SECTION: ManualSection = {
   rules: [
     "El número de historia clínica nunca baja: cada número se usa una sola vez.",
     "Debajo de cada parámetro figura quién lo cambió por última vez y cuándo.",
-    "Cada parámetro lleva el color de su sección: la ventana de edición de epicrisis va en ciruela, y el resto, en el ocre de Huéspedes.",
+    "Cada parámetro lleva el color de su sección: la ventana de edición de epicrisis va en ciruela, y el resto, en el ocre de Internaciones.",
     "Cada cambio queda en el registro de actividad, con el valor anterior y el nuevo. Asignar un número al crear un huésped no cuenta como cambio de configuración.",
   ],
   decisions: [

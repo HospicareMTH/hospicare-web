@@ -137,34 +137,6 @@ export function listReportWindowDates(now: Date): string[] {
   );
 }
 
-const weekdayFormatter = new Intl.DateTimeFormat("es-AR", {
-  timeZone: "UTC",
-  weekday: "short",
-});
-
-// 7.2: el día de un gráfico, como «lun 30/11».
-export function formatIsoWeekdayAndDay(isoDate: string): string {
-  const [year, month, day] = parseIsoDateParts(isoDate);
-  const weekday = weekdayFormatter
-    .format(new Date(Date.UTC(year, month - 1, day)))
-    .replace(".", "");
-  return `${weekday} ${formatIsoDate(isoDate).slice(0, 5)}`;
-}
-
-export type DailyCount = { date: string; count: number };
-
-// 7.2: un valor por cada día de la ventana, con cero en los días sin registros.
-export function spreadOverReportWindow(
-  now: Date,
-  counts: readonly DailyCount[],
-): DailyCount[] {
-  const countByDate = new Map(counts.map(({ date, count }) => [date, count]));
-  return listReportWindowDates(now).map((date) => ({
-    date,
-    count: countByDate.get(date) ?? 0,
-  }));
-}
-
 export function getReportWindowStart(now: Date): Date {
   const [firstDate] = listReportWindowDates(now);
   if (!firstDate) {

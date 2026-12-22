@@ -109,7 +109,7 @@ El sistema tiene 30 pantallas y 2 documentos PDF, organizados en 8 destinos de n
 | `/recuperar-contrasena` | Pedido de recuperación | Pública |
 | `/restablecer-contrasena` | Nueva contraseña | Enlace enviado por correo |
 | `/invitaciones/aceptar` | Aceptar invitación | Enlace enviado por correo |
-| `/` | Inicio: actividad de la semana, huéspedes internados y entrevistas a decidir | Sesión; cada bloque exige su permiso (7.2) |
+| `/` | Inicio: huéspedes internados y entrevistas pendientes | Sesión; cada bloque exige su permiso (7.2) |
 | `/reportes` | Reportes operativos | Algún permiso `dashboard.*.view`; cada reporte exige el suyo |
 | `/usuario` | Mi cuenta | Sesión |
 | `/documentacion` | Manual funcional: abre la primera sección visible | `documentation.app.view` |
@@ -137,9 +137,9 @@ El sistema tiene 30 pantallas y 2 documentos PDF, organizados en 8 destinos de n
 | `/admin/configuracion` | Configuración general | `admin.system_settings.view` |
 | `/admin/actividad` | Registro de actividad | `admin.logs.view` |
 
-**Navegación principal:** Inicio, Admisiones, Huéspedes, Epicrisis, Reportes, Administración, Documentación y Mi cuenta. Cada destino aparece solo si el rol tiene acceso.
+**Navegación principal:** Inicio, Admisiones, Internaciones, Epicrisis, Reportes, Administración, Manual de uso y Mi cuenta. Cada destino aparece solo si el rol tiene acceso.
 
-**Navegación móvil inferior:** Inicio, Admisiones, Huéspedes y Epicrisis; el resto se abre desde el menú lateral.
+**Navegación móvil inferior:** Inicio, Admisiones, Internaciones y Epicrisis; el resto se abre desde el menú lateral.
 
 ## 4. Requisitos funcionales: acceso y cuenta
 
@@ -190,9 +190,9 @@ El control de acceso se basa en roles dinámicos sobre un catálogo fijo de 94 p
 | Invitaciones | 3 | Ver, crear y eliminar |
 | Catálogos clínicos | 40 | Ver, crear, modificar y eliminar en cada uno de los 10 catálogos |
 | Dashboard | 7 | Ver cada reporte |
-| Documentación | 1 | Ver |
+| Manual de uso | 1 | Ver |
 | Admisiones | 8 | Entrevistas: ver, crear, modificar, anular y exportar. Adjuntos: ver, crear y eliminar |
-| Huéspedes | 24 | Registros (6, incluido exportar), CAM (3: ver, crear y modificar), evaluación física (3: ver, crear y modificar), adjuntos de la evaluación física (3: ver, crear y eliminar), evoluciones (4), indicaciones (4: ver, crear, modificar y anular) e imprimir carpeta (1) |
+| Internaciones | 24 | Registros (6, incluido exportar), CAM (3: ver, crear y modificar), evaluación física (3: ver, crear y modificar), adjuntos de la evaluación física (3: ver, crear y eliminar), evoluciones (4), indicaciones (4: ver, crear, modificar y anular) e imprimir carpeta (1) |
 | Epicrisis | 5 | Ver, crear, modificar, anular y exportar |
 | Configuración | 2 | Ver y modificar |
 | Registro de actividad | 2 | Ver y exportar |
@@ -203,7 +203,7 @@ El control de acceso se basa en roles dinámicos sobre un catálogo fijo de 94 p
 | --- | --- | --- |
 | RF-ROL-01 | Deben existir dos roles de sistema: Super user y Usuario. | No se pueden eliminar. |
 | RF-ROL-02 | Super user debe tener todos los permisos siempre. | Editar sus permisos no lo limita. |
-| RF-ROL-03 | El rol Usuario debe iniciar solo con acceso a Documentación. | Sus permisos son editables. |
+| RF-ROL-03 | El rol Usuario debe iniciar solo con acceso al Manual de uso. | Sus permisos son editables. |
 | RF-ROL-04 | Administración debe poder crear roles propios. | Nombre de 2 a 80 caracteres, único. Nace sin permisos. |
 | RF-ROL-05 | Administración debe poder editar nombre y descripción de un rol. | Requiere permiso de modificar. |
 | RF-ROL-06 | Administración debe poder asignar permisos por módulo. | Ventana enfocada; acciones individuales o módulo completo. Permiso propio. |
@@ -252,9 +252,9 @@ El registro clínico sigue un ciclo único: entrevista, huésped, seguimiento y 
 | DNI | Sí | Argentino, 7 u 8 dígitos, entre 1.000.000 y 99.999.999. Admite puntos y guiones al cargar. Si ya hay otra entrevista vigente con el mismo DNI, se avisa sin impedir el guardado. |
 | Dirección | Sí | De 3 a 200 caracteres |
 | Obra social y número de afiliado | No | Catálogo; ver RF-CAT-05. Número de afiliado de hasta 40 caracteres. |
-| Información general | Sí | Catálogo |
-| Religión | Sí | Catálogo. Con la opción de sistema "Otra", exige un detalle de hasta 120 caracteres, aunque se cambie su etiqueta. |
-| ECOG | Sí | Catálogo |
+| Información general | No | Catálogo |
+| Religión | No | Catálogo. Con la opción de sistema "Otra", exige un detalle de hasta 120 caracteres, aunque se cambie su etiqueta. |
+| ECOG | No | Catálogo |
 | Antecedentes personales | No | Texto de hasta 2000 caracteres |
 | Nombre del entrevistado | Sí | De 2 a 120 caracteres |
 | Teléfono y vínculo del entrevistado | No | Teléfono de hasta 40 caracteres. Vínculo por catálogo. |
@@ -263,7 +263,7 @@ El registro clínico sigue un ciclo único: entrevista, huésped, seguimiento y 
 | Dificultades de cuidado en el hogar, servicio fúnebre, cuidado domiciliario, emergencias | No | Sí o no; "No" por defecto |
 | Enfermedad oncológica (tumor) | No | Texto de hasta 2000 caracteres |
 | Metástasis y lugar | No | Sí o no; "No" por defecto. Si hay metástasis, el lugar es obligatorio. Catálogo, selección única. |
-| Tratamiento oncológico específico | Sí | Catálogo |
+| Tratamiento oncológico específico | No | Catálogo |
 | Enfermedad no oncológica | No | Texto de hasta 2000 caracteres |
 | Cirugías | No | Selección múltiple por catálogo |
 | Radioterapia, quimioterapia, hemoterapia | No | Texto de hasta 2000 caracteres |
@@ -462,13 +462,12 @@ Los formularios clínicos se alimentan de 28 listas configurables. El inicio mue
 
 Todas las ventanas temporales son de 7 días: hoy y los 6 días anteriores, por día calendario en hora de Buenos Aires.
 
-**Inicio.** Muestra lo que el personal necesita al entrar, en tres bloques. Cada bloque exige su permiso; sin ninguno, el inicio lo indica.
+**Inicio.** Muestra lo que el personal necesita al entrar, en dos bloques. Cada bloque exige su permiso; sin ninguno, el inicio lo indica.
 
 | Bloque | Contenido | Permiso |
 | --- | --- | --- |
-| Actividad de la semana | Evoluciones e indicaciones registradas en 7 días, sin anuladas ni de huéspedes anulados, y entrevistas registradas en 7 días, sin anuladas. Se ve en números o en un gráfico de barras con lo registrado cada día. | Evoluciones e indicaciones: `dashboard.clinical_follow_up.view`; entrevistas: `dashboard.admissions.view` |
 | Huéspedes internados | Vigentes sin epicrisis activa, ordenados por apellido: nombre, número de historia clínica, días de internación (el día del ingreso es el día 1) y fecha de ingreso. Cada uno abre su ficha. | `guests.records.view` |
-| Entrevistas a decidir | Vigentes sin huésped vigente, de la más antigua a la más reciente: nombre del huésped y fecha de la entrevista. Cada una abre la entrevista. | `admissions.interviews.view` |
+| Entrevistas pendientes | Vigentes sin huésped vigente, de la más antigua a la más reciente: nombre del huésped y fecha de la entrevista. Cada una abre la entrevista. | `admissions.interviews.view` |
 
 **Reportes.** Pantalla propia con los reportes operativos. Cada reporte exige su permiso.
 
@@ -486,8 +485,7 @@ Todas las ventanas temporales son de 7 días: hoy y los 6 días anteriores, por 
 | --- | --- | --- |
 | RF-DAS-01 | Cada reporte y cada bloque del inicio deben calcularse solo si el rol tiene su permiso. | Verificado antes de consultar los datos. |
 | RF-DAS-02 | Toda capacidad nueva debe sumar su métrica o reporte en Reportes. | Con su permiso de visualización. |
-| RF-DAS-03 | Cada persona debe poder personalizar su inicio. | Mostrar u ocultar cada bloque y ver la actividad de la semana en números o en gráfico; al principio, todos los bloques visibles y en números. Se guarda por persona en la base, no en el navegador, y cada cambio queda en el registro de actividad. |
-| RF-DAS-04 | El inicio debe ofrecer accesos directos para crear. | "Nueva entrevista" con `admissions.interviews.create` y "Nuevo huésped" con `guests.records.manual_create`. Abren las pantallas de alta existentes. |
+| RF-DAS-03 | Cada persona debe poder personalizar su inicio. | Mostrar u ocultar cada bloque; al principio, todos visibles. Se guarda por persona en la base, no en el navegador, y cada cambio queda en el registro de actividad. |
 
 ### 7.3 Búsqueda global
 
@@ -627,7 +625,7 @@ Un huésped puede existir sin entrevista cuando nace de un alta manual.
 | Permiso de rol | Acción habilitada a un rol | Rol, permiso | Física |
 | Sesión, cuenta, verificación, segundo factor, límite de intentos | Soporte de autenticación | Vencimientos, IP, navegador, secretos cifrados | Automática |
 | Preferencia de tabla | Columnas que cada persona oculta en cada listado | Persona, listado, columnas ocultas, fecha de cambio | Con la persona |
-| Preferencia de inicio | Cómo ve cada persona su inicio | Persona, bloques ocultos, vista de la actividad, fecha de cambio | Con la persona |
+| Preferencia de inicio | Cómo ve cada persona su inicio | Persona, bloques ocultos, fecha de cambio | Con la persona |
 | Invitación | Alta cerrada | Correo, nombre, rol, token en hash, estado, vencimiento, quién invitó | Revocación |
 | Configuración | Parámetros operativos | Clave, valor, etiqueta, último editor | No aplica |
 | Registro de actividad | Trazabilidad de datos y de acceso | Acción, operación, recurso, id, responsable, destino, estado, valor anterior y nuevo, IP y navegador en eventos de acceso, fecha | No aplica |
