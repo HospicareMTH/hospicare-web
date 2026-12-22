@@ -12,6 +12,10 @@ const ibmPlexSans = IBM_Plex_Sans({
   weight: ["400", "500", "600"],
 });
 
+// Los avisos caen sobre el encabezado: abajo taparían los botones de los formularios y la navegación móvil.
+const TOAST_OFFSET = 14;
+const TOAST_MOBILE_OFFSET = 8;
+
 export const metadata: Metadata = {
   title: { default: "Hospicare", template: "%s | Hospicare" },
   description: "Historia clínica digital del Hospice Madre Teresa.",
@@ -44,7 +48,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           disableTransitionOnChange
         >
           {children}
-          <Toaster />
+          <Toaster
+            position="top-center"
+            offset={TOAST_OFFSET}
+            mobileOffset={TOAST_MOBILE_OFFSET}
+          />
         </ThemeProvider>
       </body>
     </html>
