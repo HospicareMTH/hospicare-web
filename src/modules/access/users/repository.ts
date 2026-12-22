@@ -27,6 +27,7 @@ import {
   accounts,
   invitations,
   roles,
+  passkeys,
   sessions,
   userRoles,
   users,
@@ -37,6 +38,7 @@ const CREDENTIAL_PROVIDER_ID = "credential";
 export type ActiveUserCounts = {
   activeCount: number;
   withTwoFactorCount: number;
+  withPasskeyCount: number;
 };
 
 // Igual que isAccessRevoked: una revocación temporal vencida ya no cuenta.
@@ -48,6 +50,10 @@ export async function countActiveUserRecords(
       activeCount: count(),
       withTwoFactorCount:
         sql<number>`count(*) filter (where ${users.twoFactorEnabled})`.mapWith(
+          Number,
+        ),
+      withPasskeyCount:
+        sql<number>`count(*) filter (where ${users.id} in (select ${passkeys.userId} from ${passkeys}))`.mapWith(
           Number,
         ),
     })
@@ -64,6 +70,7 @@ export async function countActiveUserRecords(
   return {
     activeCount: counts?.activeCount ?? 0,
     withTwoFactorCount: counts?.withTwoFactorCount ?? 0,
+    withPasskeyCount: counts?.withPasskeyCount ?? 0,
   };
 }
 

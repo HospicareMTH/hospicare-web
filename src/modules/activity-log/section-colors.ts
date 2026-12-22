@@ -20,6 +20,7 @@ const RESOURCE_SECTION_COLORS: Record<AuditResource, SectionColor | null> = {
   user: null,
   account: null,
   two_factor: null,
+  passkey: null,
   role: null,
   user_role: null,
   role_permission: null,

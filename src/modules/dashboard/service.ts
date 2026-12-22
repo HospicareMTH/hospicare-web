@@ -120,6 +120,7 @@ export type AccessesReport = {
   windowDays: number;
   activeUserCount: number;
   withTwoFactorCount: number;
+  withPasskeyCount: number;
   roleCount: number;
   pendingInvitationCount: number;
   activityInWindowCount: number;
@@ -160,6 +161,7 @@ export async function getAccessesReportFor(
     windowDays: REPORT_WINDOW_DAYS,
     activeUserCount: users.activeCount,
     withTwoFactorCount: users.withTwoFactorCount,
+    withPasskeyCount: users.withPasskeyCount,
     roleCount,
     pendingInvitationCount,
     activityInWindowCount,

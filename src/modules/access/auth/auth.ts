@@ -1,3 +1,4 @@
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import {
@@ -12,8 +13,14 @@ import { z } from "zod";
 import { getDatabase } from "@/platform/database/client";
 
 import {
+  PASSKEY_PASSWORD_CONFIRMATION_PATH,
+  passwordConfirmation,
+} from "./password-confirmation";
+import {
   ACCESS_REVOKED_ERROR_CODE,
   EMAIL_NOT_VERIFIED_ERROR_CODE,
+  passkeyRegistrationBodySchema,
+  passkeyRemovalBodySchema,
 } from "./schemas";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../schemas";
 import {
@@ -21,7 +28,9 @@ import {
   EMAIL_VERIFICATION_CODE_VALIDITY_SECONDS,
   isUserAccessRevoked,
   PASSWORD_RESET_VALIDITY_SECONDS,
+  recordFailedPasskeySignInAttempt,
   recordFailedSignInAttempt,
+  removeAllUserPasskeys,
   sendEmailVerificationCode,
   sendPasswordResetMail,
   sendTwoFactorCode,
@@ -29,6 +38,7 @@ import {
 } from "./service";
 import {
   accounts,
+  passkeys,
   rateLimits,
   sessions,
   twoFactors,
@@ -58,12 +68,29 @@ const EMAIL_VERIFICATION_PATH = "/email-otp/verify-email";
 const EMAIL_VERIFICATION_SENDS_PER_WINDOW = 3;
 const EMAIL_VERIFICATION_OTP_TYPE = "email-verification";
 const TWO_FACTOR_ENABLE_PATH = "/two-factor/enable";
+const PASSKEY_REGISTRATION_OPTIONS_PATH = "/passkey/generate-register-options";
+const PASSKEY_REGISTRATION_PATH = "/passkey/verify-registration";
+const PASSKEY_REMOVAL_PATH = "/passkey/delete-passkey";
+const PASSKEY_SIGN_IN_PATH = "/passkey/verify-authentication";
+const PASSKEY_ATTEMPTS_PER_WINDOW = 5;
+const FAILED_PASSKEY_SIGN_IN_CODES = new Set([
+  "PASSKEY_NOT_FOUND",
+  "AUTHENTICATION_FAILED",
+]);
+const PASSWORD_CONFIRMED_BODY_SCHEMAS = new Map<string, z.ZodType>([
+  [PASSKEY_REGISTRATION_PATH, passkeyRegistrationBodySchema],
+  [PASSKEY_REMOVAL_PATH, passkeyRemovalBodySchema],
+]);
 const VERIFIED_EMAIL_REQUIRED_PATHS = new Set([
   TWO_FACTOR_ENABLE_PATH,
   "/two-factor/disable",
   "/two-factor/generate-backup-codes",
   "/two-factor/get-totp-uri",
   PASSWORD_CHANGE_PATH,
+  PASSKEY_PASSWORD_CONFIRMATION_PATH,
+  PASSKEY_REGISTRATION_OPTIONS_PATH,
+  PASSKEY_REGISTRATION_PATH,
+  PASSKEY_REMOVAL_PATH,
 ]);
 // /update-user no valida el nombre según la ERS: el nombre se edita con updateOwnNameAction.
 const DISABLED_PATHS = [
@@ -75,8 +102,10 @@ const DISABLED_PATHS = [
   "/email-otp/reset-password",
   "/email-otp/request-email-change",
   "/email-otp/change-email",
+  "/passkey/list-user-passkeys",
+  "/passkey/update-passkey",
 ];
-const TWO_FACTOR_ISSUER = "Hospicare";
+const PRODUCT_NAME = "Hospicare";
 const ONE_TIME_CODE_DIGITS = 6;
 const TOTP_PERIOD_SECONDS = 30;
 const ONE_TIME_CODE_ATTEMPTS = 5;
@@ -92,23 +121,36 @@ const authEnvironmentSchema = z.object({
   BETTER_AUTH_URL: z.url({ error: "BETTER_AUTH_URL debe ser una URL." }),
 });
 
-const recordFailedSignInMiddleware = createAuthMiddleware(async (context) => {
-  if (context.path !== SIGN_IN_ENDPOINT_PATH) {
-    return;
+function findFailedSignInRecorder(path: string, returned: unknown) {
+  if (!isAPIError(returned)) {
+    return null;
   }
-  const returned = context.context.returned;
   if (
-    !isAPIError(returned) ||
-    returned.statusCode !== INVALID_CREDENTIALS_STATUS_CODE
+    path === SIGN_IN_ENDPOINT_PATH &&
+    returned.statusCode === INVALID_CREDENTIALS_STATUS_CODE
   ) {
+    return recordFailedSignInAttempt;
+  }
+  if (
+    path === PASSKEY_SIGN_IN_PATH &&
+    FAILED_PASSKEY_SIGN_IN_CODES.has(returned.body?.code ?? "")
+  ) {
+    return recordFailedPasskeySignInAttempt;
+  }
+  return null;
+}
+
+const recordFailedSignInMiddleware = createAuthMiddleware(async (context) => {
+  const recordAttempt = findFailedSignInRecorder(
+    context.path,
+    context.context.returned,
+  );
+  if (!recordAttempt) {
     return;
   }
 
   try {
-    await recordFailedSignInAttempt({
-      body: context.body,
-      headers: context.headers,
-    });
+    await recordAttempt({ body: context.body, headers: context.headers });
   } catch (error) {
     console.error("No se pudo registrar el inicio de sesión fallido.", error);
   }
@@ -170,6 +212,14 @@ const guardAccountSecurityMiddleware = createAuthMiddleware(async (context) => {
   ) {
     throw new APIError("BAD_REQUEST");
   }
+  // RF-ACC-19, RF-ACC-21: agregar o quitar un dispositivo exige la contraseña.
+  const confirmedBodySchema = PASSWORD_CONFIRMED_BODY_SCHEMAS.get(context.path);
+  if (confirmedBodySchema) {
+    if (!confirmedBodySchema.safeParse(context.body).success) {
+      throw new APIError("BAD_REQUEST");
+    }
+    await context.context.password.checkPassword(session.user.id, context);
+  }
 });
 
 function createAuth() {
@@ -188,6 +238,7 @@ function createAuth() {
         verification: verifications,
         rateLimit: rateLimits,
         twoFactor: twoFactors,
+        passkey: passkeys,
       },
     }),
     emailAndPassword: {
@@ -197,13 +248,15 @@ function createAuth() {
       maxPasswordLength: PASSWORD_MAX_LENGTH,
       resetPasswordTokenExpiresIn: PASSWORD_RESET_VALIDITY_SECONDS,
       revokeSessionsOnPasswordReset: true,
+      // RF-ACC-21: restablecer la contraseña quita todos los dispositivos.
+      onPasswordReset: ({ user }) => removeAllUserPasskeys(user.id),
       sendResetPassword: ({ user, url }) => sendPasswordResetMail(user, url),
     },
     verification: { storeIdentifier: "hashed" },
     disabledPaths: DISABLED_PATHS,
     plugins: [
       twoFactor({
-        issuer: TWO_FACTOR_ISSUER,
+        issuer: PRODUCT_NAME,
         totpOptions: {
           digits: ONE_TIME_CODE_DIGITS,
           period: TOTP_PERIOD_SECONDS,
@@ -231,6 +284,17 @@ function createAuth() {
         sendVerificationOTP: ({ email, otp }) =>
           sendEmailVerificationCode(email, otp),
       }),
+      passkey({
+        rpID: new URL(environment.BETTER_AUTH_URL).hostname,
+        rpName: PRODUCT_NAME,
+        origin: new URL(environment.BETTER_AUTH_URL).origin,
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          residentKey: "required",
+          userVerification: "required",
+        },
+      }),
+      passwordConfirmation,
     ],
     session: {
       expiresIn: SESSION_DURATION_SECONDS,
@@ -270,6 +334,20 @@ function createAuth() {
           window: PASSWORD_CHANGE_WINDOW_SECONDS,
           max: PASSWORD_CHANGE_ATTEMPTS_PER_WINDOW,
         },
+        ...Object.fromEntries(
+          [
+            PASSKEY_SIGN_IN_PATH,
+            PASSKEY_PASSWORD_CONFIRMATION_PATH,
+            PASSKEY_REGISTRATION_PATH,
+            PASSKEY_REMOVAL_PATH,
+          ].map((path) => [
+            path,
+            {
+              window: RATE_LIMIT_WINDOW_SECONDS,
+              max: PASSKEY_ATTEMPTS_PER_WINDOW,
+            },
+          ]),
+        ),
         [EMAIL_VERIFICATION_PATH]: {
           window: RATE_LIMIT_WINDOW_SECONDS,
           max: AUTH_REQUESTS_PER_WINDOW,

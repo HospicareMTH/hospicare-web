@@ -22,6 +22,7 @@ vi.mock("@/modules/access", async (importOriginal) => {
     countActiveUsers: vi.fn(async () => ({
       activeCount: 8,
       withTwoFactorCount: 2,
+      withPasskeyCount: 3,
     })),
     countRoles: vi.fn(async () => 4),
     countPendingInvitations: vi.fn(async () => 1),
@@ -56,7 +57,7 @@ describe("inicio: reporte Accesos", () => {
     expect(countAuditEntriesSince).not.toHaveBeenCalled();
   });
 
-  it("RF-DAS-02, 7.2: cuenta usuarios, segundo factor, roles, invitaciones, la actividad y las exportaciones a Excel de 7 días, y dice si puede abrir el registro", async () => {
+  it("RF-DAS-02, 7.2: cuenta usuarios, segundo factor, huella o rostro, roles, invitaciones, la actividad y las exportaciones a Excel de 7 días, y dice si puede abrir el registro", async () => {
     const now = new Date("2026-11-17T12:00:00-03:00");
 
     await expect(
@@ -68,6 +69,7 @@ describe("inicio: reporte Accesos", () => {
       windowDays: 7,
       activeUserCount: 8,
       withTwoFactorCount: 2,
+      withPasskeyCount: 3,
       roleCount: 4,
       pendingInvitationCount: 1,
       activityInWindowCount: 12,

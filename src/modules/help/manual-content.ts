@@ -86,7 +86,7 @@ export const SIGN_IN_SECTION: ManualSection = {
   id: "ingreso",
   title: "Ingreso",
   summary:
-    "Cómo entrar al sistema, recuperar tu contraseña, crear tu cuenta desde una invitación y usar el segundo factor.",
+    "Cómo entrar al sistema, recuperar tu contraseña, entrar con huella o rostro, crear tu cuenta desde una invitación y usar el segundo factor.",
   audience:
     "Todas las personas con cuenta y quienes reciben una invitación por correo.",
   topics: [
@@ -94,9 +94,20 @@ export const SIGN_IN_SECTION: ManualSection = {
       title: "Iniciar sesión",
       paragraphs: [
         "Entrás con tu correo y tu contraseña. Si abriste un enlace a una pantalla antes de entrar, al iniciar sesión el sistema te lleva a esa pantalla.",
+        "Para revisar la contraseña que escribiste, tocá el ojo que está al final del campo. Tocalo de nuevo para ocultarla. Funciona igual en todos los campos de contraseña.",
         "Tu sesión queda abierta mientras uses el sistema. Si pasás alrededor de una semana sin usarlo, vas a tener que volver a iniciar sesión.",
       ],
       steps: [],
+    },
+    {
+      title: "Entrar con huella o rostro",
+      paragraphs: [
+        "Si ya agregaste tu dispositivo en Mi cuenta, podés entrar sin escribir la contraseña ni el código del segundo factor.",
+      ],
+      steps: [
+        "En la pantalla de inicio de sesión, tocá «Entrar con huella o rostro».",
+        "Confirmá con tu huella, tu rostro o el PIN del dispositivo.",
+      ],
     },
     {
       title: "Recuperar la contraseña",
@@ -105,7 +116,7 @@ export const SIGN_IN_SECTION: ManualSection = {
         "En la pantalla de inicio de sesión, tocá «¿Olvidaste tu contraseña?».",
         "Escribí tu correo y tocá «Enviar enlace».",
         "Abrí el enlace que te llega por correo. Vence a los 30 minutos y se puede usar una sola vez.",
-        "Escribí tu contraseña nueva y tocá «Guardar contraseña». Se cierran todas tus sesiones abiertas y volvés al inicio de sesión para entrar con la contraseña nueva.",
+        "Escribí tu contraseña nueva y tocá «Guardar contraseña». Se cierran todas tus sesiones abiertas y volvés al inicio de sesión para entrar con la contraseña nueva. Si entrabas con huella o rostro, tenés que volver a agregar tus dispositivos.",
       ],
     },
     {
@@ -134,7 +145,7 @@ export const SIGN_IN_SECTION: ManualSection = {
   states: [],
   rules: [
     "La contraseña debe tener entre 12 y 256 caracteres.",
-    "Podés hacer hasta 5 intentos de ingreso por minuto, 5 intentos de código por minuto y 5 pedidos de recuperación por hora. Si llegás al límite, esperá y volvé a probar.",
+    "Podés hacer hasta 5 intentos de ingreso por minuto, 5 intentos de código por minuto, 5 con huella o rostro por minuto y 5 pedidos de recuperación por hora. Si llegás al límite, esperá y volvé a probar.",
     "Nadie puede crearse una cuenta por su cuenta. Las cuentas se crean por invitación o desde Administración.",
     "Si un administrador revocó tu acceso, no vas a poder entrar. El sistema te avisa y te indica que hables con un administrador.",
   ],
@@ -180,6 +191,19 @@ export const ACCOUNT_SECTION: ManualSection = {
       ],
     },
     {
+      title: "Entrar con huella o rostro",
+      paragraphs: [
+        "Podés agregar varios dispositivos, como tu celular y tu computadora. Tu huella y tu rostro no salen del dispositivo: Hospicare no los recibe ni los guarda.",
+        "Hacelo solo en dispositivos tuyos. Cualquier persona que pueda desbloquear ese dispositivo podría entrar con tu cuenta.",
+        "Para que un dispositivo deje de servir para entrar, tocá «Quitar» al lado de su nombre y confirmá con tu contraseña. Si perdiste un dispositivo, quitalo desde otro.",
+      ],
+      steps: [
+        "Desde el dispositivo que querés usar, tocá «Agregar este dispositivo».",
+        "Escribí un nombre para reconocerlo y tu contraseña, y tocá «Continuar».",
+        "Confirmá con tu huella, tu rostro o el PIN del dispositivo.",
+      ],
+    },
+    {
       title: "Cerrar sesión",
       paragraphs: [
         "«Cerrar sesión» cierra la sesión solo en este dispositivo. Si tenés el sistema abierto en otros, ahí sigue abierto.",
@@ -191,7 +215,7 @@ export const ACCOUNT_SECTION: ManualSection = {
     {
       name: "Correo sin verificar",
       description:
-        "Podés usar el sistema, pero no podés cambiar tu nombre ni tu contraseña, ni activar o desactivar el segundo factor.",
+        "Podés usar el sistema, pero no podés cambiar tu nombre ni tu contraseña, ni activar o desactivar el segundo factor, ni agregar o quitar dispositivos con huella o rostro.",
     },
     {
       name: "Segundo factor activo",
@@ -200,8 +224,10 @@ export const ACCOUNT_SECTION: ManualSection = {
     },
   ],
   rules: [
-    "Para cambiar tu nombre o tu contraseña, activar o desactivar el segundo factor o generar códigos de respaldo nuevos, primero tenés que verificar tu correo.",
-    "Para activar o desactivar el segundo factor, o para generar códigos de respaldo nuevos, el sistema te pide tu contraseña.",
+    "Para cambiar tu nombre o tu contraseña, activar o desactivar el segundo factor generar códigos de respaldo nuevos, o agregar o quitar dispositivos con huella o rostro, primero tenés que verificar tu correo.",
+    "Para activar o desactivar el segundo factor, para generar códigos de respaldo nuevos, o para agregar o quitar un dispositivo con huella o rostro, el sistema te pide tu contraseña.",
+    "Para agregar un dispositivo tenés que haber iniciado sesión hace menos de 24 horas. Si pasó más tiempo, cerrá sesión y volvé a entrar.",
+    "Si cambiás tu contraseña desde Mi cuenta, tus dispositivos siguen sirviendo para entrar. Si la recuperás por correo, se quitan todos.",
     "Podés pedir hasta 3 códigos de verificación por minuto y hacer hasta 5 intentos de cambio de contraseña cada 10 minutos. Si llegás al límite, esperá y volvé a probar.",
   ],
   decisions: [],

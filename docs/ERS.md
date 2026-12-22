@@ -144,12 +144,12 @@ El sistema tiene 30 pantallas y 2 documentos PDF, organizados en 8 destinos de n
 
 ## 4. Requisitos funcionales: acceso y cuenta
 
-El acceso es exclusivamente por correo y contraseña de cuentas creadas por administración, con segundo factor opcional.
+El acceso es exclusivamente con cuentas creadas por administración: por correo y contraseña, con segundo factor opcional, o con huella o rostro en un dispositivo registrado.
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
 | RF-ACC-01 | El sistema no debe permitir el registro abierto. | La pantalla de registro solo informa que el alta es por invitación. |
-| RF-ACC-02 | El usuario debe iniciar sesión con correo y contraseña. | Al entrar vuelve a la pantalla pedida, solo si es una ruta interna. |
+| RF-ACC-02 | El usuario debe iniciar sesión con correo y contraseña, o con un dispositivo registrado (RF-ACC-20). | Al entrar vuelve a la pantalla pedida, solo si es una ruta interna. |
 | RF-ACC-03 | Toda ruta no pública debe exigir sesión. | Sin sesión redirige al inicio de sesión conservando el destino. |
 | RF-ACC-04 | La contraseña debe cumplir la política de longitud. | Entre 12 y 256 caracteres. |
 | RF-ACC-05 | El usuario debe poder recuperar su contraseña por correo. | Enlace válido por 30 minutos. Al restablecer se cierran todas sus sesiones. |
@@ -157,15 +157,18 @@ El acceso es exclusivamente por correo y contraseña de cuentas creadas por admi
 | RF-ACC-07 | Un cambio de rol debe aplicarse sin nuevo inicio de sesión. | El rol vigente se lee en cada operación. |
 | RF-ACC-08 | El usuario debe poder cerrar sesión. | Solo en el dispositivo actual. |
 | RF-ACC-09 | El usuario debe poder verificar su correo con un código. | 6 dígitos, 5 minutos de validez, 5 intentos, hasta 3 envíos por minuto. |
-| RF-ACC-10 | Las acciones de seguridad deben exigir correo verificado. | Editar perfil, cambiar contraseña, activar o desactivar segundo factor y gestionar códigos de respaldo. |
+| RF-ACC-10 | Las acciones de seguridad deben exigir correo verificado. | Editar perfil, cambiar contraseña, activar o desactivar segundo factor, gestionar códigos de respaldo y agregar o quitar dispositivos con huella o rostro. |
 | RF-ACC-11 | El usuario debe poder activar un segundo factor con aplicación autenticadora. | Código de 6 dígitos cada 30 segundos, por QR o clave manual. Se confirma con un primer código. |
-| RF-ACC-12 | Con segundo factor activo, el ingreso debe pedir una verificación adicional. | Por aplicación, código por correo (3 minutos, 5 intentos) o código de respaldo. |
+| RF-ACC-12 | Con segundo factor activo, el ingreso debe pedir una verificación adicional. | Por aplicación, código por correo (3 minutos, 5 intentos) o código de respaldo. No se aplica al entrar con huella o rostro (RF-ACC-20). |
 | RF-ACC-13 | El usuario debe poder generar códigos de respaldo. | 10 códigos de 10 caracteres, regenerables. |
 | RF-ACC-14 | El usuario debe poder desactivar su segundo factor. | Requiere correo verificado y contraseña. |
 | RF-ACC-15 | El usuario debe poder editar su nombre. | Mínimo 2 caracteres. |
 | RF-ACC-16 | El usuario debe poder cambiar su contraseña. | Pide la actual y confirmación de la nueva. Cierra sus otras sesiones. |
 | RF-ACC-17 | La persona invitada debe poder crear su cuenta desde el enlace recibido. | Define y confirma contraseña. Nombre, correo y rol vienen de la invitación. |
 | RF-ACC-18 | Un usuario con acceso revocado no debe poder entrar. | Recibe un mensaje indicando que contacte a un administrador. |
+| RF-ACC-19 | El usuario debe poder registrar varios dispositivos para entrar con huella o rostro. | Cada uno con nombre, de 1 a 80 caracteres. Requiere correo verificado, contraseña y haber iniciado sesión en las últimas 24 horas. Se registra el dispositivo en uso, sin llaves externas. |
+| RF-ACC-20 | El usuario debe poder entrar con huella, rostro o PIN de un dispositivo registrado. | Reemplaza la contraseña y el segundo factor. |
+| RF-ACC-21 | El usuario debe poder quitar un dispositivo. | Requiere correo verificado y contraseña. Restablecer la contraseña los quita todos; cambiarla desde Mi cuenta los conserva. |
 
 ### 4.1 Límites de intentos
 
@@ -176,6 +179,8 @@ El acceso es exclusivamente por correo y contraseña de cuentas creadas por admi
 | Restablecer contraseña | 5 | 1 hora |
 | Cambio de contraseña | 5 | 10 minutos |
 | Verificación de segundo factor | 5 | 1 minuto |
+| Ingreso con huella o rostro | 5 | 1 minuto |
+| Confirmación de contraseña, registro y baja de un dispositivo, cada una | 5 | 1 minuto |
 | Resto de operaciones de autenticación | 60 | 1 minuto |
 
 ## 5. Requisitos funcionales: roles, permisos y administración
@@ -493,7 +498,7 @@ Todas las ventanas temporales son de 7 días: hoy y los 6 días anteriores, por 
 | Epicrisis | Activas: no anuladas, incluidas las firmes, de huéspedes vigentes; emitidas en 7 días, por fecha de emisión; anuladas, en total acumulado |
 | Seguimiento clínico | Evaluaciones CAM con delirium probable y evaluaciones físicas de ingreso con úlceras, sobre huéspedes vigentes evaluados; promedio de cada síntoma de la ESAS, con un decimal, sobre los huéspedes vigentes con evaluación física de ingreso; evoluciones, indicaciones y reuniones de equipo registradas en 7 días, en los tres casos sin anuladas ni de huéspedes anulados |
 | Calidad de datos | Completitud de cobertura: entrevistas vigentes y huéspedes vigentes con obra social cargada, en cantidad y porcentaje; adjuntos clínicos: adjuntos vigentes de entrevistas y de evaluaciones físicas de ingreso, sin los eliminados ni los de entrevistas o huéspedes anulados; opciones activas por catálogo |
-| Accesos | Usuarios activos: sin revocación vigente; usuarios activos con segundo factor, en cantidad y porcentaje; roles, incluidos los de sistema; invitaciones pendientes: sin aceptar, revocar ni vencer; actividad de 7 días; exportaciones a Excel de 7 días |
+| Accesos | Usuarios activos: sin revocación vigente; usuarios activos con segundo factor, en cantidad y porcentaje; usuarios activos con algún dispositivo con huella o rostro, en cantidad y porcentaje; roles, incluidos los de sistema; invitaciones pendientes: sin aceptar, revocar ni vencer; actividad de 7 días; exportaciones a Excel de 7 días |
 
 | ID | Requisito | Reglas |
 | --- | --- | --- |
@@ -536,6 +541,7 @@ Todas las ventanas temporales son de 7 días: hoy y los 6 días anteriores, por 
 | RF-UX-04 | Las pantallas largas deben tener pestañas de sección. | En administración y formularios clínicos. Una sola fila con desplazamiento. |
 | RF-UX-05 | Las cargas deben informar qué se está cargando. | Indicador con texto. |
 | RF-UX-06 | El usuario debe poder elegir tema claro u oscuro. | Por defecto, el del sistema operativo. |
+| RF-UX-07 | El usuario debe poder ver u ocultar la contraseña que escribe. | En todo campo de contraseña; empieza oculta. |
 
 ## 8. Flujos de negocio y estados
 
@@ -610,7 +616,13 @@ La carpeta PDF se puede generar en cualquier punto del ciclo, incluso con el reg
 1. La persona pide recuperar la contraseña con su correo.
 2. Recibe un enlace vigente por 30 minutos.
 3. Define una contraseña nueva.
-4. El sistema cierra todas sus sesiones y deja registro.
+4. El sistema cierra todas sus sesiones, quita sus dispositivos con huella o rostro y deja registro.
+
+### 8.6 Ingreso con huella o rostro
+
+1. En Mi cuenta, la persona agrega el dispositivo que está usando: le pone un nombre, escribe su contraseña y confirma con huella, rostro o PIN.
+2. En el inicio de sesión elige entrar con huella o rostro y confirma en el dispositivo.
+3. Entra a la pantalla que había pedido, sin contraseña ni segundo factor.
 
 ## 9. Modelo de datos conceptual
 
@@ -642,6 +654,7 @@ Un huésped puede existir sin entrevista cuando nace de un alta manual.
 | Usuario | Persona con acceso | Nombre, correo único, rol, verificación, revocación y vencimiento, segundo factor | Revocación |
 | Rol | Responsabilidad operativa | Nombre, descripción, de sistema | Física, solo sin uso |
 | Permiso de rol | Acción habilitada a un rol | Rol, permiso | Física |
+| Dispositivo con huella o rostro | Dispositivo registrado para entrar sin contraseña | Usuario, nombre, clave pública, identificador, fecha de alta. La huella y el rostro no se reciben ni se guardan. | Física, con registro |
 | Sesión, cuenta, verificación, segundo factor, límite de intentos | Soporte de autenticación | Vencimientos, IP, navegador, secretos cifrados | Automática |
 | Preferencia de tabla | Columnas que cada persona oculta en cada listado | Persona, listado, columnas ocultas, fecha de cambio | Con la persona |
 | Preferencia de inicio | Cómo ve cada persona su inicio | Persona, bloques ocultos, fecha de cambio | Con la persona |
@@ -702,7 +715,7 @@ Estas reglas aplican a todos los módulos y deben resolverse en un único lugar 
 | Familia de eventos | Acciones registradas |
 | --- | --- |
 | Sesión | Sesión iniciada, sesión revocada, intento de ingreso fallido |
-| Usuarios | Creado, actualizado, eliminado, correo verificado, contraseña restablecida o cambiada, rol actualizado, acceso revocado, acceso restaurado, segundo factor activado, segundo factor desactivado, códigos de respaldo regenerados; datos de ingreso y del segundo factor creados, actualizados o eliminados |
+| Usuarios | Creado, actualizado, eliminado, correo verificado, contraseña restablecida o cambiada, rol actualizado, acceso revocado, acceso restaurado, segundo factor activado, segundo factor desactivado, códigos de respaldo regenerados, dispositivo con huella o rostro agregado o quitado; datos de ingreso y del segundo factor creados, actualizados o eliminados |
 | Invitaciones | Creada, actualizada, aceptada, revocada, eliminada |
 | Roles | Creado, actualizado, eliminado con sus permisos, permisos actualizados; rol asignado o quitado a un usuario |
 | Catálogos | Opción creada, actualizada, desactivada, reactivada, reordenada; profesional de salud creado, actualizado, desactivado, reactivado |
@@ -1059,7 +1072,7 @@ La aplicabilidad concreta de estas normas al hospice debe confirmarla asesoría 
 | SC-03 | DNS | Registros con proxy, DNSSEC activo, registro CAA y bloqueo de transferencia del dominio. |
 | SC-04 | TLS | TLS mínimo 1.2, TLS 1.3 activo y redirección a HTTPS. HSTS de 12 meses una vez validado en staging. |
 | SC-05 | WAF | Plan Pro como mínimo. Cloudflare Managed Ruleset y OWASP Core Ruleset: primero en registro en staging, luego en bloqueo. |
-| SC-06 | Límites de intentos | Reglas sobre inicio de sesión, recuperación y segundo factor, además de los límites de la sección 4.1. |
+| SC-06 | Límites de intentos | Reglas sobre inicio de sesión, recuperación, segundo factor e ingreso con huella o rostro, además de los límites de la sección 4.1. |
 | SC-07 | País | Desafío gestionado para el tráfico originado fuera de Argentina. |
 | SC-08 | Caché | Solo recursos estáticos versionados y públicos. Todo lo demás, sin caché, en especial pantallas, PDF y API. |
 | SC-09 | Transformaciones | Rocket Loader y Email Obfuscation desactivados, para no alterar páginas clínicas. |

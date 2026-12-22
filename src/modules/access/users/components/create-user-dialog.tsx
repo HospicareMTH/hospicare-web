@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState, useTransition } from "react";
 
+import { PasswordInput } from "@/components/shared/password-input";
 import { RequiredFieldLabel } from "@/components/shared/required-field-label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -123,6 +124,14 @@ export function CreateUserDialog({
             {TEXT_FIELDS.map((field, index) => {
               const errors = fieldErrors[field.name];
               const id = `create-user-${field.name}`;
+              const controlProps = {
+                id,
+                name: field.name,
+                required: true,
+                autoComplete: field.autoComplete,
+                "aria-invalid": errors ? true : undefined,
+                "aria-describedby": field.hint ? `${id}-hint` : undefined,
+              };
               return (
                 <Field
                   key={field.name}
@@ -131,17 +140,16 @@ export function CreateUserDialog({
                   <RequiredFieldLabel htmlFor={id} className="text-base">
                     {field.label}
                   </RequiredFieldLabel>
-                  <Input
-                    id={id}
-                    name={field.name}
-                    type={field.type}
-                    required
-                    autoComplete={field.autoComplete}
-                    autoFocus={index === 0}
-                    aria-invalid={errors ? true : undefined}
-                    aria-describedby={field.hint ? `${id}-hint` : undefined}
-                    className={FIELD_CONTROL_CLASS_NAME}
-                  />
+                  {field.type === "password" ? (
+                    <PasswordInput {...controlProps} />
+                  ) : (
+                    <Input
+                      {...controlProps}
+                      type={field.type}
+                      autoFocus={index === 0}
+                      className={FIELD_CONTROL_CLASS_NAME}
+                    />
+                  )}
                   {field.hint && (
                     <p
                       id={`${id}-hint`}

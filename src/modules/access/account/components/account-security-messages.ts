@@ -3,6 +3,7 @@ import { EMAIL_NOT_VERIFIED_ERROR_CODE } from "../../auth/schemas";
 const TOO_MANY_REQUESTS_STATUS = 429;
 const INVALID_PASSWORD_ERROR_CODE = "INVALID_PASSWORD";
 const CODE_LOCKED_ERROR_CODE = "TOO_MANY_ATTEMPTS";
+const SESSION_NOT_FRESH_ERROR_CODE = "SESSION_NOT_FRESH";
 const INVALID_CODE_ERROR_CODES = new Set([
   "INVALID_CODE",
   "INVALID_OTP",
@@ -16,6 +17,8 @@ export const ACCOUNT_SECURITY_MESSAGES = {
     "Hiciste demasiados intentos con este código. Tocá «Enviar otro código» para recibir uno nuevo.",
   emailNotVerified:
     "Primero verificá tu correo, en la parte de Correo de esta pantalla.",
+  sessionNotFresh:
+    "Pasó más de un día desde que entraste. Cerrá sesión, volvé a entrar y agregá el dispositivo.",
   tooManyAttempts:
     "Hiciste demasiados intentos. Esperá unos minutos y volvé a probar.",
   unavailable:
@@ -39,6 +42,9 @@ export function describeAccountSecurityError({
   }
   if (code === EMAIL_NOT_VERIFIED_ERROR_CODE) {
     return ACCOUNT_SECURITY_MESSAGES.emailNotVerified;
+  }
+  if (code === SESSION_NOT_FRESH_ERROR_CODE) {
+    return ACCOUNT_SECURITY_MESSAGES.sessionNotFresh;
   }
   if (code === CODE_LOCKED_ERROR_CODE) {
     return ACCOUNT_SECURITY_MESSAGES.codeLocked;

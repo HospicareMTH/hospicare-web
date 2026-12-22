@@ -5,10 +5,14 @@ import { ACCOUNT_DESTINATION } from "@/components/shared/navigation";
 import { SectionSheet } from "@/components/shared/section-sheet";
 import { Separator } from "@/components/ui/separator";
 
+import { formatDate } from "@/platform/dates";
+
+import { listUserPasskeys } from "../../auth/service";
 import { requireSession } from "../../auth/session";
 import { AccountNamePanel } from "./account-name-panel";
 import { AccountPasswordPanel } from "./account-password-panel";
 import { EmailVerificationPanel } from "./email-verification-panel";
+import { PasskeysPanel } from "./passkeys-panel";
 import { SignOutButton } from "./sign-out-button";
 import { TwoFactorPanel } from "./two-factor-panel";
 
@@ -34,6 +38,11 @@ function AccountSection({
 async function AccountContent() {
   const { user } = await requireSession();
   const isTwoFactorEnabled = user.twoFactorEnabled === true;
+  const devices = (await listUserPasskeys(user.id)).map((device) => ({
+    id: device.id,
+    name: device.name,
+    addedOn: formatDate(device.createdAt),
+  }));
 
   return (
     <div className="flex flex-col gap-8">
@@ -60,6 +69,10 @@ async function AccountContent() {
           isEmailVerified={user.emailVerified}
           isTwoFactorEnabled={isTwoFactorEnabled}
         />
+      </AccountSection>
+      <Separator />
+      <AccountSection title="Huella o rostro" titleId="account-passkeys-title">
+        <PasskeysPanel isEmailVerified={user.emailVerified} devices={devices} />
       </AccountSection>
       <Separator />
       <AccountSection title="Sesión" titleId="account-session-title">
