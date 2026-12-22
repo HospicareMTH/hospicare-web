@@ -630,6 +630,7 @@ export const ADMISSIONS_SECTION: ManualSection = {
         "Las fechas se escriben como DD/MM/AAAA o se eligen en el calendario. No pueden ser posteriores a hoy. La fecha de entrevista ya viene con la fecha de hoy.",
         "El DNI se puede escribir con puntos. Si ya hay otra entrevista vigente con ese DNI, aparece un aviso para que revises que no sea la misma persona. El aviso no impide guardar.",
         "Algunos campos aparecen solo cuando hacen falta: «Otra religión» si elegís Otra, «Lugar de la metástasis» si hay metástasis y «Opioide» si hay tratamiento con opioides.",
+        "Si elegiste una opción por error en un campo sin asterisco, abrí la lista y volvé a tocarla: el campo queda vacío.",
         "Si tu rol puede crear opciones de un catálogo, podés agregar una opción nueva desde el mismo campo, sin salir del formulario.",
         "Si no se puede guardar, lo que cargaste queda en el formulario para que lo corrijas. Cada vez que tocás «Nueva entrevista», el formulario empieza vacío.",
       ],

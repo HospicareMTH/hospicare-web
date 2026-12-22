@@ -48,6 +48,7 @@ export function CatalogOptionField({
         value={value}
         onValueChange={onValueChange}
         canCreate={catalogField.canCreate}
+        isRequired={isRequired}
         isInvalid={Boolean(errors)}
         isReadOnly={isReadOnly}
       />
