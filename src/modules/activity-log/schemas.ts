@@ -70,6 +70,8 @@ export const RESOURCE_PARAMETERS: Record<AuditResource, string> = {
   daily_evolution_clarification: "nota-aclaratoria",
   medical_order: "indicacion",
   medical_order_clarification: "nota-aclaratoria-de-indicacion",
+  team_meeting: "reunion-de-equipo",
+  team_meeting_clarification: "nota-aclaratoria-de-reunion-de-equipo",
   epicrisis: "epicrisis",
   epicrisis_sedation_medication: "medicacion-de-sedacion",
   epicrisis_sedation_reason: "motivo-de-sedacion",

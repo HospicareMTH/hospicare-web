@@ -211,7 +211,7 @@ components:
 
 Hospicare usa los componentes de shadcn/ui sin disfrazarlos: la `Sidebar` en variante inset y contraíble a íconos, campos, botones, `Empty`, menús. La identidad no sale de una metáfora ni de bloques de color, sino de tres decisiones chicas y constantes: el azul institucional del logo (`primary`) es la única voz de acción, una sola familia tipográfica (IBM Plex Sans) y esquinas suaves en todo. El resto es neutro con un leve tinte azul, para que nada decorativo compita con el dato clínico.
 
-Cada sección con color se reconoce solo por su color. En la barra lateral, su destino lleva el color en el ícono, el rótulo, el fondo al pasar el puntero y el fondo activo. Dentro de la sección, su color reemplaza al azul como acento (acción, enlace, foco, pestaña y destino activos) y tiñe los bordes de campos, botones con borde y tablas, y el encabezado de las tablas. El fondo sigue blanco. Inicio es azul, Admisiones verde, Huéspedes ocre y Epicrisis ciruela; Reportes, Administración, Documentación y Mi cuenta son neutras y usan el azul de la casa.
+Cada sección con color se reconoce solo por su color. En la barra lateral, su destino lleva el color en el ícono, el rótulo, el fondo al pasar el puntero y el fondo activo. Dentro de la sección, su color reemplaza al azul como acento (acción, enlace, foco, pestaña y destino activos) y tiñe los bordes de campos, botones con borde y tablas, y el encabezado de las tablas. El fondo sigue blanco. Inicio es azul, Admisiones verde, Internaciones ocre y Epicrisis ciruela; Reportes, Administración, Manual de uso y Mi cuenta son neutras y usan el azul de la casa.
 
 Dentro de Administración, lo que pertenece a una sección con color lleva ese color: sus catálogos, sus ajustes, su actividad y sus permisos. El resto sigue neutro.
 
@@ -241,10 +241,10 @@ Cada color de sección pertenece a una sola sección. En la barra lateral marca 
 
 - **Azul de Inicio** (`section-blue`): Inicio. En claro coincide con `primary`; en oscuro, `section-blue-dark`.
 - **Verde de Admisiones** (`section-green`, con `section-green-foreground`): Admisiones. Su borde de controles es `section-green-border` (3.3:1 sobre blanco, igual que `input`) y el encabezado de tabla, `section-green-muted`. En oscuro, `section-green-dark`, `section-green-foreground-dark`, `section-green-border-dark` y `section-green-muted-dark`.
-- **Ocre de Huéspedes** (`section-ochre`, con `section-ochre-foreground`): Huéspedes. Su borde de controles es `section-ochre-border` (3.3:1 sobre blanco, igual que `input`) y el encabezado de tabla, `section-ochre-muted`. En oscuro, `section-ochre-dark` con texto oscuro encima (`section-ochre-foreground-dark`, 7.2:1), `section-ochre-border-dark` y `section-ochre-muted-dark`.
+- **Ocre de Internaciones** (`section-ochre`, con `section-ochre-foreground`): Internaciones. Su borde de controles es `section-ochre-border` (3.3:1 sobre blanco, igual que `input`) y el encabezado de tabla, `section-ochre-muted`. En oscuro, `section-ochre-dark` con texto oscuro encima (`section-ochre-foreground-dark`, 7.2:1), `section-ochre-border-dark` y `section-ochre-muted-dark`.
 - **Ciruela de Epicrisis** (`section-plum`, con `section-plum-foreground`): Epicrisis. Su borde de controles es `section-plum-border` (3.7:1 sobre blanco) y el encabezado de tabla, `section-plum-muted`. En oscuro, `section-plum-dark` con texto oscuro encima (`section-plum-foreground-dark`, 6.5:1), `section-plum-border-dark` y `section-plum-muted-dark`.
 
-Los cuatro colores llegan a 4.5:1 como texto sobre `sidebar` y sobre sus tintes de hover (10%) y activo (15%), en claro y en oscuro; por eso el ocre claro y los tres oscuros son más profundos o más claros que un color de ícono. Los destinos neutros llevan el ícono en `sidebar-foreground`; Reportes es neutro. Admisiones, Huéspedes y Epicrisis llevan el tema completo.
+Los cuatro colores llegan a 4.5:1 como texto sobre `sidebar` y sobre sus tintes de hover (10%) y activo (15%), en claro y en oscuro; por eso el ocre claro y los tres oscuros son más profundos o más claros que un color de ícono. Los destinos neutros llevan el ícono en `sidebar-foreground`; Reportes es neutro. Admisiones, Internaciones y Epicrisis llevan el tema completo.
 
 ### Tertiary
 
@@ -262,11 +262,11 @@ Los cuatro colores llegan a 4.5:1 como texto sobre `sidebar` y sobre sus tintes 
 - **Filete** (`border`, `sidebar-border`): línea inferior del encabezado del shell y línea superior de la navegación móvil.
 - **Trazo de Campo** (`input`): línea inferior de los campos, barra de desplazamiento y, al 60%, el borde punteado del estado vacío.
 
-El gráfico de actividad del inicio usa tres tonos del azul de la casa, uno por tipo de registro, con leyenda: `chart-1` (`#00579a`), `chart-2` (`#3287d3`) y `chart-3` (`#75bbf6`); en oscuro, `#2d6ac1`, `#499fe3` y `#8cd1fa`. En cada modo un tono no llega a 3:1 contra el fondo (el más claro en claro, el más oscuro en oscuro), así que el gráfico siempre lleva leyenda, detalle al pasar el puntero y una tabla para lectores de pantalla. Nunca usa los colores de sección. Los tokens `chart-4` y `chart-5` siguen siendo grises de fábrica y ninguna superficie los usa.
+Los tokens `chart-1` a `chart-5` no se usan en ninguna superficie. Un gráfico nuevo parte de los tonos del azul de la casa (`chart-1` a `chart-3`), con leyenda, detalle al pasar el puntero y una tabla para lectores de pantalla, y nunca usa los colores de sección.
 
 **La Regla del Color de Sección.** Dentro de una sección con color, ese color es el único acento: acción, enlace, foco, pestaña activa y destino activo. También tiñe los bordes de campos, botones con borde y tablas, y el encabezado de las tablas. El fondo de la pantalla queda blanco: un fondo teñido recarga la pantalla. Fuera de las secciones con color, el acento es el azul de la casa.
 
-**La Regla de una Sección, un Color.** Inicio azul, Admisiones verde, Huéspedes ocre, Epicrisis ciruela; todo otro destino es neutro. Un color no se presta a otra sección. La única excepción es Administración: un catálogo, un ajuste, una entrada del registro de actividad o un grupo de permisos de una sección con color lleva el color de esa sección, solo en su bloque.
+**La Regla de una Sección, un Color.** Inicio azul, Admisiones verde, Internaciones ocre, Epicrisis ciruela; todo otro destino es neutro. Un color no se presta a otra sección. La única excepción es Administración: un catálogo, un ajuste, una entrada del registro de actividad o un grupo de permisos de una sección con color lleva el color de esa sección, solo en su bloque.
 
 ## Typography
 
@@ -348,7 +348,7 @@ Este campo de línea es del acceso. Las pantallas de trabajo usan el `Input` de 
 
 ### Tema de sección
 
-Una sección con tema (hoy, Admisiones, Huéspedes y Epicrisis) marca el panel con `data-section-theme`. Mientras está en pantalla, `primary`, `primary-foreground`, `ring`, `sidebar-ring` e `input` toman su color en toda la página, también en ventanas y menús, y `table-border` y `table-header` (neutros fuera de las secciones) pasan a su borde y su tinte. La variante outline de los botones, que en claro usa `border`, toma el borde de `input` dentro de la sección. El fondo no cambia.
+Una sección con tema (hoy, Admisiones, Internaciones y Epicrisis) marca el panel con `data-section-theme`. Mientras está en pantalla, `primary`, `primary-foreground`, `ring`, `sidebar-ring` e `input` toman su color en toda la página, también en ventanas y menús, y `table-border` y `table-header` (neutros fuera de las secciones) pasan a su borde y su tinte. La variante outline de los botones, que en claro usa `border`, toma el borde de `input` dentro de la sección. El fondo no cambia.
 
 Dentro de Administración, el color va por bloque con `data-section-scope` (componente `SectionScope`): las mismas variables toman el color de la sección solo dentro de ese bloque, y el resto de la pantalla sigue en azul. Las ventanas que se abren desde el bloque repiten su color con `InheritedSectionScope` dentro de su contenido. En el registro de actividad, la fila entera lleva el color: el texto en el color de la sección, y el fondo en un tinte al 10%, 15% al pasar el puntero y 20% si está seleccionada.
 
@@ -358,7 +358,7 @@ Dentro de Administración, el color va por bloque con `data-section-scope` (comp
 
 ### Bloques del inicio
 
-Única excepción a la regla de las tarjetas: el inicio agrupa su contenido en bloques planos con borde de 1 px en `border`, curva `xl` y sin sombra. Los números de la actividad van en bloques chicos con el ícono en `muted-foreground`; las listas de huéspedes internados y entrevistas a decidir, en renglones de curva `lg` sobre `muted`. Ninguna otra pantalla de trabajo usa bloques como patrón dominante.
+Única excepción a la regla de las tarjetas: el inicio agrupa su contenido en bloques planos con borde de 1 px en `border`, curva `xl` y sin sombra. Las listas de huéspedes internados y entrevistas pendientes van en renglones de curva `lg` sobre `muted`. Ninguna otra pantalla de trabajo usa bloques como patrón dominante.
 
 ### Barra de herramientas de tablas
 
@@ -390,7 +390,7 @@ Columna única: logo, título Headline, círculo de identidad de 80 px (tinte de
 
 - **Don't** usar un color de sección fuera de su sección y de su destino en la barra lateral, ni como banda o bloque de color.
 - **Don't** usar íconos que no sean de HugeIcons; la única excepción es el ícono de Excel del botón de exportar.
-- **Don't** dar color de sección a Administración, Documentación o Mi cuenta, ni prestar un color de una sección a otra. Dentro de Administración, solo el bloque que pertenece a una sección con color lleva ese color.
+- **Don't** dar color de sección a Administración, Manual de uso o Mi cuenta, ni prestar un color de una sección a otra. Dentro de Administración, solo el bloque que pertenece a una sección con color lleva ese color.
 - **Don't** agregar sombras a controles o superficies fuera de las dos registradas.
 - **Don't** convertir las tarjetas en el patrón dominante de las pantallas de trabajo; los bloques planos del inicio son la única excepción.
 - **Don't** usar `<select>` nativo ni `<input type="date">`.

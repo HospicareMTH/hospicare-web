@@ -43,7 +43,7 @@ export const ADMISSIONS_DESTINATION: NavigationDestination = {
 };
 
 export const GUESTS_DESTINATION: NavigationDestination = {
-  label: "Huéspedes",
+  label: "Internaciones",
   href: "/huespedes",
   icon: BedSingle01Icon,
   color: "ochre",
@@ -107,7 +107,7 @@ export const ADMINISTRATION_DESTINATION: NavigationDestination = {
 };
 
 export const DOCUMENTATION_DESTINATION: NavigationDestination = {
-  label: "Documentación",
+  label: "Manual de uso",
   href: "/documentacion",
   icon: BookOpen01Icon,
   color: null,

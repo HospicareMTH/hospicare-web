@@ -17,6 +17,7 @@ import {
   updateDailyEvolutionEditWindowAction,
   updateEpicrisisEditWindowAction,
   updateMedicalOrderEditWindowAction,
+  updateTeamMeetingEditWindowAction,
 } from "../actions";
 import {
   getClinicalRecordNumberSetting,
@@ -28,6 +29,7 @@ import {
   DAILY_EVOLUTION_EDIT_WINDOW_KEY,
   EPICRISIS_EDIT_WINDOW_KEY,
   MEDICAL_ORDER_EDIT_WINDOW_KEY,
+  TEAM_MEETING_EDIT_WINDOW_KEY,
 } from "../tables";
 import { ClinicalRecordNumberForm } from "./clinical-record-number-form";
 import { EditWindowForm } from "./edit-window-form";
@@ -99,12 +101,14 @@ async function SystemSettingsContent() {
     dailyEvolutionEditWindow,
     medicalOrderEditWindow,
     medicalOrderTemplate,
+    teamMeetingEditWindow,
   ] = await Promise.all([
     getClinicalRecordNumberSetting(),
     getEditWindowSetting(EPICRISIS_EDIT_WINDOW_KEY),
     getEditWindowSetting(DAILY_EVOLUTION_EDIT_WINDOW_KEY),
     getEditWindowSetting(MEDICAL_ORDER_EDIT_WINDOW_KEY),
     getMedicalOrderTemplateSetting(),
+    getEditWindowSetting(TEAM_MEETING_EDIT_WINDOW_KEY),
   ]);
 
   return (
@@ -204,6 +208,27 @@ async function SystemSettingsContent() {
         />
         <LastModification
           modification={medicalOrderTemplate.lastModification}
+        />
+      </SettingsSection>
+      <SettingsSection
+        id="team-meeting-edit-window"
+        title="Ventana de edición de reuniones de equipo"
+        destination={GUESTS_DESTINATION}
+      >
+        <p className="max-w-prose text-base text-muted-foreground">
+          Cuánto tiempo después de registrarla su autor puede corregirla o
+          anularla. Vale para las reuniones que se registren desde ahora.
+        </p>
+        <EditWindowForm
+          key={JSON.stringify(teamMeetingEditWindow.window)}
+          idPrefix="team-meeting-edit-window"
+          formLabel="Cambiar la ventana de edición de reuniones de equipo"
+          saveAction={updateTeamMeetingEditWindowAction}
+          editWindow={teamMeetingEditWindow.window}
+          canUpdate={canUpdate}
+        />
+        <LastModification
+          modification={teamMeetingEditWindow.lastModification}
         />
       </SettingsSection>
     </div>

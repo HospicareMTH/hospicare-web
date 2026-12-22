@@ -31,7 +31,7 @@ test("RF-HUE-01: el listado muestra el número de historia clínica y busca por 
   await signIn(page);
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Huéspedes" }),
+    page.getByRole("heading", { level: 1, name: "Internaciones" }),
   ).toBeVisible();
   await expect(
     page.getByRole("row", { name: /900001.*Rosa Listado.*30\.111\.999/ }),
@@ -50,7 +50,7 @@ test("RF-HUE-01: el listado muestra el número de historia clínica y busca por 
   ).toBeVisible();
 });
 
-test("RF-ROL-09: sin permiso de Huéspedes no aparece el destino y la pantalla muestra acceso restringido", async ({
+test("RF-ROL-09: sin permiso de Internaciones no aparece el destino y la pantalla muestra acceso restringido", async ({
   page,
 }) => {
   const email = "sin.huespedes@hospicare.test";
@@ -64,12 +64,12 @@ test("RF-ROL-09: sin permiso de Huéspedes no aparece el destino y la pantalla m
   ).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Huéspedes", exact: true }),
+    page.getByRole("link", { name: "Internaciones", exact: true }),
   ).toHaveCount(0);
 });
 
 for (const viewport of MOBILE_VIEWPORTS) {
-  test(`RNF-15: Huéspedes está en la navegación inferior y sin desplazamiento horizontal a ${viewport.width}px`, async ({
+  test(`RNF-15: Internaciones está en la navegación inferior y sin desplazamiento horizontal a ${viewport.width}px`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -79,10 +79,10 @@ for (const viewport of MOBILE_VIEWPORTS) {
     await expect(
       page
         .getByRole("navigation", { name: "Navegación principal" })
-        .getByRole("link", { name: "Huéspedes" }),
+        .getByRole("link", { name: "Internaciones" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Huéspedes" }),
+      page.getByRole("heading", { level: 1, name: "Internaciones" }),
     ).toBeVisible();
     const overflowInPixels = await page.evaluate(
       () =>

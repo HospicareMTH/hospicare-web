@@ -48,6 +48,8 @@ export const RESOURCE_LABELS = {
   daily_evolution_clarification: "Nota aclaratoria",
   medical_order: "Indicación",
   medical_order_clarification: "Nota aclaratoria de indicación",
+  team_meeting: "Reunión de equipo",
+  team_meeting_clarification: "Nota aclaratoria de reunión de equipo",
   epicrisis: "Epicrisis",
   epicrisis_sedation_medication: "Medicación de sedación",
   epicrisis_sedation_reason: "Motivo de sedación",
@@ -158,6 +160,11 @@ const ACTION_LABELS = {
   "medical_order.printed": "Indicación impresa",
   "medical_order_clarification.created":
     "Nota aclaratoria de indicación creada",
+  "team_meeting.created": "Reunión de equipo creada",
+  "team_meeting.updated": "Reunión de equipo actualizada",
+  "team_meeting.annulled": "Reunión de equipo anulada",
+  "team_meeting_clarification.created":
+    "Nota aclaratoria de reunión de equipo creada",
   "epicrisis.created": "Epicrisis emitida",
   "epicrisis.updated": "Epicrisis actualizada",
   "epicrisis.annulled": "Epicrisis anulada",

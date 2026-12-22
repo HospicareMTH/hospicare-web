@@ -15,7 +15,7 @@ export type CatalogGroup = (typeof CATALOG_GROUPS)[number];
 
 export const CATALOG_GROUP_LABELS: Record<CatalogGroup, string> = {
   admissions: "Admisiones",
-  guests: "Huéspedes",
+  guests: "Internaciones",
 };
 
 export const CATALOG_GROUP_COLORS: Record<CatalogGroup, SectionColor | null> = {

@@ -6,7 +6,7 @@ import { loadFolderPrintOptionsAction } from "@/modules/clinical-folder";
 import { GuestsScreen } from "@/modules/guests";
 
 export const metadata: Metadata = {
-  title: "Huéspedes",
+  title: "Internaciones",
   description:
     "Personas internadas en el hospice, con su número de historia clínica.",
   robots: { index: false, follow: false },

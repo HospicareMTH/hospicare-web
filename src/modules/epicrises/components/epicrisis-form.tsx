@@ -635,7 +635,7 @@ function EpicrisisFormContent({ mode }: { mode: EpicrisisFormMode }) {
         <ConfirmActionDialog
           icon={FileValidationIcon}
           title={`¿Emitir la epicrisis de ${guest.fullName}?`}
-          description={`El registro del huésped queda cerrado: no se van a poder cambiar sus datos, su admisión, sus evaluaciones ni sus evoluciones. ${describeEditWindowConsequence(mode.form)}`}
+          description={`El registro del huésped queda cerrado: no se van a poder cambiar sus datos, su admisión, sus evaluaciones, sus evoluciones, sus indicaciones ni sus reuniones de equipo. ${describeEditWindowConsequence(mode.form)}`}
           confirmLabel="Emitir epicrisis"
           pendingLabel="Emitiendo…"
           successMessage={describeIssued}

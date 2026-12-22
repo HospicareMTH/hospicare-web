@@ -19,10 +19,10 @@ test("RF-MAN-01: el manual se abre desde el menú y cada sección tiene su pági
   await page.goto("/");
   await signIn(page);
 
-  await page.getByRole("link", { name: "Documentación", exact: true }).click();
+  await page.getByRole("link", { name: "Manual de uso", exact: true }).click();
   await expect(page).toHaveURL(`${DOCUMENTATION_PATH}/como-se-usa`);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Documentación" }),
+    page.getByRole("heading", { level: 1, name: "Manual de uso" }),
   ).toBeVisible();
 
   const index = page.getByRole("navigation", { name: "Secciones del manual" });
@@ -68,7 +68,7 @@ test("RF-ROL-03: el rol Usuario ve solo las secciones de lo que puede usar", asy
   ).toBeVisible();
 });
 
-test("RF-ROL-09: sin permiso de Documentación no aparece en el menú y la pantalla queda restringida", async ({
+test("RF-ROL-09: sin permiso de Manual de uso no aparece en el menú y la pantalla queda restringida", async ({
   page,
 }) => {
   const email = "sin.documentacion@hospicare.test";
@@ -83,7 +83,7 @@ test("RF-ROL-09: sin permiso de Documentación no aparece en el menú y la panta
     page.getByRole("heading", { level: 1, name: "Inicio" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Documentación", exact: true }),
+    page.getByRole("link", { name: "Manual de uso", exact: true }),
   ).toHaveCount(0);
 
   await page.goto(DOCUMENTATION_PATH);

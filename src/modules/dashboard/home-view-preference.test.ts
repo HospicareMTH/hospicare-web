@@ -28,11 +28,9 @@ async function listAuditEntries() {
     action: string;
     targetUserId: string | null;
     newHiddenBlocks: string[] | null;
-    newView: string | null;
   }>(
     sql`select action, target_user_id as "targetUserId",
-               array(select jsonb_array_elements_text(new_value -> 'hidden_blocks')) as "newHiddenBlocks",
-               new_value ->> 'weekly_activity_view' as "newView"
+               array(select jsonb_array_elements_text(new_value -> 'hidden_blocks')) as "newHiddenBlocks"
         from audit_log where resource = 'home_view_preference' order by id`,
   );
   return result.rows;
@@ -43,16 +41,13 @@ describe("inicio: vista personalizada", () => {
     await resetTestDatabase();
   });
 
-  it("RF-DAS-03: sin elección guardada, muestra todos los bloques y la actividad en números", async () => {
+  it("RF-DAS-03: sin elección guardada, muestra todos los bloques", async () => {
     const userId = await signInAsSuperUser();
 
     expect(await getHomeViewPreference(userId)).toEqual(
       DEFAULT_HOME_VIEW_PREFERENCE,
     );
-    expect(DEFAULT_HOME_VIEW_PREFERENCE).toEqual({
-      hiddenBlocks: [],
-      weeklyActivityView: "numbers",
-    });
+    expect(DEFAULT_HOME_VIEW_PREFERENCE).toEqual({ hiddenBlocks: [] });
   });
 
   it("RF-DAS-03, RN-20: guarda la vista de cada persona y deja cada cambio en el registro de actividad", async () => {
@@ -61,49 +56,37 @@ describe("inicio: vista personalizada", () => {
     await expect(
       saveHomeViewPreferenceAction({
         hiddenBlocks: ["pending_interviews"],
-        weeklyActivityView: "numbers",
       }),
     ).resolves.toEqual({ status: "success" });
     await expect(
       saveHomeViewPreferenceAction({
         hiddenBlocks: [],
-        weeklyActivityView: "chart",
       }),
     ).resolves.toEqual({ status: "success" });
 
     expect(await getHomeViewPreference(userId)).toEqual({
       hiddenBlocks: [],
-      weeklyActivityView: "chart",
     });
     expect(await listAuditEntries()).toEqual([
       {
         action: "home_view_preference.created",
         targetUserId: userId,
         newHiddenBlocks: ["pending_interviews"],
-        newView: "numbers",
       },
       {
         action: "home_view_preference.updated",
         targetUserId: userId,
         newHiddenBlocks: [],
-        newView: "chart",
       },
     ]);
   });
 
-  it("RF-DAS-03: rechaza bloques o vistas que no existen, sin guardar nada", async () => {
+  it("RF-DAS-03: rechaza bloques que no existen, sin guardar nada", async () => {
     const userId = await signInAsSuperUser();
 
     await expect(
       saveHomeViewPreferenceAction({
         hiddenBlocks: ["otro_bloque"],
-        weeklyActivityView: "numbers",
-      }),
-    ).resolves.toMatchObject({ status: "invalid" });
-    await expect(
-      saveHomeViewPreferenceAction({
-        hiddenBlocks: [],
-        weeklyActivityView: "torta",
       }),
     ).resolves.toMatchObject({ status: "invalid" });
 
@@ -111,6 +94,18 @@ describe("inicio: vista personalizada", () => {
       DEFAULT_HOME_VIEW_PREFERENCE,
     );
     expect(await listAuditEntries()).toEqual([]);
+  });
+
+  it("RF-DAS-03: ignora un bloque retirado que alguien había ocultado y conserva el resto", async () => {
+    const userId = await signInAsSuperUser();
+    await getDatabase().execute(
+      sql`insert into home_view_preferences (user_id, hidden_blocks)
+          values (${userId}, array['weekly_activity', 'guests_in_care'])`,
+    );
+
+    expect(await getHomeViewPreference(userId)).toEqual({
+      hiddenBlocks: ["guests_in_care"],
+    });
   });
 
   it("sección 9: la base solo acepta bloques y vistas conocidos", async () => {

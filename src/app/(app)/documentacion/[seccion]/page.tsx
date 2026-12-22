@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { findManualSectionTitle, ManualSectionScreen } from "@/modules/help";
 
-const DOCUMENTATION_TITLE = "Documentación";
+const DOCUMENTATION_TITLE = "Manual de uso";
 
 export async function generateMetadata({
   params,

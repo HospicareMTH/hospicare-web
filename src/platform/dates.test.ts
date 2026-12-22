@@ -6,7 +6,6 @@ import {
   formatDate,
   formatDateTime,
   formatIsoDate,
-  formatIsoWeekdayAndDay,
   getBusinessDate,
   isAfterBusinessToday,
   parseDisplayDate,
@@ -134,12 +133,5 @@ describe("ventana de los reportes", () => {
   it("suma días cruzando el mes y el año", () => {
     expect(addDaysToIsoDate("2026-12-30", 3)).toBe("2027-01-02");
     expect(addDaysToIsoDate("2026-03-01", -1)).toBe("2026-02-28");
-  });
-});
-
-describe("día del gráfico", () => {
-  it("7.2: muestra el día de la semana abreviado y la fecha sin año", () => {
-    expect(formatIsoWeekdayAndDay("2026-11-30")).toBe("lun 30/11");
-    expect(formatIsoWeekdayAndDay("2026-12-06")).toBe("dom 06/12");
   });
 });

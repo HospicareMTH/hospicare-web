@@ -16,12 +16,7 @@ import {
   type DatabaseTransaction,
   runInTransactionAs,
 } from "@/platform/database/client";
-import {
-  type DailyCount,
-  formatDateTime,
-  getReportWindowStart,
-  spreadOverReportWindow,
-} from "@/platform/dates";
+import { formatDateTime, getReportWindowStart } from "@/platform/dates";
 import {
   type OperationResult,
   type RejectedOperation,
@@ -31,7 +26,6 @@ import {
 
 import {
   annulDailyEvolutionRecord,
-  countActiveDailyEvolutionsByBusinessDay,
   countActiveDailyEvolutionsSince,
   type DailyEvolutionRecord,
   findDailyEvolutionGuestId,
@@ -357,15 +351,4 @@ export async function countRecentDailyEvolutions(
     getReportWindowStart(now),
     await listActiveGuestIds(),
   );
-}
-
-// 7.2: las evoluciones de cada día de la ventana, con la misma regla que su total.
-export async function countRecentDailyEvolutionsByDay(
-  now: Date = new Date(),
-): Promise<DailyCount[]> {
-  const counts = await countActiveDailyEvolutionsByBusinessDay(
-    getReportWindowStart(now),
-    await listActiveGuestIds(),
-  );
-  return spreadOverReportWindow(now, counts);
 }

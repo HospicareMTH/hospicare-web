@@ -64,7 +64,7 @@ describe("RF-ROL-06: ventana de permisos de un rol", () => {
     renderDialog();
 
     const modules = screen.getByRole("navigation", { name: "Módulos" });
-    expect(modules).toHaveTextContent("Huéspedes1 de 24");
+    expect(modules).toHaveTextContent("Internaciones1 de 28");
     expect(
       screen.getByRole("heading", { level: 3, name: "Admisiones" }),
     ).toBeVisible();
@@ -73,10 +73,10 @@ describe("RF-ROL-06: ventana de permisos de un rol", () => {
   it("RF-ROL-06: al elegir un módulo muestra sus permisos con subtítulos", () => {
     renderDialog();
 
-    openModule("Huéspedes");
+    openModule("Internaciones");
 
     expect(
-      screen.getByRole("heading", { level: 3, name: "Huéspedes" }),
+      screen.getByRole("heading", { level: 3, name: "Internaciones" }),
     ).toBeVisible();
     expect(
       screen.getByRole("group", { name: "Evolución diaria" }),
@@ -88,10 +88,10 @@ describe("RF-ROL-06: ventana de permisos de un rol", () => {
 
   it("RF-ROL-06: «Todo el módulo» marca solo los permisos que se pueden otorgar", async () => {
     renderDialog();
-    openModule("Documentación");
+    openModule("Manual de uso");
 
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "Todo el módulo Documentación" }),
+      screen.getByRole("checkbox", { name: "Todo el módulo Manual de uso" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Guardar permisos" }));
 
@@ -114,7 +114,7 @@ describe("RF-ROL-06: ventana de permisos de un rol", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 3, name: "Huéspedes" }),
+      screen.getByRole("heading", { level: 3, name: "Internaciones" }),
     ).toBeVisible();
     const annul = screen.getByRole("checkbox", { name: "Anular evoluciones" });
     fireEvent.click(annul);

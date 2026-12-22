@@ -368,7 +368,6 @@ function AdmissionInterviewFormContent({
                 fromSingleSelection(selectedIds),
               )
             }
-            isRequired
           />
           <CatalogOptionField
             {...textProps("religionOptionId")}
@@ -379,7 +378,6 @@ function AdmissionInterviewFormContent({
             onValueChange={(selectedIds) =>
               update("religionOptionId", fromSingleSelection(selectedIds))
             }
-            isRequired
           />
           {isReligionOther && (
             <TextField
@@ -400,7 +398,6 @@ function AdmissionInterviewFormContent({
             onValueChange={(selectedIds) =>
               update("ecogScoreOptionId", fromSingleSelection(selectedIds))
             }
-            isRequired
           />
           <TextField
             {...textProps("personalHistory")}
@@ -555,7 +552,6 @@ function AdmissionInterviewFormContent({
                 fromSingleSelection(selectedIds),
               )
             }
-            isRequired
             className="md:col-start-1"
           />
           <TextField

@@ -136,7 +136,7 @@ describe("listado de huéspedes: carpeta completa", () => {
       loadFolderPrintOptions: vi.fn(async () => ({
         status: "rejected" as const,
         message:
-          "No encontramos este huésped. Volvé a Huéspedes y buscalo de nuevo.",
+          "No encontramos este huésped. Volvé a Internaciones y buscalo de nuevo.",
       })),
     });
 
@@ -144,7 +144,7 @@ describe("listado de huéspedes: carpeta completa", () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "No encontramos este huésped. Volvé a Huéspedes y buscalo de nuevo.",
+        "No encontramos este huésped. Volvé a Internaciones y buscalo de nuevo.",
       ),
     );
     expect(openWindow).not.toHaveBeenCalled();

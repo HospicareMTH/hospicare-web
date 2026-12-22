@@ -20,11 +20,7 @@ import {
   type DatabaseTransaction,
   runInTransactionAs,
 } from "@/platform/database/client";
-import {
-  type DailyCount,
-  getReportWindowStart,
-  spreadOverReportWindow,
-} from "@/platform/dates";
+import { getReportWindowStart } from "@/platform/dates";
 import {
   type OperationResult,
   type RejectedOperation,
@@ -35,7 +31,6 @@ import {
 import { medicalOrderIdSchema } from "./schemas";
 import {
   annulMedicalOrderRecord,
-  countActiveMedicalOrdersByBusinessDay,
   countActiveMedicalOrdersSince,
   findMedicalOrderGuestId,
   findMedicalOrderRecord,
@@ -463,15 +458,4 @@ export async function countRecentMedicalOrders(
     getReportWindowStart(now),
     await listActiveGuestIds(),
   );
-}
-
-// 7.2: las indicaciones de cada día de la ventana, con la misma regla que su total.
-export async function countRecentMedicalOrdersByDay(
-  now: Date = new Date(),
-): Promise<DailyCount[]> {
-  const counts = await countActiveMedicalOrdersByBusinessDay(
-    getReportWindowStart(now),
-    await listActiveGuestIds(),
-  );
-  return spreadOverReportWindow(now, counts);
 }

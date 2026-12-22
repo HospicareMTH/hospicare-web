@@ -81,6 +81,32 @@ async function insertAnnulledMedicalOrderWithClarification(
   );
 }
 
+async function insertAnnulledTeamMeetingWithClarification(
+  guestId: string,
+): Promise<void> {
+  const result = await getDatabase().execute<{ id: string }>(
+    sql`insert into team_meetings (
+          guest_id, signature, meeting_date, text, created_at, editable_until,
+          updated_at, annulled_at, annulment_reason
+        ) values (
+          ${guestId}, 'Medicina', '2026-11-10', 'Resumen ficticio de una reunión.',
+          now(), now(), now(), now(), 'Cargada en el huésped equivocado'
+        )
+        returning id`,
+  );
+  const [teamMeeting] = result.rows;
+  if (!teamMeeting) {
+    throw new Error("No se creó la reunión de prueba.");
+  }
+  await getDatabase().execute(
+    sql`insert into team_meeting_clarifications (
+          team_meeting_id, signature, text, created_at
+        ) values (
+          ${teamMeeting.id}, 'Enfermería', 'Nota aclaratoria ficticia.', now()
+        )`,
+  );
+}
+
 async function insertOldCreation(): Promise<void> {
   await getDatabase().execute(
     sql`insert into audit_log (action, operation, resource, status, occurred_at)
@@ -111,6 +137,7 @@ describe("inicio: reporte Operación general", () => {
     await closeGuestWithEpicrisis(await insertGuestId(2));
     await insertAnnulledEvolution(guestInCareId);
     await insertAnnulledMedicalOrderWithClarification(guestInCareId);
+    await insertAnnulledTeamMeetingWithClarification(guestInCareId);
     await insertOldCreation();
 
     await expect(
@@ -119,7 +146,7 @@ describe("inicio: reporte Operación general", () => {
       windowDays: 7,
       guestsInCareCount: 1,
       pendingDecisionCount: 0,
-      clinicalRecordsCreatedInWindowCount: 6,
+      clinicalRecordsCreatedInWindowCount: 8,
     });
   });
 });

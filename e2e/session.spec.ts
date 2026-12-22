@@ -18,7 +18,7 @@ test("RF-ACC-02: ingresa y ve el Inicio dentro del shell", async ({ page }) => {
   await signInFromHome(page);
 
   await expect(
-    page.getByRole("heading", { level: 2, name: "Actividad de la semana" }),
+    page.getByRole("heading", { level: 2, name: "Entrevistas pendientes" }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Inicio" }).first(),

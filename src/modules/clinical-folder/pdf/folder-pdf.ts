@@ -7,6 +7,7 @@ import {
   drawMedicalOrder,
   type MedicalOrderPdfContent,
 } from "@/modules/medical-orders";
+import type { TeamMeetingPrint } from "@/modules/team-meetings";
 import {
   formatDateTime,
   formatIsoDate,
@@ -60,6 +61,7 @@ const WITHOUT_CAM_EVALUATION_NOTICE = "No se registró la evaluación CAM.";
 const WITHOUT_PHYSICAL_EVALUATION_NOTICE =
   "No se registró la evaluación física de ingreso.";
 const WITHOUT_MEDICAL_ORDERS_NOTICE = "No se registró ninguna indicación.";
+const WITHOUT_TEAM_MEETINGS_NOTICE = "No hay reuniones de equipo registradas.";
 const WITHOUT_EPICRISES_NOTICE = "No se emitió ninguna epicrisis.";
 const WITHOUT_ANNEXES_NOTICE = "No hay adjuntos.";
 const WITHOUT_PRINTABLE_ANNEXES_NOTICE =
@@ -67,10 +69,10 @@ const WITHOUT_PRINTABLE_ANNEXES_NOTICE =
 const EVERY_ATTACHMENT_EXCLUDED_NOTICE =
   "Los adjuntos no se incluyeron en esta impresión.";
 const ANNEX_CAPTION_GAP = 8;
-const EVOLUTION_GAP = 9;
-const EVOLUTION_LINE_GAP = 3;
-// El encabezado de una evolución no queda solo al pie: se reservan tres renglones.
-const EVOLUTION_HEADING_RESERVE = 44;
+const CLINICAL_NOTE_GAP = 9;
+const CLINICAL_NOTE_LINE_GAP = 3;
+// El encabezado de una evolución o de una reunión no queda solo al pie: se reservan tres renglones.
+const CLINICAL_NOTE_HEADING_RESERVE = 44;
 const EVALUATION_TITLE_SIZE = 12.5;
 const EVALUATION_GAP_BEFORE = 16;
 const EVALUATION_RULE_WIDTH = 1.5;
@@ -85,6 +87,7 @@ export const FOLDER_PART_TITLES = {
   evaluations: "Evaluaciones",
   dailyEvolutions: "Evolución diaria",
   medicalOrders: "Indicaciones",
+  teamMeetings: "Reunión de equipo",
   annexes: "Anexos",
   epicrises: "Epicrisis",
 } as const;
@@ -99,6 +102,8 @@ const GUEST_STATUS_LABELS = {
   closed: "Con epicrisis activa",
   annulled: "Anulado",
 } as const;
+
+type ClinicalNotePrint = DailyEvolutionPrint | TeamMeetingPrint;
 
 type FolderEvaluation = {
   title: string;
@@ -115,7 +120,7 @@ type FolderPartContent = {
   leadFields: PrintField[];
   sections: PrintSection[];
   evaluations: FolderEvaluation[];
-  dailyEvolutions: DailyEvolutionPrint[];
+  clinicalNotes: ClinicalNotePrint[];
   recordData: PrintField[];
   closingSections: PrintSection[];
 };
@@ -131,7 +136,7 @@ function buildPart(
     leadFields: [],
     sections: [],
     evaluations: [],
-    dailyEvolutions: [],
+    clinicalNotes: [],
     recordData: [],
     closingSections: [],
     ...body,
@@ -149,6 +154,7 @@ export type ClinicalFolderPdfContent = {
   parts: FolderPartContent[];
   medicalOrders: MedicalOrderPdfContent[];
   medicalOrdersNotice: FolderPartContent | null;
+  teamMeetings: FolderPartContent;
   annexes: AnnexPrint[];
   annexesExclusionNotice: string | null;
   epicrises: EpicrisisPrint[];
@@ -298,7 +304,15 @@ function buildDailyEvolutionsPart(folder: ClinicalFolder): FolderPartContent {
       folder.dailyEvolutions.length === 0
         ? WITHOUT_DAILY_EVOLUTIONS_NOTICE
         : null,
-    dailyEvolutions: folder.dailyEvolutions,
+    clinicalNotes: folder.dailyEvolutions,
+  });
+}
+
+function buildTeamMeetingsPart(folder: ClinicalFolder): FolderPartContent {
+  return buildPart(FOLDER_PART_TITLES.teamMeetings, {
+    notice:
+      folder.teamMeetings.length === 0 ? WITHOUT_TEAM_MEETINGS_NOTICE : null,
+    clinicalNotes: folder.teamMeetings,
   });
 }
 
@@ -367,6 +381,7 @@ export function buildClinicalFolderPdfContent(
     ],
     medicalOrders: folder.medicalOrders.map(buildMedicalOrderPdfContent),
     medicalOrdersNotice: buildMedicalOrdersNotice(folder),
+    teamMeetings: buildTeamMeetingsPart(folder),
     annexes: folder.annexes,
     annexesExclusionNotice: describeExcludedAttachments(folder),
     epicrises: folder.epicrises,
@@ -460,11 +475,11 @@ function reserveIndexPages(
   return { firstPageIndex, top, linesPerPage, pageCount };
 }
 
-function drawEvolutionSeparator(context: PrintContext): void {
-  ensureSpace(context, EVOLUTION_GAP * 2 + EVOLUTION_HEADING_RESERVE);
-  const y = context.document.y + EVOLUTION_GAP;
+function drawClinicalNoteSeparator(context: PrintContext): void {
+  ensureSpace(context, CLINICAL_NOTE_GAP * 2 + CLINICAL_NOTE_HEADING_RESERVE);
+  const y = context.document.y + CLINICAL_NOTE_GAP;
   drawRule(context.document, y);
-  context.document.y = y + EVOLUTION_GAP;
+  context.document.y = y + CLINICAL_NOTE_GAP;
 }
 
 function drawSemiBoldLine(
@@ -473,39 +488,39 @@ function drawSemiBoldLine(
   style: { size: number; color: string },
 ): void {
   drawParagraph(context, text, { ...style, font: PRINT_FONTS.semiBold });
-  context.document.y += EVOLUTION_LINE_GAP;
+  context.document.y += CLINICAL_NOTE_LINE_GAP;
 }
 
-// RF-DOC-03 y R-12: una evolución anulada queda en su lugar, con quién la anuló, cuándo y por qué.
-function drawDailyEvolution(
+// RF-DOC-03 y R-12: una evolución o una reunión anulada queda en su lugar, con quién la anuló, cuándo y por qué.
+function drawClinicalNote(
   context: PrintContext,
-  evolution: DailyEvolutionPrint,
+  note: ClinicalNotePrint,
 ): void {
-  ensureSpace(context, EVOLUTION_HEADING_RESERVE);
-  drawSemiBoldLine(context, evolution.heading, {
+  ensureSpace(context, CLINICAL_NOTE_HEADING_RESERVE);
+  drawSemiBoldLine(context, note.heading, {
     size: PRINT_TEXT_SIZES.body,
     color: PRINT_COLORS.text,
   });
-  if (evolution.annulmentLine) {
-    drawSemiBoldLine(context, evolution.annulmentLine, {
+  if (note.annulmentLine) {
+    drawSemiBoldLine(context, note.annulmentLine, {
       size: PRINT_TEXT_SIZES.body,
       color: PRINT_COLORS.annulled,
     });
   }
-  drawParagraph(context, evolution.text, {
+  drawParagraph(context, note.text, {
     size: PRINT_TEXT_SIZES.body,
     color: PRINT_COLORS.text,
   });
-  if (evolution.modifiedLine) {
-    context.document.y += EVOLUTION_LINE_GAP;
-    drawParagraph(context, evolution.modifiedLine, {
+  if (note.modifiedLine) {
+    context.document.y += CLINICAL_NOTE_LINE_GAP;
+    drawParagraph(context, note.modifiedLine, {
       size: PRINT_TEXT_SIZES.small,
       color: PRINT_COLORS.muted,
     });
   }
-  for (const clarification of evolution.clarifications) {
-    context.document.y += EVOLUTION_GAP;
-    ensureSpace(context, EVOLUTION_HEADING_RESERVE);
+  for (const clarification of note.clarifications) {
+    context.document.y += CLINICAL_NOTE_GAP;
+    ensureSpace(context, CLINICAL_NOTE_HEADING_RESERVE);
     drawSemiBoldLine(context, clarification.heading, {
       size: PRINT_TEXT_SIZES.small,
       color: PRINT_COLORS.muted,
@@ -579,11 +594,11 @@ function drawPart(context: PrintContext, part: FolderPartContent): DrawnPart {
   const evaluationEntries = part.evaluations.map((evaluation, position) =>
     drawEvaluation(context, evaluation, position === 0),
   );
-  part.dailyEvolutions.forEach((evolution, position) => {
+  part.clinicalNotes.forEach((note, position) => {
     if (position > 0) {
-      drawEvolutionSeparator(context);
+      drawClinicalNoteSeparator(context);
     }
-    drawDailyEvolution(context, evolution);
+    drawClinicalNote(context, note);
   });
   if (part.recordData.length > 0) {
     drawRecordData(context, part.recordData);
@@ -735,6 +750,7 @@ function countPresent(
 
 function countIndexEntries(content: ClinicalFolderPdfContent): number {
   const medicalOrdersPartEntry = 1;
+  const teamMeetingsPartEntry = 1;
   const annexesPartEntry = 1;
   const evaluationEntries = content.parts.reduce(
     (count, part) => count + part.evaluations.length,
@@ -744,6 +760,7 @@ function countIndexEntries(content: ClinicalFolderPdfContent): number {
     content.parts.length +
     evaluationEntries +
     medicalOrdersPartEntry +
+    teamMeetingsPartEntry +
     annexesPartEntry +
     content.annexes.length +
     content.epicrises.length +
@@ -777,10 +794,15 @@ export async function renderClinicalFolderPdf(
       return [{ title: part.title, pageNumber }, ...evaluationEntries];
     });
     const medicalOrdersEntry = drawMedicalOrdersPart(context, content);
+    const teamMeetingsEntry = {
+      title: content.teamMeetings.title,
+      pageNumber: drawPart(context, content.teamMeetings).pageNumber,
+    };
     const annexPages = await drawAnnexesPart(context, content);
     const indexEntries = [
       ...partEntries,
       medicalOrdersEntry,
+      teamMeetingsEntry,
       ...annexPages.entries,
       ...drawEpicrisesPart(context, content),
     ];

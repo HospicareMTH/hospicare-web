@@ -18,34 +18,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
 vi.mock("../actions", () => ({ saveHomeViewPreferenceAction: saveAction }));
 
-const WINDOW_DATES = [
-  "2026-11-18",
-  "2026-11-19",
-  "2026-11-20",
-  "2026-11-21",
-  "2026-11-22",
-  "2026-11-23",
-  "2026-11-24",
-];
-
 function buildOverview(overrides: Partial<HomeOverview> = {}): HomeOverview {
   return {
-    availableBlocks: [
-      "weekly_activity",
-      "guests_in_care",
-      "pending_interviews",
-    ],
-    preference: { hiddenBlocks: [], weeklyActivityView: "numbers" },
-    weeklyActivity: {
-      windowDates: WINDOW_DATES,
-      series: [
-        {
-          kind: "dailyEvolutions",
-          total: 22,
-          dailyCounts: WINDOW_DATES.map((date) => ({ date, count: 3 })),
-        },
-      ],
-    },
+    availableBlocks: ["guests_in_care", "pending_interviews"],
+    preference: { hiddenBlocks: [] },
     guestsInCare: [
       {
         id: "huesped-ficticio",
@@ -56,8 +32,6 @@ function buildOverview(overrides: Partial<HomeOverview> = {}): HomeOverview {
       },
     ],
     pendingInterviews: [],
-    canCreateInterview: true,
-    canCreateGuest: false,
     ...overrides,
   };
 }
@@ -80,14 +54,15 @@ describe("inicio: pantalla", () => {
     toastError.mockReset();
   });
 
-  it("7.2, RF-DAS-04: muestra la actividad en números, los internados, la lista vacía y solo los accesos permitidos", () => {
+  it("7.2: muestra los internados y las entrevistas pendientes, sin actividad de la semana ni accesos directos", () => {
     render(<HomeView overview={buildOverview()} />);
 
     expect(
-      screen.getByRole("heading", { name: "Actividad de la semana" }),
+      screen.getByRole("heading", { name: "Entrevistas pendientes" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Evoluciones")).toBeInTheDocument();
-    expect(screen.getByText("22")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Actividad de la semana" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Celia Ficticia/ }),
     ).toHaveAttribute("href", "/huespedes/huesped-ficticio");
@@ -97,11 +72,11 @@ describe("inicio: pantalla", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("No hay entrevistas esperando una decisión."),
+      screen.getByText("No hay entrevistas pendientes."),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Nueva entrevista" }),
-    ).toHaveAttribute("href", "/admisiones/nueva");
+      screen.queryByRole("link", { name: "Nueva entrevista" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Nuevo huésped" }),
     ).not.toBeInTheDocument();
@@ -112,10 +87,8 @@ describe("inicio: pantalla", () => {
       <HomeView
         overview={buildOverview({
           availableBlocks: [],
-          weeklyActivity: null,
           guestsInCare: null,
           pendingInterviews: null,
-          canCreateInterview: false,
         })}
       />,
     );
@@ -146,7 +119,6 @@ describe("inicio: pantalla", () => {
     await waitFor(() =>
       expect(saveAction).toHaveBeenCalledWith({
         hiddenBlocks: ["guests_in_care"],
-        weeklyActivityView: "numbers",
       }),
     );
     expect(refresh).not.toHaveBeenCalled();
@@ -159,7 +131,6 @@ describe("inicio: pantalla", () => {
         overview={buildOverview({
           preference: {
             hiddenBlocks: ["guests_in_care"],
-            weeklyActivityView: "numbers",
           },
           guestsInCare: null,
         })}
@@ -199,12 +170,7 @@ describe("inicio: pantalla", () => {
       <HomeView
         overview={buildOverview({
           preference: {
-            hiddenBlocks: [
-              "weekly_activity",
-              "guests_in_care",
-              "pending_interviews",
-            ],
-            weeklyActivityView: "numbers",
+            hiddenBlocks: ["guests_in_care", "pending_interviews"],
           },
         })}
       />,
