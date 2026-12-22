@@ -20,6 +20,14 @@ function listIndicators(report: AccessesReport): ReportIndicator[] {
         "Sin usuarios activos",
       ),
     },
+    {
+      label: "Con huella o rostro",
+      value: describeCountWithShare(
+        report.withPasskeyCount,
+        report.activeUserCount,
+        "Sin usuarios activos",
+      ),
+    },
     { label: "Roles", value: report.roleCount },
     { label: "Invitaciones pendientes", value: report.pendingInvitationCount },
     {
@@ -38,7 +46,7 @@ export function AccessesReportSection({ report }: { report: AccessesReport }) {
     <IndicatorReportSection
       titleId={REPORT_TITLE_ID}
       title="Accesos"
-      description="Cuentas activas, segundo factor, roles, invitaciones pendientes, actividad y exportaciones a Excel de la última semana."
+      description="Cuentas activas, segundo factor, huella o rostro, roles, invitaciones pendientes, actividad y exportaciones a Excel de la última semana."
       link={
         report.canViewActivityLog
           ? { href: ACTIVITY_LOG_PATH, label: "Ver registro de actividad" }

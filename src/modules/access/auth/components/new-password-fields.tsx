@@ -1,11 +1,12 @@
+import { PasswordInput } from "@/components/shared/password-input";
 import { RequiredFieldLabel } from "@/components/shared/required-field-label";
 import { Field, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../../schemas";
 import {
-  PUBLIC_FIELD_CONTROL_CLASS_NAME,
   PUBLIC_FIELD_LABEL_CLASS_NAME,
+  PUBLIC_PASSWORD_GROUP_CLASS_NAME,
+  PUBLIC_PASSWORD_INPUT_CLASS_NAME,
 } from "./public-styles";
 
 export type FieldErrors = Record<string, string[] | undefined>;
@@ -28,17 +29,17 @@ export function NewPasswordFields({
         >
           Contraseña
         </RequiredFieldLabel>
-        <Input
+        <PasswordInput
           id="new-password"
           name="password"
-          type="password"
           autoComplete="new-password"
           required
           minLength={PASSWORD_MIN_LENGTH}
           maxLength={PASSWORD_MAX_LENGTH}
           aria-invalid={fieldErrors.password ? true : undefined}
           aria-describedby="new-password-hint"
-          className={PUBLIC_FIELD_CONTROL_CLASS_NAME}
+          className={PUBLIC_PASSWORD_GROUP_CLASS_NAME}
+          inputClassName={PUBLIC_PASSWORD_INPUT_CLASS_NAME}
         />
         <p id="new-password-hint" className="text-sm text-muted-foreground">
           Al menos {PASSWORD_MIN_LENGTH} caracteres.
@@ -52,14 +53,14 @@ export function NewPasswordFields({
         >
           Repetí la contraseña
         </RequiredFieldLabel>
-        <Input
+        <PasswordInput
           id="password-confirmation"
           name="passwordConfirmation"
-          type="password"
           autoComplete="new-password"
           required
           aria-invalid={fieldErrors.passwordConfirmation ? true : undefined}
-          className={PUBLIC_FIELD_CONTROL_CLASS_NAME}
+          className={PUBLIC_PASSWORD_GROUP_CLASS_NAME}
+          inputClassName={PUBLIC_PASSWORD_INPUT_CLASS_NAME}
         />
         <FieldError errors={toFieldError(fieldErrors.passwordConfirmation)} />
       </Field>

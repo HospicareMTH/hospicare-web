@@ -55,7 +55,7 @@ describe("accesos: conteos del inicio", () => {
     await resetTestDatabase();
   });
 
-  it("7.2: los usuarios activos no tienen una revocación vigente, y cuenta cuántos usan segundo factor", async () => {
+  it("7.2: los usuarios activos no tienen una revocación vigente, y cuenta cuántos usan segundo factor y huella o rostro", async () => {
     await insertUser("activo-con-segundo-factor", { hasTwoFactor: true });
     await insertUser("activo-sin-segundo-factor");
     await insertUser("revocado", { hasTwoFactor: true, revokedAt: YESTERDAY });
@@ -68,9 +68,22 @@ describe("accesos: conteos del inicio", () => {
       revokedUntil: NOW,
     });
 
+    for (const [id, userId] of [
+      ["celular", "activo-sin-segundo-factor"],
+      ["notebook", "activo-sin-segundo-factor"],
+      ["celular-revocado", "revocado"],
+    ]) {
+      await getDatabase().execute(
+        sql`insert into passkeys (
+              id, name, public_key, user_id, credential_id, counter, device_type, backed_up
+            ) values (${id}, 'Dispositivo ficticio', 'clave', ${userId}, ${id}, 0, 'singleDevice', false)`,
+      );
+    }
+
     await expect(countActiveUsers(NOW)).resolves.toEqual({
       activeCount: 3,
       withTwoFactorCount: 1,
+      withPasskeyCount: 1,
     });
   });
 

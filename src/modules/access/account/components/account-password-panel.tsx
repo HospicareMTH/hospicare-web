@@ -4,14 +4,11 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { PasswordInput } from "@/components/shared/password-input";
 import { RequiredFieldLabel } from "@/components/shared/required-field-label";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  DIALOG_BUTTON_CLASS_NAME,
-  FIELD_CONTROL_CLASS_NAME,
-} from "@/components/shared/form-styles";
+import { DIALOG_BUTTON_CLASS_NAME } from "@/components/shared/form-styles";
 
 import { authClient } from "../../auth/auth-client";
 import { PASSWORD_MIN_LENGTH } from "../../schemas";
@@ -111,15 +108,13 @@ export function AccountPasswordPanel({
             <RequiredFieldLabel htmlFor={id} className="text-base">
               {field.label}
             </RequiredFieldLabel>
-            <Input
+            <PasswordInput
               id={id}
               name={field.name}
-              type="password"
               required
               autoComplete={field.autoComplete}
               aria-invalid={errors ? true : undefined}
               aria-describedby={field.hint ? `${id}-hint` : undefined}
-              className={FIELD_CONTROL_CLASS_NAME}
             />
             {field.hint && (
               <p id={`${id}-hint`} className="text-sm text-muted-foreground">

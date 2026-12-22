@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 
+import { PasswordInput } from "@/components/shared/password-input";
 import { RequiredFieldLabel } from "@/components/shared/required-field-label";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -105,14 +106,12 @@ function PasswordConfirmationForm({
         <RequiredFieldLabel htmlFor="two-factor-password">
           Tu contraseña
         </RequiredFieldLabel>
-        <Input
+        <PasswordInput
           id="two-factor-password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           autoFocus
-          className={FIELD_CONTROL_CLASS_NAME}
         />
       </Field>
       <div className="flex flex-wrap gap-2">

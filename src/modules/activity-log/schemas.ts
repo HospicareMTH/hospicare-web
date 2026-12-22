@@ -46,6 +46,7 @@ export const RESOURCE_PARAMETERS: Record<AuditResource, string> = {
   user: "usuario",
   account: "datos-de-ingreso",
   two_factor: "segundo-factor",
+  passkey: "dispositivo-con-huella-o-rostro",
   role: "rol",
   user_role: "rol-de-usuario",
   role_permission: "permisos-de-rol",

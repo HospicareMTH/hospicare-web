@@ -1,12 +1,17 @@
 import { recordFailedSignIn } from "@/modules/audit";
+import { runInTransactionAs } from "@/platform/database/client";
 import { sendMail } from "@/platform/mail";
 
 import {
   type AccessRevocationRecord,
+  deleteUserPasskeys,
   findAccessRevocation,
+  findPasskeyOwnerId,
   findUserIdByEmail,
+  findUserPasskeys,
+  type PasskeySummary,
 } from "./repository";
-import { signInRequestBodySchema } from "./schemas";
+import { passkeySignInBodySchema, signInRequestBodySchema } from "./schemas";
 
 export const CLIENT_IP_HEADER = "cf-connecting-ip";
 
@@ -31,6 +36,30 @@ export async function recordFailedSignInAttempt({
     ipAddress: headers?.get(CLIENT_IP_HEADER) ?? null,
     userAgent: headers?.get(USER_AGENT_HEADER) ?? null,
   });
+}
+
+export async function recordFailedPasskeySignInAttempt({
+  body,
+  headers,
+}: SignInAttempt): Promise<void> {
+  const parsedBody = passkeySignInBodySchema.safeParse(body);
+  await recordFailedSignIn({
+    targetUserId: parsedBody.success
+      ? await findPasskeyOwnerId(parsedBody.data.response.id)
+      : null,
+    ipAddress: headers?.get(CLIENT_IP_HEADER) ?? null,
+    userAgent: headers?.get(USER_AGENT_HEADER) ?? null,
+  });
+}
+
+export function listUserPasskeys(userId: string): Promise<PasskeySummary[]> {
+  return findUserPasskeys(userId);
+}
+
+export async function removeAllUserPasskeys(userId: string): Promise<void> {
+  await runInTransactionAs(userId, (transaction) =>
+    deleteUserPasskeys(transaction, userId),
+  );
 }
 
 export function isAccessRevoked(
